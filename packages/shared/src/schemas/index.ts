@@ -287,6 +287,7 @@ export const targetItemSchema = z.object({
 
 export const createTargetSchema = z.object({
   employeeId: z.string().min(1, "Employee is required"),
+  employeeIds: z.array(z.string()).optional(), // Optional list for assigning targets to multiple employees simultaneously
   companyName: z.enum(["Realty Smartz", "Smartz Spaces", "EngageXpert", "BuySquad"]).default("Realty Smartz").optional(),
   title: z.string().trim().min(1, "Title is required").max(200),
   periodType: z.enum(["WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"]).default("MONTHLY"),

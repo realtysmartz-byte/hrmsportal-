@@ -881,39 +881,40 @@ export const targetRouter = router({
     .mutation(async ({ ctx, input }) => {
       const orgId = ctx.session.user.organizationId || "org_default_realty";
 
-      const employee = await ctx.prisma.employee.findFirst({
-        where: { id: input.employeeId, organizationId: orgId },
-        include: { department: true, designation: true },
-      });
+      const targetEmployeeIds =
+        input.employeeIds && input.employeeIds.length > 0
+          ? Array.from(new Set(input.employeeIds))
+          : [input.employeeId];
 
-      if (!employee) {
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "Employee not found in organization",
+      const createdTargets = [];
+
+      for (const empId of targetEmployeeIds) {
+        const employee = await ctx.prisma.employee.findFirst({
+          where: { id: empId, organizationId: orgId },
+          include: { department: true, designation: true },
         });
-      }
 
-      const companyName =
-        input.companyName || employee.companyName || "Realty Smartz";
+        if (!employee) continue;
 
-      // Keep employee companyName synchronized
-      if (!employee.companyName || employee.companyName !== companyName) {
-        await ctx.prisma.employee.update({
-          where: { id: employee.id },
-          data: { companyName },
+        const companyName =
+          input.companyName || employee.companyName || "Realty Smartz";
+
+        if (!employee.companyName || employee.companyName !== companyName) {
+          await ctx.prisma.employee.update({
+            where: { id: employee.id },
+            data: { companyName },
+          });
+        }
+
+        const existingTarget = await ctx.prisma.employeeTarget.findFirst({
+          where: {
+            organizationId: orgId,
+            employeeId: empId,
+            periodType: input.periodType,
+            year: input.year,
+            month: input.month || null,
+          },
         });
-      }
-
-      // Check for existing target for the same employee, period, year, and month
-      const existingTarget = await ctx.prisma.employeeTarget.findFirst({
-        where: {
-          organizationId: orgId,
-          employeeId: input.employeeId,
-          periodType: input.periodType,
-          year: input.year,
-          month: input.month || null,
-        },
-      });
 
       let target: any;
       let isNew = false;
@@ -947,7 +948,7 @@ export const targetRouter = router({
         target = await ctx.prisma.employeeTarget.create({
           data: {
             organizationId: orgId,
-            employeeId: input.employeeId,
+            employeeId: empId,
             companyName,
             title: input.title,
             periodType: input.periodType,
@@ -1152,7 +1153,7 @@ export const targetRouter = router({
 
       void sendEmployeePushNotification({
         prisma: ctx.prisma,
-        employeeId: input.employeeId,
+        employeeId: empId,
         title: isNew ? "🎯 New Targets Assigned" : "🎯 Targets Updated",
         body: `Your performance milestones for ${periodLabel} have been ${isNew ? "assigned" : "updated"}.`,
         url: "/employee-portal/performance",
@@ -1176,8 +1177,11 @@ export const targetRouter = router({
         });
       }
 
-      return target;
-    }),
+      createdTargets.push(target);
+    }
+
+    return createdTargets[0] || null;
+  }),
 
   update: orgManageProcedure
     .input(updateTargetSchema)
@@ -1677,19 +1681,28 @@ export const targetRouter = router({
     });
   }),
 
-  // Admin verifies or rejects an activity
-  verifyActivity: orgManageProcedure
+  // Admin or Team Leader verifies or rejects an activity
+  verifyActivity: protectedProcedure
     .input(verifyTargetActivitySchema)
     .mutation(async ({ ctx, input }) => {
       const activity = await ctx.prisma.targetActivity.findUnique({
         where: { id: input.activityId },
-        include: { target: true, targetItem: true },
+        include: { target: true, targetItem: true, employee: true },
       });
 
       if (!activity) {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "Activity submission not found",
+        });
+      }
+
+      const isAdmin = ctx.session.user.role === "ADMIN" || ctx.session.user.role === "HR";
+      const isManager = activity.employee?.managerId === ctx.session.user.id;
+      if (!isAdmin && !isManager) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Only administrators or direct Team Leaders can verify or reject submissions.",
         });
       }
 

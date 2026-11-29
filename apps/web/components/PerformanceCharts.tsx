@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { formatCurrency } from "@/lib/utils";
+import { TablePagination } from "@/components/TablePagination";
 
 // --- 1. CIRCULAR PERFORMANCE SCORE GAUGE ---
 interface CircularScoreGaugeProps {
@@ -29,15 +30,15 @@ export function CircularScoreGauge({
     normalizedScore >= 80
       ? "#059669" // Green
       : normalizedScore >= 50
-      ? "#D97706" // Amber
-      : "#DC2626"; // Red
+        ? "#D97706" // Amber
+        : "#DC2626"; // Red
 
   const glowColor =
     normalizedScore >= 80
       ? "rgba(5, 150, 105, 0.2)"
       : normalizedScore >= 50
-      ? "rgba(217, 119, 6, 0.2)"
-      : "rgba(220, 38, 38, 0.2)";
+        ? "rgba(217, 119, 6, 0.2)"
+        : "rgba(220, 38, 38, 0.2)";
 
   return (
     <div className="flex flex-col items-center justify-center p-3">
@@ -92,8 +93,8 @@ export function CircularScoreGauge({
             {normalizedScore >= 80
               ? "On Target (Green)"
               : normalizedScore >= 50
-              ? "At Risk (Amber)"
-              : "Behind (Red)"}
+                ? "At Risk (Amber)"
+                : "Behind (Red)"}
           </span>
         </div>
       </div>
@@ -155,8 +156,8 @@ export function TargetVsActualBarChart({
             pct >= 100
               ? "bg-emerald-600"
               : pct >= 50
-              ? "bg-amber-500"
-              : "bg-rose-600";
+                ? "bg-amber-500"
+                : "bg-rose-600";
 
           return (
             <div key={idx} className="space-y-1.5">
@@ -173,13 +174,12 @@ export function TargetVsActualBarChart({
                   <span className="text-[#0284c7] font-black">{formattedAchieved}</span>
                   <span className="text-[var(--muted, #64748b)] font-normal"> / {formattedTarget}</span>
                   <span
-                    className={`ml-1.5 px-1.5 py-0.2 rounded text-[10px] font-black ${
-                      pct >= 100
+                    className={`ml-1.5 px-1.5 py-0.2 rounded text-[10px] font-black ${pct >= 100
                         ? "bg-emerald-100 text-emerald-800"
                         : pct >= 50
-                        ? "bg-amber-100 text-amber-800"
-                        : "bg-rose-100 text-rose-800"
-                    }`}
+                          ? "bg-amber-100 text-amber-800"
+                          : "bg-rose-100 text-rose-800"
+                      }`}
                   >
                     {pct}%
                   </span>
@@ -299,8 +299,8 @@ export function TeamLeaderComparisonChart({
             score >= 80
               ? "bg-emerald-100 text-emerald-800"
               : score >= 50
-              ? "bg-amber-100 text-amber-800"
-              : "bg-rose-100 text-rose-800";
+                ? "bg-amber-100 text-amber-800"
+                : "bg-rose-100 text-rose-800";
 
           return (
             <div
@@ -410,6 +410,808 @@ export function CompanyComparisonGraph({ companies }: { companies: CompanyStat[]
           );
         })}
       </div>
+    </div>
+  );
+}
+
+// --- 5. PREMIUM PERFORMANCE OVERVIEW (TARGET VS ACHIEVED AREA / LINE CHART) ---
+interface PerformanceOverviewAreaChartProps {
+  currentScore?: number;
+  timeframe?: string;
+  onTimeframeChange?: (tf: string) => void;
+  monthlyPoints?: Array<{ month: string; target: number; achieved: number }>;
+}
+
+export function PerformanceOverviewAreaChart({
+  currentScore = 10,
+  timeframe = "This Month",
+  onTimeframeChange,
+  monthlyPoints,
+}: PerformanceOverviewAreaChartProps) {
+  const [activeTf, setActiveTf] = React.useState(timeframe);
+  const [hoveredIdx, setHoveredIdx] = React.useState<number | null>(null);
+
+  const handleTfClick = (tf: string) => {
+    setActiveTf(tf);
+    onTimeframeChange?.(tf);
+  };
+
+  // Generate realistic data points based on timeframe and real currentScore
+  const points = useMemo(() => {
+    if (monthlyPoints && monthlyPoints.length > 0) return monthlyPoints;
+
+    const baseMonths = ["Jul", "Aug", "Sep", "Oct", "Nov"];
+    // Simulate trend leading up to real currentScore
+    const normalizedScore = Math.max(0, Math.min(100, Math.round(currentScore)));
+    const startAchieved = Math.max(0, Math.round(normalizedScore * 0.2));
+    const step = (normalizedScore - startAchieved) / 4;
+
+    return [
+      { month: "Jul", target: 35, achieved: Math.round(startAchieved) },
+      { month: "Aug", target: 48, achieved: Math.round(startAchieved + step * 1) },
+      { month: "Sep", target: 65, achieved: Math.round(startAchieved + step * 2) },
+      { month: "Oct", target: 80, achieved: Math.round(startAchieved + step * 3) },
+      { month: "Nov", target: 95, achieved: normalizedScore },
+    ];
+  }, [monthlyPoints, currentScore]);
+
+  // Chart dimensions inside SVG viewBox
+  const width = 560;
+  const height = 210;
+  const paddingLeft = 45;
+  const paddingRight = 30;
+  const paddingTop = 25;
+  const paddingBottom = 35;
+
+  const chartWidth = width - paddingLeft - paddingRight;
+  const chartHeight = height - paddingTop - paddingBottom;
+
+  const getY = (val: number) => {
+    const clamped = Math.max(0, Math.min(100, val));
+    return paddingTop + chartHeight - (clamped / 100) * chartHeight;
+  };
+
+  const getX = (index: number) => {
+    if (points.length <= 1) return paddingLeft + chartWidth / 2;
+    return paddingLeft + (index / (points.length - 1)) * chartWidth;
+  };
+
+  // Build SVG Paths
+  const targetPath = points
+    .map((p, i) => `${i === 0 ? "M" : "L"} ${getX(i)} ${getY(p.target)}`)
+    .join(" ");
+
+  const achievedLinePath = points
+    .map((p, i) => `${i === 0 ? "M" : "L"} ${getX(i)} ${getY(p.achieved)}`)
+    .join(" ");
+
+  const achievedAreaPath = `${achievedLinePath} L ${getX(points.length - 1)} ${paddingTop + chartHeight} L ${getX(
+    0
+  )} ${paddingTop + chartHeight} Z`;
+
+  const lastPoint = points[points.length - 1] || { month: "Nov", target: 100, achieved: currentScore };
+  const lastX = getX(points.length - 1);
+  const lastY = getY(lastPoint.achieved);
+
+  return (
+    <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 sm:p-5 shadow-xs flex flex-col justify-between transition-all hover:shadow-sm">
+      {/* Chart Header & Controls */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+        <div className="flex items-center gap-2">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 3v18h18" />
+              <path d="m19 9-5 5-4-4-3 3" />
+            </svg>
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-neutral-900 tracking-tight">Performance Overview</h3>
+          </div>
+        </div>
+
+        {/* Timeframe Filter Pills */}
+        <div className="flex items-center gap-1 bg-neutral-100/80 p-0.5 rounded-xl border border-neutral-200/60 self-start sm:self-auto overflow-x-auto max-w-full">
+          {["This Month", "Last 3 Months", "Last 6 Months", "Custom"].map((tf) => (
+            <button
+              key={tf}
+              type="button"
+              onClick={() => handleTfClick(tf)}
+              className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-all whitespace-nowrap ${activeTf === tf
+                  ? "bg-indigo-600 text-white shadow-2xs font-bold"
+                  : "text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200/50"
+                }`}
+            >
+              {tf}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Legend */}
+      <div className="flex items-center justify-end gap-4 text-[11px] font-semibold text-neutral-500 mb-1 px-1">
+        <div className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-blue-500 inline-block" />
+          <span>Target</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-indigo-600 inline-block" />
+          <span>Achieved</span>
+        </div>
+      </div>
+
+      {/* SVG Canvas */}
+      <div className="relative w-full overflow-hidden">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="w-full h-auto overflow-visible select-none"
+        >
+          <defs>
+            <linearGradient id="achievedGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#6366f1" stopOpacity="0.32" />
+              <stop offset="60%" stopColor="#818cf8" stopOpacity="0.10" />
+              <stop offset="100%" stopColor="#c7d2fe" stopOpacity="0.0" />
+            </linearGradient>
+          </defs>
+
+          {/* Horizontal Gridlines & Y-Axis Labels */}
+          {[100, 75, 50, 25, 0].map((val) => {
+            const y = getY(val);
+            return (
+              <g key={val}>
+                <line
+                  x1={paddingLeft}
+                  y1={y}
+                  x2={width - paddingRight}
+                  y2={y}
+                  stroke="#f1f5f9"
+                  strokeWidth="1"
+                  strokeDasharray={val === 0 ? "0" : "3 3"}
+                />
+                <text
+                  x={paddingLeft - 8}
+                  y={y + 3}
+                  textAnchor="end"
+                  className="text-[10px] fill-neutral-400 font-medium"
+                >
+                  {val}%
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Area Fill for Achieved */}
+          <path d={achievedAreaPath} fill="url(#achievedGradient)" />
+
+          {/* Line for Target (Blue) */}
+          <path
+            d={targetPath}
+            fill="none"
+            stroke="#3b82f6"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+
+          {/* Line for Achieved (Violet/Purple) */}
+          <path
+            d={achievedLinePath}
+            fill="none"
+            stroke="#6366f1"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+
+          {/* Target Data Dots */}
+          {points.map((p, i) => (
+            <circle
+              key={`target-${i}`}
+              cx={getX(i)}
+              cy={getY(p.target)}
+              r="3.5"
+              fill="#ffffff"
+              stroke="#3b82f6"
+              strokeWidth="2.5"
+            />
+          ))}
+
+          {/* Achieved Data Dots with Interactive Hover */}
+          {points.map((p, i) => {
+            const cx = getX(i);
+            const cy = getY(p.achieved);
+            const isHovered = hoveredIdx === i;
+            return (
+              <g
+                key={`achieved-${i}`}
+                className="cursor-pointer"
+                onMouseEnter={() => setHoveredIdx(i)}
+                onMouseLeave={() => setHoveredIdx(null)}
+              >
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={isHovered ? "6" : "4.5"}
+                  fill="#ffffff"
+                  stroke="#6366f1"
+                  strokeWidth={isHovered ? "3.5" : "3"}
+                  style={{ transition: "all 0.2s ease" }}
+                />
+              </g>
+            );
+          })}
+
+          {/* Interactive Floating Tooltip on Latest Point */}
+          <g transform={`translate(${Math.min(width - 110, lastX - 45)}, ${Math.max(10, lastY - 36)})`}>
+            <rect
+              width="90"
+              height="26"
+              rx="13"
+              fill="#4f46e5"
+              filter="drop-shadow(0 4px 6px rgba(79, 70, 229, 0.35))"
+            />
+            <text
+              x="45"
+              y="16"
+              textAnchor="middle"
+              className="text-[11px] font-bold fill-white tracking-wide"
+            >
+              {lastPoint.achieved}% Achieved
+            </text>
+          </g>
+
+          {/* X-Axis Month Labels */}
+          {points.map((p, i) => (
+            <text
+              key={`label-${p.month}`}
+              x={getX(i)}
+              y={height - 8}
+              textAnchor="middle"
+              className="text-[11px] fill-neutral-500 font-semibold"
+            >
+              {p.month}
+            </text>
+          ))}
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+// --- 6. TARGET DISTRIBUTION DONUT CHART ---
+interface TargetDistributionDonutChartProps {
+  achievedPct?: number;
+  pendingPct?: number;
+  missedPct?: number;
+}
+
+export function TargetDistributionDonutChart({
+  achievedPct = 10,
+  pendingPct = 90,
+  missedPct = 0,
+}: TargetDistributionDonutChartProps) {
+  const normAchieved = Math.max(0, Math.min(100, Math.round(achievedPct)));
+  const normMissed = Math.max(0, Math.min(100 - normAchieved, Math.round(missedPct)));
+  const normPending = Math.max(0, 100 - normAchieved - normMissed);
+
+  // SVG Donut calculation - Optimized size to prevent any clipping on responsive cards
+  const size = 118;
+  const strokeWidth = 14;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+
+  const achievedStroke = (normAchieved / 100) * circumference;
+  const pendingStroke = (normPending / 100) * circumference;
+  const missedStroke = (normMissed / 100) * circumference;
+
+  const achievedOffset = 0;
+  const pendingOffset = -achievedStroke;
+  const missedOffset = -(achievedStroke + pendingStroke);
+
+  return (
+    <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 sm:p-5 shadow-xs flex flex-col justify-between transition-all hover:shadow-sm">
+      {/* Header */}
+      <div className="flex items-center gap-2 mb-2">
+        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-teal-600">
+          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+            <path d="M22 12A10 10 0 0 0 12 2v10z" />
+          </svg>
+        </div>
+        <h3 className="text-sm font-bold text-neutral-900 tracking-tight">Target Distribution</h3>
+      </div>
+
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 my-auto pt-2 pb-1">
+        {/* Donut SVG with Centered Percentage */}
+        <div className="relative flex items-center justify-center shrink-0" style={{ width: size, height: size }}>
+          <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="transform -rotate-90">
+            {/* Background Circle */}
+            <circle
+              cx={size / 2}
+              cy={size / 2}
+              r={radius}
+              fill="transparent"
+              stroke="#f1f5f9"
+              strokeWidth={strokeWidth}
+            />
+
+            {/* Pending Arc (Sky Blue) */}
+            {normPending > 0 && (
+              <circle
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                fill="transparent"
+                stroke="#38bdf8"
+                strokeWidth={strokeWidth}
+                strokeDasharray={`${pendingStroke} ${circumference}`}
+                strokeDashoffset={pendingOffset}
+                style={{ transition: "stroke-dasharray 0.8s ease" }}
+              />
+            )}
+
+            {/* Missed Arc (Rose) */}
+            {normMissed > 0 && (
+              <circle
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                fill="transparent"
+                stroke="#fb7185"
+                strokeWidth={strokeWidth}
+                strokeDasharray={`${missedStroke} ${circumference}`}
+                strokeDashoffset={missedOffset}
+                style={{ transition: "stroke-dasharray 0.8s ease" }}
+              />
+            )}
+
+            {/* Achieved Arc (Emerald Green) */}
+            {normAchieved > 0 && (
+              <circle
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                fill="transparent"
+                stroke="#10b981"
+                strokeWidth={strokeWidth}
+                strokeDasharray={`${achievedStroke} ${circumference}`}
+                strokeDashoffset={achievedOffset}
+                strokeLinecap="round"
+                style={{ transition: "stroke-dasharray 0.8s ease" }}
+              />
+            )}
+          </svg>
+
+          {/* Center Label */}
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+            <span className="text-xl font-black text-neutral-900 tracking-tight leading-none">
+              {normAchieved}%
+            </span>
+            <span className="text-[9px] font-bold text-neutral-400 uppercase tracking-wider mt-1">
+              Achieved
+            </span>
+          </div>
+        </div>
+
+        {/* Legend with guaranteed no text clipping */}
+        <div className="flex flex-col justify-center gap-2.5 min-w-[115px] flex-1">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 shrink-0" />
+              <span className="font-semibold text-neutral-700 whitespace-nowrap">Achieved</span>
+            </div>
+            <span className="font-bold text-neutral-900 shrink-0">{normAchieved}%</span>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="h-2.5 w-2.5 rounded-full bg-sky-400 shrink-0" />
+              <span className="font-semibold text-neutral-700 whitespace-nowrap">Pending</span>
+            </div>
+            <span className="font-bold text-neutral-900 shrink-0">{normPending}%</span>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="h-2.5 w-2.5 rounded-full bg-rose-400 shrink-0" />
+              <span className="font-semibold text-neutral-700 whitespace-nowrap">Missed</span>
+            </div>
+            <span className="font-bold text-neutral-900 shrink-0">{normMissed}%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- 7. COMPANY-WISE PERFORMANCE HORIZONTAL PROGRESS COMPONENT ---
+interface CompanyBreakdownItem {
+  companyName: string;
+  avgScore: number;
+  targetsCount?: number;
+}
+
+export function CompanyWisePerformanceCard({
+  breakdown = [],
+}: {
+  breakdown?: CompanyBreakdownItem[];
+}) {
+  const companyColors: Record<string, { dot: string; bar: string }> = {
+    "Realty Smartz": { dot: "bg-rose-500", bar: "bg-rose-500" },
+    "Smartz Spaces": { dot: "bg-emerald-500", bar: "bg-emerald-500" },
+    "EngageXpert": { dot: "bg-amber-500", bar: "bg-amber-500" },
+    "BuySquad": { dot: "bg-teal-500", bar: "bg-teal-500" },
+  };
+
+  const defaultList = [
+    { companyName: "Realty Smartz", avgScore: 10 },
+    { companyName: "Smartz Spaces", avgScore: 0 },
+    { companyName: "EngageXpert", avgScore: 0 },
+    { companyName: "BuySquad", avgScore: 0 },
+  ];
+
+  const displayList = defaultList.map((def) => {
+    const found = breakdown.find((b) => b.companyName === def.companyName);
+    return {
+      companyName: def.companyName,
+      avgScore: found ? Math.round(found.avgScore * 10) / 10 : def.avgScore,
+      targetsCount: found?.targetsCount ?? 0,
+    };
+  });
+
+  return (
+    <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 sm:p-5 shadow-xs flex flex-col justify-between transition-all hover:shadow-sm">
+      {/* Header */}
+      <div className="flex items-center gap-2 mb-3">
+        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
+            <path d="M9 22v-4h6v4" />
+            <path d="M8 6h.01" />
+            <path d="M16 6h.01" />
+            <path d="M12 6h.01" />
+            <path d="M12 10h.01" />
+            <path d="M12 14h.01" />
+            <path d="M16 10h.01" />
+            <path d="M16 14h.01" />
+            <path d="M8 10h.01" />
+            <path d="M8 14h.01" />
+          </svg>
+        </div>
+        <h3 className="text-sm font-bold text-neutral-900 tracking-tight">Company-wise Performance</h3>
+      </div>
+
+      {/* Progress Bars */}
+      <div className="space-y-3.5 my-auto pt-1 pb-1">
+        {displayList.map((item) => {
+          const colors = companyColors[item.companyName] || { dot: "bg-indigo-500", bar: "bg-indigo-500" };
+          const score = Math.max(0, Math.min(100, item.avgScore));
+
+          return (
+            <div key={item.companyName} className="space-y-1">
+              <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center gap-2">
+                  <span className={`h-2.5 w-2.5 rounded-full ${colors.dot} shrink-0`} />
+                  <span className="font-bold text-neutral-800">{item.companyName}</span>
+                </div>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-neutral-100 text-neutral-700">
+                  {score}%
+                </span>
+              </div>
+
+              {/* Progress bar */}
+              <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-600 ${colors.bar}`}
+                  style={{ width: `${Math.max(score > 0 ? 5 : 0, score)}%` }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// --- 8. EMPLOYEE PERFORMANCE LEADERBOARD COMPONENT ---
+interface EmployeeLeaderboardProps {
+  targets: any[];
+  selectedEmployeeId?: string;
+  onSelectEmployee?: (employeeId: string) => void;
+}
+
+export function EmployeeLeaderboardTable({
+  targets = [],
+  selectedEmployeeId,
+  onSelectEmployee,
+}: EmployeeLeaderboardProps) {
+  const [search, setSearch] = React.useState("");
+  const [sortKey, setSortKey] = React.useState<"score" | "name">("score");
+  const [sortAsc, setSortAsc] = React.useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  // Reset page to 1 when filters change
+  React.useEffect(() => {
+    setPage(1);
+  }, [search, sortKey, sortAsc]);
+
+  const filtered = useMemo(() => {
+    let list = [...targets];
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      list = list.filter((t) => {
+        const name = `${t.employee.firstName} ${t.employee.lastName}`.toLowerCase();
+        const code = (t.employee.employeeCode || "").toLowerCase();
+        const comp = (t.companyName || "").toLowerCase();
+        const dept = (t.employee.department?.name || "").toLowerCase();
+        const desig = (t.employee.designation?.title || "").toLowerCase();
+        return (
+          name.includes(q) ||
+          code.includes(q) ||
+          comp.includes(q) ||
+          dept.includes(q) ||
+          desig.includes(q)
+        );
+      });
+    }
+
+    list.sort((a, b) => {
+      if (sortKey === "score") {
+        const sA = a.scorecard?.totalScore ?? 0;
+        const sB = b.scorecard?.totalScore ?? 0;
+        return sortAsc ? sA - sB : sB - sA;
+      } else {
+        const nA = `${a.employee.firstName} ${a.employee.lastName}`.toLowerCase();
+        const nB = `${b.employee.firstName} ${b.employee.lastName}`.toLowerCase();
+        return sortAsc ? nA.localeCompare(nB) : nB.localeCompare(nA);
+      }
+    });
+
+    return list;
+  }, [targets, search, sortKey, sortAsc]);
+
+  const paginated = useMemo(() => {
+    const start = (page - 1) * pageSize;
+    return filtered.slice(start, start + pageSize);
+  }, [filtered, page, pageSize]);
+
+  return (
+    <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 sm:p-5 shadow-xs space-y-3.5 transition-all">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600 text-base shadow-2xs">
+            🏆
+          </div>
+          <div>
+            <h3 className="text-sm font-black text-neutral-900 tracking-tight">
+              Employee Performance Ranking
+            </h3>
+            <p className="text-[11px] text-neutral-500 font-medium">
+              Top performers across companies
+            </p>
+          </div>
+        </div>
+
+        {/* Search Input for Ranking */}
+        <div className="relative flex items-center">
+          <svg
+            className="absolute left-3 h-3.5 w-3.5 text-neutral-400 pointer-events-none"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            type="text"
+            placeholder="Search employee..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-8.5 rounded-xl border border-neutral-200 bg-neutral-50/60 pl-8 pr-3 text-xs font-medium text-neutral-800 placeholder-neutral-400 outline-none focus:border-indigo-500 focus:bg-white w-52 transition-all shadow-2xs"
+          />
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="py-8 text-center text-xs text-neutral-400">
+          No employee targets matching the search criteria.
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-neutral-100 text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                <th className="pb-3 pl-1 font-bold">#</th>
+                <th
+                  className="pb-3 font-bold cursor-pointer hover:text-neutral-700"
+                  onClick={() => {
+                    setSortKey("name");
+                    setSortAsc(!sortAsc);
+                  }}
+                >
+                  NAME {sortKey === "name" && (sortAsc ? "↑" : "↓")}
+                </th>
+                <th className="pb-3 font-bold">EMPLOYEE USER</th>
+                <th className="pb-3 font-bold">COMPANY</th>
+                <th className="pb-3 font-bold">PERIOD</th>
+                <th
+                  className="pb-3 font-bold cursor-pointer hover:text-neutral-700 text-center"
+                  onClick={() => {
+                    setSortKey("score");
+                    setSortAsc(!sortAsc);
+                  }}
+                >
+                  PERFORMANCE % {sortKey === "score" && (sortAsc ? "↑" : "↓")}
+                </th>
+                <th className="pb-3 font-bold text-center">STATUS</th>
+                <th className="pb-3 pr-1 font-bold text-right">ACTION</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-100 font-medium">
+                {
+                  paginated.map((t, idx) => {
+                    const score = Math.min(100, Math.round((t.scorecard?.totalScore ?? 0) * 10) / 10);
+                    const isSelected = selectedEmployeeId === t.employeeId;
+                    const globalRank = (page - 1) * pageSize + idx;
+
+                    let statusBadge = {
+                      label: "Achieved",
+                      bg: "bg-emerald-50 text-emerald-700 border-emerald-200",
+                      icon: "✔",
+                    };
+                    if (score < 50) {
+                      statusBadge = {
+                        label: "Needs Attention",
+                        bg: "bg-rose-50 text-rose-700 border-rose-200",
+                        icon: "⚠",
+                      };
+                    } else if (score < 100) {
+                      statusBadge = {
+                        label: "On Track",
+                        bg: "bg-emerald-50 text-emerald-700 border-emerald-200",
+                        icon: "✔",
+                      };
+                    }
+
+                    return (
+                      <tr
+                        key={t.id}
+                        className={`hover:bg-neutral-50/70 transition-colors ${isSelected ? "bg-indigo-50/50" : ""
+                          }`}
+                      >
+                        {/* Rank */}
+                        <td className="py-3 pl-1 font-bold text-neutral-500">
+                          {globalRank === 0 ? "🥇" : globalRank === 1 ? "🥈" : globalRank === 2 ? "🥉" : `#${globalRank + 1}`}
+                        </td>
+
+                        {/* Name + Code */}
+                        <td className="py-3 font-bold text-neutral-900">
+                          <div className="flex items-center gap-2.5">
+                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-indigo-500 to-indigo-700 text-white font-extrabold text-[11px] shrink-0 shadow-2xs">
+                              {t.employee.firstName.charAt(0)}
+                              {t.employee.lastName.charAt(0)}
+                            </div>
+                            <div>
+                              <div className="text-xs font-bold text-neutral-900 truncate max-w-[150px] sm:max-w-[200px]">
+                                {t.employee.firstName} {t.employee.lastName}
+                              </div>
+                              <div className="text-[10px] text-neutral-400 font-medium">
+                                {t.employee.employeeCode || "EMP-1001"}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Employee User / Role */}
+                        <td className="py-3 text-neutral-600 font-medium">
+                          <span className="text-[11px] text-neutral-700">
+                            {t.employee.designation?.title || "Sales Executive"}
+                          </span>
+                        </td>
+
+                        {/* Company */}
+                        <td className="py-3">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70 shadow-2xs">
+                            <svg
+                              className="h-3 w-3 text-indigo-600"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                            >
+                              <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
+                              <path d="M9 22v-4h6v4" />
+                              <path d="M8 6h.01" />
+                              <path d="M16 6h.01" />
+                              <path d="M8 10h.01" />
+                              <path d="M16 10h.01" />
+                              <path d="M8 14h.01" />
+                              <path d="M16 14h.01" />
+                            </svg>
+                            {t.companyName || "Realty Smartz"}
+                          </span>
+                        </td>
+
+                        {/* Period */}
+                        <td className="py-3 text-neutral-600 font-medium text-xs">
+                          {t.title ? t.title.split(" ")[0] : t.periodType || "November"}
+                        </td>
+
+                        {/* Performance % */}
+                        <td className="py-3 text-center">
+                          <span
+                            className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black border ${score >= 100
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : score >= 50
+                                  ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                                  : "bg-rose-50 text-rose-700 border-rose-200"
+                              }`}
+                          >
+                            {score}%
+                          </span>
+                        </td>
+
+                        {/* Status */}
+                        <td className="py-3 text-center">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusBadge.bg}`}
+                          >
+                            <span>{statusBadge.icon}</span>
+                            {statusBadge.label}
+                          </span>
+                        </td>
+
+                        {/* Action: View Button */}
+                        <td className="py-3 pr-1 text-right">
+                          <button
+                            type="button"
+                            onClick={() => onSelectEmployee?.(t.employeeId)}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold transition-all shadow-2xs ${isSelected
+                                ? "bg-indigo-700 text-white shadow-indigo-500/20"
+                                : "bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-500/10 hover:scale-[1.02]"
+                              }`}
+                          >
+                            <svg
+                              className="h-3.5 w-3.5 text-white"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                              <circle cx="12" cy="12" r="3" />
+                            </svg>
+                            View
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                }
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Pagination Footer */}
+      {filtered.length > 0 && (
+        <TablePagination
+          page={page}
+          pageSize={pageSize}
+          totalCount={filtered.length}
+          pageSizeOptions={[10, 25, 50, 100]}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+          itemLabel="employees"
+        />
+      )}
     </div>
   );
 }

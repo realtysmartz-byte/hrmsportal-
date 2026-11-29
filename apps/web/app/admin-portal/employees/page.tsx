@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ExcelImportModal } from "@/components/ExcelImportModal";
+import { TablePagination } from "@/components/TablePagination";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -83,6 +84,7 @@ function EmployeesInner() {
     }
   }, [pageParam]);
 
+  const [pageSize, setPageSize] = useState(10);
   const [exportStatus, setExportStatus] = useState<
     "ACTIVE" | "TERMINATED" | "EXIT" | "RESIGNED" | "ON_LEAVE" | "ALL"
   >("ACTIVE");
@@ -96,7 +98,7 @@ function EmployeesInner() {
       | (typeof EMPLOYEE_STATUSES)[number]
       | undefined,
     page,
-    pageSize: 20,
+    pageSize,
   });
   const utils = trpc.useUtils();
 
@@ -462,31 +464,19 @@ function EmployeesInner() {
       )}
 
       {/* 4. Pagination Footer */}
-      {data && data.totalPages > 1 && (
-        <div className="flex items-center justify-between pt-2">
-          <p className="text-xs sm:text-sm font-medium text-[var(--muted)]">
-            Showing page <span className="font-bold text-[var(--ink)]">{data.page}</span> of{" "}
-            <span className="font-bold text-[var(--ink)]">{data.totalPages}</span> ({data.total} total members)
-          </p>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => handlePageChange(page - 1)}
-            >
-              Previous
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= data.totalPages}
-              onClick={() => handlePageChange(page + 1)}
-            >
-              Next
-            </Button>
-          </div>
-        </div>
+      {data && (
+        <TablePagination
+          page={page}
+          pageSize={pageSize}
+          totalCount={data.total}
+          pageSizeOptions={[10, 25, 50, 100]}
+          onPageChange={handlePageChange}
+          onPageSizeChange={(newSize) => {
+            setPageSize(newSize);
+            handlePageChange(1);
+          }}
+          itemLabel="staff members"
+        />
       )}
     </div>
   );

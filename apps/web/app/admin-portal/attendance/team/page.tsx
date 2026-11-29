@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { ExcelImportModal } from "@/components/ExcelImportModal";
 import { AttendanceRegulariseModal } from "@/components/AttendanceRegulariseModal";
+import { TablePagination } from "@/components/TablePagination";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -81,10 +82,10 @@ function parseRegularisedInfo(notes?: string | null): { isRegularised: boolean; 
 function attendanceLocationLabel(
   log:
     | {
-        notes?: string | null;
-        checkInAddress?: string | null;
-        checkOutAddress?: string | null;
-      }
+      notes?: string | null;
+      checkInAddress?: string | null;
+      checkOutAddress?: string | null;
+    }
     | null
     | undefined,
   hasGps: boolean
@@ -263,6 +264,19 @@ export default function TeamAttendancePage() {
       return a.employee.firstName.localeCompare(b.employee.firstName);
     });
   }, [teamData?.rows, employeeSearch, statusFilter, viewMode]);
+
+  // Pagination states for high density & responsive performance
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  useEffect(() => {
+    setPage(1);
+  }, [employeeSearch, statusFilter, viewMode, selectedDate, selectedMonth]);
+
+  const paginatedRows = useMemo(() => {
+    const start = (page - 1) * pageSize;
+    return rows.slice(start, start + pageSize);
+  }, [rows, page, pageSize]);
 
   // Summary counts
   const summary = useMemo(() => {
@@ -791,238 +805,240 @@ export default function TeamAttendancePage() {
           </div>
         )}
 
-        {rows.map((row, index) => {
-          const log = row.log;
-          const hasCheckedIn = Boolean(log?.checkInTime);
-          const hasCheckedOut = Boolean(log?.checkOutTime);
-          const isAuto = Boolean(log?.checkOutTime && log.notes?.includes("Auto checked out"));
-          const empName = fullName(row.employee.firstName, row.employee.lastName);
-          const dateStr = formatDateIST(log?.date || selectedDate);
+          {
+            paginatedRows.map((row, index) => {
+              const log = row.log;
+              const hasCheckedIn = Boolean(log?.checkInTime);
+              const hasCheckedOut = Boolean(log?.checkOutTime);
+              const isAuto = Boolean(log?.checkOutTime && log.notes?.includes("Auto checked out"));
+              const empName = fullName(row.employee.firstName, row.employee.lastName);
+              const dateStr = formatDateIST(log?.date || selectedDate);
 
-          const hasGps = log?.checkInLat != null && log?.checkInLng != null;
-          const mapLat = log?.checkInLat ?? 0;
-          const mapLng = log?.checkInLng ?? 0;
-          const addressText = attendanceLocationLabel(log, hasGps);
+              const hasGps = log?.checkInLat != null && log?.checkInLng != null;
+              const mapLat = log?.checkInLat ?? 0;
+              const mapLng = log?.checkInLng ?? 0;
+              const addressText = attendanceLocationLabel(log, hasGps);
 
-          return (
-            <div
-              key={log?.id ?? `${row.employee.id}-${index}`}
-              className="rounded-xl border border-neutral-200/90 bg-white p-3.5 space-y-3 overflow-hidden"
-            >
-              {/* Card Header: Employee Name, Code & Status */}
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  <p className="font-bold text-neutral-900 text-xs sm:text-sm truncate">
-                    {empName}
-                  </p>
-                  <p className="text-[11px] text-neutral-500 truncate mt-0.5">
-                    {row.employee.employeeCode}
-                    {row.employee.department?.name ? ` · ${row.employee.department.name}` : ""}
-                  </p>
-                </div>
+              return (
+                <div
+                  key={log?.id ?? `${row.employee.id}-${index}`}
+                  className="rounded-xl border border-neutral-200/90 bg-white p-3.5 space-y-3 overflow-hidden"
+                >
+                  {/* Card Header: Employee Name, Code & Status */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-neutral-900 text-xs sm:text-sm truncate">
+                        {empName}
+                      </p>
+                      <p className="text-[11px] text-neutral-500 truncate mt-0.5">
+                        {row.employee.employeeCode}
+                        {row.employee.department?.name ? ` · ${row.employee.department.name}` : ""}
+                      </p>
+                    </div>
 
-                {/* Status Badge & Regularised Flag */}
-                <div className="shrink-0 flex flex-col items-end gap-1">
-                  {log?.status === "PRESENT" && (
-                    <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200">
-                      Present
-                    </span>
-                  )}
-                  {log?.status === "LATE" && (
-                    <span className="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700 border border-amber-200">
-                      Late Punch
-                    </span>
-                  )}
-                  {log?.status === "HALF_DAY" && (
-                    <span className="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800 border border-amber-300">
-                      Half Day
-                    </span>
-                  )}
-                  {log?.status === "ON_LEAVE" && (
-                    <span className="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-primary border border-indigo-200">
-                      On Leave
-                    </span>
-                  )}
-                  {log?.status === "ABSENT" && (
-                    <span className="inline-flex items-center rounded-md bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-maroon border border-rose-200">
-                      Absent
-                    </span>
-                  )}
-                  {!log && (
-                    <span className="inline-flex items-center rounded-md bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-500 border border-neutral-200">
-                      Not Checked In
-                    </span>
-                  )}
-                  {parseRegularisedInfo(log?.notes).isRegularised && (
-                    <span className="inline-flex items-center gap-1 rounded bg-[var(--field)] px-1.5 py-0.5 text-[9px] font-extrabold text-[var(--accent)] border border-[var(--line)]">
-                      <Sparkles className="h-2.5 w-2.5 text-[var(--accent)]" />
-                      Regularised
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* SECTION A: Clearly Separated Date and Timestamps in readable IST format */}
-              <div className="rounded-lg bg-neutral-50 p-2.5 border border-neutral-100 space-y-2 text-xs">
-                {/* Date */}
-                <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-neutral-200/60">
-                  <span className="text-[10px] uppercase font-bold text-neutral-400">Date</span>
-                  <span className="font-bold text-neutral-900 text-xs">{dateStr}</span>
-                </div>
-
-                {/* Punch In */}
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-[10px] uppercase font-bold text-neutral-400">Punch In Time</span>
-                  {hasCheckedIn ? (
-                    <span className="font-semibold text-neutral-900 text-xs flex items-center gap-1.5">
-                      <Clock className="h-3.5 w-3.5 text-primary shrink-0" />
-                      {formatDateTimeIST(log!.checkInTime)}
-                    </span>
-                  ) : (
-                    <span className="text-neutral-400 font-medium">—</span>
-                  )}
-                </div>
-
-                {/* Punch Out */}
-                <div className="flex flex-col gap-0.5 pt-1.5 border-t border-neutral-200/60">
-                  <span className="text-[10px] uppercase font-bold text-neutral-400">Punch Out Time</span>
-                  {hasCheckedOut ? (
-                    <div className="space-y-0.5">
-                      <span className="font-semibold text-emerald-800 text-xs flex items-center gap-1.5">
-                        <Clock className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                        {formatDateTimeIST(log!.checkOutTime)}
-                      </span>
-                      {isAuto && (
-                        <span className="inline-block text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
-                          ⚡ Auto 7:00 PM
+                    {/* Status Badge & Regularised Flag */}
+                    <div className="shrink-0 flex flex-col items-end gap-1">
+                      {log?.status === "PRESENT" && (
+                        <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200">
+                          Present
                         </span>
                       )}
-                    </div>
-                  ) : hasCheckedIn ? (
-                    <span className="text-xs font-semibold text-primary">On Duty</span>
-                  ) : (
-                    <span className="text-neutral-400 font-medium">—</span>
-                  )}
-                </div>
-
-                {/* Working Hours */}
-                <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-neutral-200/60">
-                  <span className="text-[10px] uppercase font-bold text-neutral-400">Working Hours</span>
-                  <span className="font-bold text-xs text-neutral-900">
-                    {log?.totalHours != null
-                      ? `${log.totalHours} hrs`
-                      : hasCheckedIn
-                        ? "Active Shift"
-                        : "—"}
-                  </span>
-                </div>
-
-                {/* Punches Breakdown if multiple */}
-                {log?.punches && log.punches.length > 0 && (
-                  <div className="pt-1.5 border-t border-neutral-200/60">
-                    <span className="text-[10px] uppercase font-bold text-neutral-400 block mb-1">
-                      Punches Breakdown ({log.punches.length})
-                    </span>
-                    <div className="space-y-1">
-                      {log.punches.map((p: any, i: number) => (
-                        <div key={p.id || i} className="flex items-center justify-between text-[11px] bg-white px-2 py-1 rounded border border-neutral-200">
-                          <span className="font-semibold text-neutral-800">
-                            #{i + 1}: {formatTimeIST(p.checkInTime)} → {p.checkOutTime ? formatTimeIST(p.checkOutTime) : "Active"}
-                          </span>
-                          <span className="text-[10px] text-neutral-500">
-                            {p.checkOutTime
-                              ? `${Math.round((new Date(p.checkOutTime).getTime() - new Date(p.checkInTime).getTime()) / 60000)}m`
-                              : "On Duty"}
-                          </span>
-                        </div>
-                      ))}
+                      {log?.status === "LATE" && (
+                        <span className="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700 border border-amber-200">
+                          Late Punch
+                        </span>
+                      )}
+                      {log?.status === "HALF_DAY" && (
+                        <span className="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800 border border-amber-300">
+                          Half Day
+                        </span>
+                      )}
+                      {log?.status === "ON_LEAVE" && (
+                        <span className="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-primary border border-indigo-200">
+                          On Leave
+                        </span>
+                      )}
+                      {log?.status === "ABSENT" && (
+                        <span className="inline-flex items-center rounded-md bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-maroon border border-rose-200">
+                          Absent
+                        </span>
+                      )}
+                      {!log && (
+                        <span className="inline-flex items-center rounded-md bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-500 border border-neutral-200">
+                          Not Checked In
+                        </span>
+                      )}
+                      {parseRegularisedInfo(log?.notes).isRegularised && (
+                        <span className="inline-flex items-center gap-1 rounded bg-[var(--field)] px-1.5 py-0.5 text-[9px] font-extrabold text-[var(--accent)] border border-[var(--line)]">
+                          <Sparkles className="h-2.5 w-2.5 text-[var(--accent)]" />
+                          Regularised
+                        </span>
+                      )}
                     </div>
                   </div>
-                )}
-              </div>
 
-              {/* SECTION B: Location & Google Map Display */}
-              {hasCheckedIn && (
-                <div className="space-y-2 pt-0.5">
-                  {/* Location Address & Map Link Header */}
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1 flex items-start gap-1.5 text-xs text-neutral-700">
-                      <MapPin className="h-3.5 w-3.5 text-[var(--accent)] shrink-0 mt-0.5" />
-                      <span className="break-words line-clamp-2 text-[11px]">{addressText}</span>
-                      {log?.notes?.includes("review:") && (
-                        <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
-                          Review
+                  {/* SECTION A: Clearly Separated Date and Timestamps in readable IST format */}
+                  <div className="rounded-lg bg-neutral-50 p-2.5 border border-neutral-100 space-y-2 text-xs">
+                    {/* Date */}
+                    <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-neutral-200/60">
+                      <span className="text-[10px] uppercase font-bold text-neutral-400">Date</span>
+                      <span className="font-bold text-neutral-900 text-xs">{dateStr}</span>
+                    </div>
+
+                    {/* Punch In */}
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-[10px] uppercase font-bold text-neutral-400">Punch In Time</span>
+                      {hasCheckedIn ? (
+                        <span className="font-semibold text-neutral-900 text-xs flex items-center gap-1.5">
+                          <Clock className="h-3.5 w-3.5 text-primary shrink-0" />
+                          {formatDateTimeIST(log!.checkInTime)}
                         </span>
+                      ) : (
+                        <span className="text-neutral-400 font-medium">—</span>
                       )}
                     </div>
 
-                    {hasGps && (
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMapModalTarget({
-                              employeeId: row.employee.id,
-                              employeeName: empName,
-                              date: parseDateParam(log?.date, selectedDate),
-                            });
-                          }}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold text-white bg-neutral-900 hover:bg-black px-2.5 py-1 rounded-md shrink-0 transition-colors"
-                        >
-                          <MapPin className="h-3 w-3 text-[var(--info)]" />
-                          <span>Map View</span>
-                        </button>
-                        <a
-                          href={`https://www.google.com/maps?q=${mapLat},${mapLng}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--accent)] bg-[var(--accent)]/10 hover:bg-[var(--accent)]/20 p-1.5 rounded-md shrink-0 transition-colors"
-                          title="Open Google Maps"
-                        >
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
+                    {/* Punch Out */}
+                    <div className="flex flex-col gap-0.5 pt-1.5 border-t border-neutral-200/60">
+                      <span className="text-[10px] uppercase font-bold text-neutral-400">Punch Out Time</span>
+                      {hasCheckedOut ? (
+                        <div className="space-y-0.5">
+                          <span className="font-semibold text-emerald-800 text-xs flex items-center gap-1.5">
+                            <Clock className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                            {formatDateTimeIST(log!.checkOutTime)}
+                          </span>
+                          {isAuto && (
+                            <span className="inline-block text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
+                              ⚡ Auto 7:00 PM
+                            </span>
+                          )}
+                        </div>
+                      ) : hasCheckedIn ? (
+                        <span className="text-xs font-semibold text-primary">On Duty</span>
+                      ) : (
+                        <span className="text-neutral-400 font-medium">—</span>
+                      )}
+                    </div>
+
+                    {/* Working Hours */}
+                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-neutral-200/60">
+                      <span className="text-[10px] uppercase font-bold text-neutral-400">Working Hours</span>
+                      <span className="font-bold text-xs text-neutral-900">
+                        {log?.totalHours != null
+                          ? `${log.totalHours} hrs`
+                          : hasCheckedIn
+                            ? "Active Shift"
+                            : "—"}
+                      </span>
+                    </div>
+
+                    {/* Punches Breakdown if multiple */}
+                    {log?.punches && log.punches.length > 0 && (
+                      <div className="pt-1.5 border-t border-neutral-200/60">
+                        <span className="text-[10px] uppercase font-bold text-neutral-400 block mb-1">
+                          Punches Breakdown ({log.punches.length})
+                        </span>
+                        <div className="space-y-1">
+                          {log.punches.map((p: any, i: number) => (
+                            <div key={p.id || i} className="flex items-center justify-between text-[11px] bg-white px-2 py-1 rounded border border-neutral-200">
+                              <span className="font-semibold text-neutral-800">
+                                #{i + 1}: {formatTimeIST(p.checkInTime)} → {p.checkOutTime ? formatTimeIST(p.checkOutTime) : "Active"}
+                              </span>
+                              <span className="text-[10px] text-neutral-500">
+                                {p.checkOutTime
+                                  ? `${Math.round((new Date(p.checkOutTime).getTime() - new Date(p.checkInTime).getTime()) / 60000)}m`
+                                  : "On Duty"}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>
-                </div>
-              )}
 
-              {/* SECTION C: Regularisation Details & Action Button */}
-              <div className="pt-2 border-t border-neutral-100 flex items-center justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  {parseRegularisedInfo(log?.notes).reason ? (
-                    <p className="text-[10px] text-[var(--accent)] font-semibold italic truncate" title={parseRegularisedInfo(log?.notes).reason!}>
-                      Regularised: {parseRegularisedInfo(log?.notes).reason}
-                    </p>
-                  ) : (
-                    <span className="text-[10px] text-neutral-400">Regularise missed or half-day punches</span>
+                  {/* SECTION B: Location & Google Map Display */}
+                  {hasCheckedIn && (
+                    <div className="space-y-2 pt-0.5">
+                      {/* Location Address & Map Link Header */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1 flex items-start gap-1.5 text-xs text-neutral-700">
+                          <MapPin className="h-3.5 w-3.5 text-[var(--accent)] shrink-0 mt-0.5" />
+                          <span className="break-words line-clamp-2 text-[11px]">{addressText}</span>
+                          {log?.notes?.includes("review:") && (
+                            <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                              Review
+                            </span>
+                          )}
+                        </div>
+
+                        {hasGps && (
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMapModalTarget({
+                                  employeeId: row.employee.id,
+                                  employeeName: empName,
+                                  date: parseDateParam(log?.date, selectedDate),
+                                });
+                              }}
+                              className="inline-flex items-center gap-1 text-[11px] font-bold text-white bg-neutral-900 hover:bg-black px-2.5 py-1 rounded-md shrink-0 transition-colors"
+                            >
+                              <MapPin className="h-3 w-3 text-[var(--info)]" />
+                              <span>Map View</span>
+                            </button>
+                            <a
+                              href={`https://www.google.com/maps?q=${mapLat},${mapLng}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--accent)] bg-[var(--accent)]/10 hover:bg-[var(--accent)]/20 p-1.5 rounded-md shrink-0 transition-colors"
+                              title="Open Google Maps"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   )}
+
+                  {/* SECTION C: Regularisation Details & Action Button */}
+                  <div className="pt-2 border-t border-neutral-100 flex items-center justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      {parseRegularisedInfo(log?.notes).reason ? (
+                        <p className="text-[10px] text-[var(--accent)] font-semibold italic truncate" title={parseRegularisedInfo(log?.notes).reason!}>
+                          Regularised: {parseRegularisedInfo(log?.notes).reason}
+                        </p>
+                      ) : (
+                        <span className="text-[10px] text-neutral-400">Regularise missed or half-day punches</span>
+                      )}
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setRegulariseTarget({
+                          employeeId: row.employee.id,
+                          employeeName: empName,
+                          employeeCode: row.employee.employeeCode,
+                          date: parseDateParam(log?.date, selectedDate),
+                          currentStatus: log?.status || "ABSENT",
+                          currentCheckIn: log?.checkInTime,
+                          currentCheckOut: log?.checkOutTime,
+                          currentHours: log?.totalHours,
+                          existingNotes: log?.notes,
+                        });
+                      }}
+                      className="h-7 px-2.5 text-xs font-bold text-[var(--accent)] border-[var(--line)] hover:bg-[var(--accent)]/10 gap-1 shrink-0"
+                    >
+                      <SlidersHorizontal className="h-3 w-3" />
+                      <span>Edit / Regularise</span>
+                    </Button>
+                  </div>
                 </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setRegulariseTarget({
-                      employeeId: row.employee.id,
-                      employeeName: empName,
-                      employeeCode: row.employee.employeeCode,
-                      date: parseDateParam(log?.date, selectedDate),
-                      currentStatus: log?.status || "ABSENT",
-                      currentCheckIn: log?.checkInTime,
-                      currentCheckOut: log?.checkOutTime,
-                      currentHours: log?.totalHours,
-                      existingNotes: log?.notes,
-                    });
-                  }}
-                  className="h-7 px-2.5 text-xs font-bold text-[var(--accent)] border-[var(--line)] hover:bg-[var(--accent)]/10 gap-1 shrink-0"
-                >
-                  <SlidersHorizontal className="h-3 w-3" />
-                  <span>Edit / Regularise</span>
-                </Button>
-              </div>
-            </div>
-          );
-        })}
+              );
+            })
+          }
       </div>
 
       {/* 4. DESKTOP TABLE VIEW (Horizontally scrollable container, page never scrolls sideways) */}
@@ -1073,212 +1089,227 @@ export default function TeamAttendancePage() {
               </TableRow>
             )}
 
-            {rows.map((row, index) => {
-              const log = row.log;
-              const hasCheckedIn = Boolean(log?.checkInTime);
-              const hasCheckedOut = Boolean(log?.checkOutTime);
-              const isAuto = Boolean(log?.checkOutTime && log.notes?.includes("Auto checked out"));
-              const empName = fullName(row.employee.firstName, row.employee.lastName);
-              const dateStr = formatDateIST(log?.date || selectedDate);
+              {
+                paginatedRows.map((row, index) => {
+                  const log = row.log;
+                  const hasCheckedIn = Boolean(log?.checkInTime);
+                  const hasCheckedOut = Boolean(log?.checkOutTime);
+                  const isAuto = Boolean(log?.checkOutTime && log.notes?.includes("Auto checked out"));
+                  const empName = fullName(row.employee.firstName, row.employee.lastName);
+                  const dateStr = formatDateIST(log?.date || selectedDate);
 
-              const hasGps = log?.checkInLat != null && log?.checkInLng != null;
-              const mapLat = log?.checkInLat ?? 0;
-              const mapLng = log?.checkInLng ?? 0;
-              const addressText = attendanceLocationLabel(log, hasGps);
+                  const hasGps = log?.checkInLat != null && log?.checkInLng != null;
+                  const mapLat = log?.checkInLat ?? 0;
+                  const mapLng = log?.checkInLng ?? 0;
+                  const addressText = attendanceLocationLabel(log, hasGps);
 
-              return (
-                <TableRow
-                  key={log?.id ?? `${row.employee.id}-${index}`}
-                  className="border-b border-neutral-100 transition-colors hover:bg-[var(--hover)]"
-                >
-                  <TableCell className="py-3 align-middle">
-                    <p className="text-sm font-semibold text-neutral-900">{empName}</p>
-                    <p className="mt-0.5 text-[11px] text-neutral-500">
-                      {row.employee.employeeCode}
-                      {row.employee.department?.name ? ` · ${row.employee.department.name}` : ""}
-                    </p>
-                  </TableCell>
+                  return (
+                    <TableRow
+                      key={log?.id ?? `${row.employee.id}-${index}`}
+                      className="border-b border-neutral-100 transition-colors hover:bg-[var(--hover)]"
+                    >
+                      <TableCell className="py-3 align-middle">
+                        <p className="text-sm font-semibold text-neutral-900">{empName}</p>
+                        <p className="mt-0.5 text-[11px] text-neutral-500">
+                          {row.employee.employeeCode}
+                          {row.employee.department?.name ? ` · ${row.employee.department.name}` : ""}
+                        </p>
+                      </TableCell>
 
-                  <TableCell className="py-3 align-middle whitespace-nowrap text-xs font-medium text-neutral-700">
-                    {dateStr}
-                  </TableCell>
+                      <TableCell className="py-3 align-middle whitespace-nowrap text-xs font-medium text-neutral-700">
+                        {dateStr}
+                      </TableCell>
 
-                  <TableCell className="py-3 align-middle whitespace-nowrap text-xs">
-                    {hasCheckedIn ? (
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-1.5 font-medium text-neutral-900">
-                          <Clock className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
-                          <span>{formatTimeIST(log!.checkInTime)}</span>
-                        </div>
-                        {log?.punches && log.punches.length > 1 && (
-                          <div className="flex items-center gap-1">
-                            <span className="inline-block rounded bg-[var(--soft)] px-1.5 py-0.2 text-[10px] font-bold text-[var(--accent)] border border-[var(--line)]">
-                              {log.punches.length} punches
+                      <TableCell className="py-3 align-middle whitespace-nowrap text-xs">
+                        {hasCheckedIn ? (
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-1.5 font-medium text-neutral-900">
+                              <Clock className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+                              <span>{formatTimeIST(log!.checkInTime)}</span>
+                            </div>
+                            {log?.punches && log.punches.length > 1 && (
+                              <div className="flex items-center gap-1">
+                                <span className="inline-block rounded bg-[var(--soft)] px-1.5 py-0.2 text-[10px] font-bold text-[var(--accent)] border border-[var(--line)]">
+                                  {log.punches.length} punches
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="font-medium text-neutral-400">—</span>
+                        )}
+                      </TableCell>
+
+                      <TableCell className="py-3 align-middle whitespace-nowrap text-xs">
+                        {hasCheckedOut ? (
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-1.5 font-medium text-neutral-900">
+                              <Clock className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                              <span>{formatTimeIST(log!.checkOutTime)}</span>
+                            </div>
+                            {isAuto && (
+                              <span className="inline-block rounded border border-emerald-200 bg-emerald-50 px-1.5 text-[10px] font-bold text-emerald-700">
+                                Auto 7:00 PM
+                              </span>
+                            )}
+                          </div>
+                        ) : hasCheckedIn ? (
+                          <span className="inline-flex items-center rounded-full border border-[var(--line)] bg-[var(--field)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent)]">
+                            On Duty
+                          </span>
+                        ) : (
+                          <span className="font-medium text-neutral-400">—</span>
+                        )}
+                      </TableCell>
+
+                      <TableCell className="py-3 align-middle text-xs">
+                        {hasCheckedIn ? (
+                          <div className="flex max-w-[360px] items-center gap-2">
+                            <p className="min-w-0 flex-1 truncate text-neutral-700" title={addressText}>
+                              {addressText}
+                            </p>
+                            {log?.notes?.includes("review:") && (
+                              <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                                Review
+                              </span>
+                            )}
+                            {hasGps ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setMapModalTarget({
+                                    employeeId: row.employee.id,
+                                    employeeName: empName,
+                                    date: parseDateParam(log?.date, selectedDate),
+                                  });
+                                }}
+                                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-teal-200 bg-teal-50 px-2 py-1 text-[11px] font-semibold text-teal-800 hover:bg-teal-100"
+                              >
+                                <MapPin className="h-3 w-3" />
+                                Map
+                              </button>
+                            ) : null}
+                            {hasGps ? (
+                              <a
+                                href={`https://www.google.com/maps?q=${mapLat},${mapLng}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-neutral-200 px-2 py-1 text-[11px] font-semibold text-[var(--accent)] hover:bg-neutral-50"
+                                title="Open in Google Maps"
+                              >
+                                <ExternalLink className="h-3 w-3" />
+                                Maps
+                              </a>
+                            ) : null}
+                          </div>
+                        ) : (
+                          <span className="font-medium text-neutral-400">—</span>
+                        )}
+                      </TableCell>
+
+                      {/* 6. Status & Regularisation Flag */}
+                      <TableCell className="align-middle whitespace-nowrap">
+                        {log?.status === "PRESENT" && (
+                          <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 border border-emerald-200">
+                            Present
+                          </span>
+                        )}
+                        {log?.status === "LATE" && (
+                          <span className="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 border border-amber-200">
+                            Late Punch
+                          </span>
+                        )}
+                        {log?.status === "HALF_DAY" && (
+                          <span className="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 border border-amber-300">
+                            Half Day
+                          </span>
+                        )}
+                        {log?.status === "ON_LEAVE" && (
+                          <span className="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-primary border border-indigo-200">
+                            On Leave
+                          </span>
+                        )}
+                        {log?.status === "ABSENT" && (
+                          <span className="inline-flex items-center rounded-md bg-rose-50 px-2 py-0.5 text-xs font-semibold text-maroon border border-rose-200">
+                            Absent
+                          </span>
+                        )}
+                        {!log && (
+                          <span className="inline-flex items-center rounded-md bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-500 border border-neutral-200">
+                            Not Checked In
+                          </span>
+                        )}
+
+                        {parseRegularisedInfo(log?.notes).isRegularised && (
+                          <div className="mt-1" title={parseRegularisedInfo(log?.notes).reason || "Regularised by Admin"}>
+                            <span className="inline-flex items-center gap-1 rounded bg-[var(--field)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--accent)] border border-[var(--line)]">
+                              <Sparkles className="h-2.5 w-2.5 text-[var(--accent)]" />
+                              Regularised
                             </span>
+                            {parseRegularisedInfo(log?.notes).reason && (
+                              <p className="text-[10px] text-neutral-500 italic max-w-[150px] truncate mt-0.5">
+                                {parseRegularisedInfo(log?.notes).reason}
+                              </p>
+                            )}
                           </div>
                         )}
-                      </div>
-                    ) : (
-                      <span className="font-medium text-neutral-400">—</span>
-                    )}
-                  </TableCell>
+                      </TableCell>
 
-                  <TableCell className="py-3 align-middle whitespace-nowrap text-xs">
-                    {hasCheckedOut ? (
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-1.5 font-medium text-neutral-900">
-                          <Clock className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                          <span>{formatTimeIST(log!.checkOutTime)}</span>
-                        </div>
-                        {isAuto && (
-                          <span className="inline-block rounded border border-emerald-200 bg-emerald-50 px-1.5 text-[10px] font-bold text-emerald-700">
-                            Auto 7:00 PM
-                          </span>
+                      {/* 7. Working Hours */}
+                      <TableCell className="align-middle whitespace-nowrap text-xs font-semibold text-neutral-900">
+                        {log?.totalHours != null ? (
+                          `${log.totalHours} hrs`
+                        ) : hasCheckedIn ? (
+                          <span className="text-primary font-medium">On Duty</span>
+                        ) : (
+                          <span className="text-neutral-400 font-normal">—</span>
                         )}
-                      </div>
-                    ) : hasCheckedIn ? (
-                      <span className="inline-flex items-center rounded-full border border-[var(--line)] bg-[var(--field)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent)]">
-                        On Duty
-                      </span>
-                    ) : (
-                      <span className="font-medium text-neutral-400">—</span>
-                    )}
-                  </TableCell>
+                      </TableCell>
 
-                  <TableCell className="py-3 align-middle text-xs">
-                    {hasCheckedIn ? (
-                      <div className="flex max-w-[360px] items-center gap-2">
-                        <p className="min-w-0 flex-1 truncate text-neutral-700" title={addressText}>
-                          {addressText}
-                        </p>
-                        {log?.notes?.includes("review:") && (
-                          <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
-                            Review
-                          </span>
-                        )}
-                        {hasGps ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setMapModalTarget({
-                                employeeId: row.employee.id,
-                                employeeName: empName,
-                                date: parseDateParam(log?.date, selectedDate),
-                              });
-                            }}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-teal-200 bg-teal-50 px-2 py-1 text-[11px] font-semibold text-teal-800 hover:bg-teal-100"
-                          >
-                            <MapPin className="h-3 w-3" />
-                            Map
-                          </button>
-                        ) : null}
-                        {hasGps ? (
-                          <a
-                            href={`https://www.google.com/maps?q=${mapLat},${mapLng}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-neutral-200 px-2 py-1 text-[11px] font-semibold text-[var(--accent)] hover:bg-neutral-50"
-                            title="Open in Google Maps"
-                          >
-                            <ExternalLink className="h-3 w-3" />
-                            Maps
-                          </a>
-                        ) : null}
-                      </div>
-                    ) : (
-                      <span className="font-medium text-neutral-400">—</span>
-                    )}
-                  </TableCell>
-
-                  {/* 6. Status & Regularisation Flag */}
-                  <TableCell className="align-middle whitespace-nowrap">
-                    {log?.status === "PRESENT" && (
-                      <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 border border-emerald-200">
-                        Present
-                      </span>
-                    )}
-                    {log?.status === "LATE" && (
-                      <span className="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 border border-amber-200">
-                        Late Punch
-                      </span>
-                    )}
-                    {log?.status === "HALF_DAY" && (
-                      <span className="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 border border-amber-300">
-                        Half Day
-                      </span>
-                    )}
-                    {log?.status === "ON_LEAVE" && (
-                      <span className="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-primary border border-indigo-200">
-                        On Leave
-                      </span>
-                    )}
-                    {log?.status === "ABSENT" && (
-                      <span className="inline-flex items-center rounded-md bg-rose-50 px-2 py-0.5 text-xs font-semibold text-maroon border border-rose-200">
-                        Absent
-                      </span>
-                    )}
-                    {!log && (
-                      <span className="inline-flex items-center rounded-md bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-500 border border-neutral-200">
-                        Not Checked In
-                      </span>
-                    )}
-
-                    {parseRegularisedInfo(log?.notes).isRegularised && (
-                      <div className="mt-1" title={parseRegularisedInfo(log?.notes).reason || "Regularised by Admin"}>
-                        <span className="inline-flex items-center gap-1 rounded bg-[var(--field)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--accent)] border border-[var(--line)]">
-                          <Sparkles className="h-2.5 w-2.5 text-[var(--accent)]" />
-                          Regularised
-                        </span>
-                        {parseRegularisedInfo(log?.notes).reason && (
-                          <p className="text-[10px] text-neutral-500 italic max-w-[150px] truncate mt-0.5">
-                            {parseRegularisedInfo(log?.notes).reason}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </TableCell>
-
-                  {/* 7. Working Hours */}
-                  <TableCell className="align-middle whitespace-nowrap text-xs font-semibold text-neutral-900">
-                    {log?.totalHours != null ? (
-                      `${log.totalHours} hrs`
-                    ) : hasCheckedIn ? (
-                      <span className="text-primary font-medium">On Duty</span>
-                    ) : (
-                      <span className="text-neutral-400 font-normal">—</span>
-                    )}
-                  </TableCell>
-
-                  {/* 8. Action (Edit / Regularise) */}
-                  <TableCell className="align-middle whitespace-nowrap text-right">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setRegulariseTarget({
-                          employeeId: row.employee.id,
-                          employeeName: empName,
-                          employeeCode: row.employee.employeeCode,
-                          date: parseDateParam(log?.date, selectedDate),
-                          currentStatus: log?.status || "ABSENT",
-                          currentCheckIn: log?.checkInTime,
-                          currentCheckOut: log?.checkOutTime,
-                          currentHours: log?.totalHours,
-                          existingNotes: log?.notes,
-                        });
-                      }}
-                      className="h-7 px-2.5 text-xs font-bold text-[var(--accent)] border-[var(--line)] hover:bg-[var(--accent)]/10 gap-1"
-                    >
-                      <SlidersHorizontal className="h-3 w-3" />
-                      <span>Edit / Regularise</span>
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
+                      {/* 8. Action (Edit / Regularise) */}
+                      <TableCell className="align-middle whitespace-nowrap text-right">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setRegulariseTarget({
+                              employeeId: row.employee.id,
+                              employeeName: empName,
+                              employeeCode: row.employee.employeeCode,
+                              date: parseDateParam(log?.date, selectedDate),
+                              currentStatus: log?.status || "ABSENT",
+                              currentCheckIn: log?.checkInTime,
+                              currentCheckOut: log?.checkOutTime,
+                              currentHours: log?.totalHours,
+                              existingNotes: log?.notes,
+                            });
+                          }}
+                          className="h-7 px-2.5 text-xs font-bold text-[var(--accent)] border-[var(--line)] hover:bg-[var(--accent)]/10 gap-1"
+                        >
+                          <SlidersHorizontal className="h-3 w-3" />
+                          <span>Edit / Regularise</span>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              }
           </TableBody>
         </Table>
       </div>
+
+      {/* Pagination Footer */}
+      {rows.length > 0 && (
+        <TablePagination
+          page={page}
+          pageSize={pageSize}
+          totalCount={rows.length}
+          pageSizeOptions={[10, 25, 50, 100]}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+          itemLabel="attendance records"
+        />
+      )}
 
       {mapModalTarget && (
         <KekaMapViewModal
