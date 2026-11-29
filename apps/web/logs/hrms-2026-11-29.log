@@ -89006,3 +89006,695 @@ Require stack:
 [2026-11-29 18:38:48.003 IST] [ERROR]  ⨯ A conflicting public file and page file was found for path /manifest.webmanifest https://nextjs.org/docs/messages/conflicting-public-file-page
 [2026-11-29 18:38:48.003 IST] [ERROR]  ⨯ A conflicting public file and page file was found for path /manifest.webmanifest https://nextjs.org/docs/messages/conflicting-public-file-page
 [2026-11-29 18:38:48.003 IST] [ERROR]  ⨯ A conflicting public file and page file was found for path /manifest.webmanifest https://nextjs.org/docs/messages/conflicting-public-file-page
+[2026-11-29 18:40:06.324 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unterminated regexp literal
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:1449:1]
+ [2m1446[0m |                         );
+ [2m1447[0m |                       })}
+ [2m1448[0m |                     </div>
+ [2m1449[0m |           </Card>
+      : [35;1m           ^^^^^^[0m
+ [2m1450[0m |           )}
+ [2m1451[0m |             </Card>
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:40:06.325 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unterminated regexp literal
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:1449:1]
+ [2m1446[0m |                         );
+ [2m1447[0m |                       })}
+ [2m1448[0m |                     </div>
+ [2m1449[0m |           </Card>
+      : [35;1m           ^^^^^^[0m
+ [2m1450[0m |           )}
+ [2m1451[0m |             </Card>
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:40:06.325 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unterminated regexp literal
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:1449:1]
+ [2m1446[0m |                         );
+ [2m1447[0m |                       })}
+ [2m1448[0m |                     </div>
+ [2m1449[0m |           </Card>
+      : [35;1m           ^^^^^^[0m
+ [2m1450[0m |           )}
+ [2m1451[0m |             </Card>
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:40:06.325 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unterminated regexp literal
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:1449:1]
+ [2m1446[0m |                         );
+ [2m1447[0m |                       })}
+ [2m1448[0m |                     </div>
+ [2m1449[0m |           </Card>
+      : [35;1m           ^^^^^^[0m
+ [2m1450[0m |           )}
+ [2m1451[0m |             </Card>
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:40:09.494 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unterminated regexp literal
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:1449:1]
+ [2m1446[0m |                         );
+ [2m1447[0m |                       })}
+ [2m1448[0m |                     </div>
+ [2m1449[0m |           </Card>
+      : [35;1m           ^^^^^^[0m
+ [2m1450[0m |           )}
+ [2m1451[0m |             </Card>
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:40:09.495 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unterminated regexp literal
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:1449:1]
+ [2m1446[0m |                         );
+ [2m1447[0m |                       })}
+ [2m1448[0m |                     </div>
+ [2m1449[0m |           </Card>
+      : [35;1m           ^^^^^^[0m
+ [2m1450[0m |           )}
+ [2m1451[0m |             </Card>
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:40:09.495 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unterminated regexp literal
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:1449:1]
+ [2m1446[0m |                         );
+ [2m1447[0m |                       })}
+ [2m1448[0m |                     </div>
+ [2m1449[0m |           </Card>
+      : [35;1m           ^^^^^^[0m
+ [2m1450[0m |           )}
+ [2m1451[0m |             </Card>
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:40:09.494 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unterminated regexp literal
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:1449:1]
+ [2m1446[0m |                         );
+ [2m1447[0m |                       })}
+ [2m1448[0m |                     </div>
+ [2m1449[0m |           </Card>
+      : [35;1m           ^^^^^^[0m
+ [2m1450[0m |           )}
+ [2m1451[0m |             </Card>
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:49:31.289 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+[2026-11-29 18:49:31.289 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+[2026-11-29 18:49:31.288 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+[2026-11-29 18:49:31.289 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+[2026-11-29 18:49:31.847 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+[2026-11-29 18:49:31.847 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+[2026-11-29 18:49:31.847 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+[2026-11-29 18:49:31.847 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+[2026-11-29 18:49:32.174 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2069:1]
+ [2m2066[0m |                     )}
+ [2m2067[0m |                   </div>
+ [2m2068[0m |                 </Card>
+ [2m2069[0m |           )}
+      : [35;1m           ^[0m
+ [2m2070[0m |               </div>
+ [2m2071[0m |             )}
+      `----
+  [31mx[0m Expected '</', got ')'
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2071:1]
+ [2m2068[0m |                 </Card>
+ [2m2069[0m |           )}
+ [2m2070[0m |               </div>
+ [2m2071[0m |             )}
+      : [35;1m            ^[0m
+ [2m2072[0m | 
+ [2m2073[0m |             {/* TAB 2: COMPANY-WISE CALCULATIONS (4 COMPANIES) */}
+ [2m2074[0m |             {activeTab === "companies" && (
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:49:32.174 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2069:1]
+ [2m2066[0m |                     )}
+ [2m2067[0m |                   </div>
+ [2m2068[0m |                 </Card>
+ [2m2069[0m |           )}
+      : [35;1m           ^[0m
+ [2m2070[0m |               </div>
+ [2m2071[0m |             )}
+      `----
+  [31mx[0m Expected '</', got ')'
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2071:1]
+ [2m2068[0m |                 </Card>
+ [2m2069[0m |           )}
+ [2m2070[0m |               </div>
+ [2m2071[0m |             )}
+      : [35;1m            ^[0m
+ [2m2072[0m | 
+ [2m2073[0m |             {/* TAB 2: COMPANY-WISE CALCULATIONS (4 COMPANIES) */}
+ [2m2074[0m |             {activeTab === "companies" && (
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:49:32.174 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2069:1]
+ [2m2066[0m |                     )}
+ [2m2067[0m |                   </div>
+ [2m2068[0m |                 </Card>
+ [2m2069[0m |           )}
+      : [35;1m           ^[0m
+ [2m2070[0m |               </div>
+ [2m2071[0m |             )}
+      `----
+  [31mx[0m Expected '</', got ')'
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2071:1]
+ [2m2068[0m |                 </Card>
+ [2m2069[0m |           )}
+ [2m2070[0m |               </div>
+ [2m2071[0m |             )}
+      : [35;1m            ^[0m
+ [2m2072[0m | 
+ [2m2073[0m |             {/* TAB 2: COMPANY-WISE CALCULATIONS (4 COMPANIES) */}
+ [2m2074[0m |             {activeTab === "companies" && (
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:49:32.174 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2069:1]
+ [2m2066[0m |                     )}
+ [2m2067[0m |                   </div>
+ [2m2068[0m |                 </Card>
+ [2m2069[0m |           )}
+      : [35;1m           ^[0m
+ [2m2070[0m |               </div>
+ [2m2071[0m |             )}
+      `----
+  [31mx[0m Expected '</', got ')'
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2071:1]
+ [2m2068[0m |                 </Card>
+ [2m2069[0m |           )}
+ [2m2070[0m |               </div>
+ [2m2071[0m |             )}
+      : [35;1m            ^[0m
+ [2m2072[0m | 
+ [2m2073[0m |             {/* TAB 2: COMPANY-WISE CALCULATIONS (4 COMPANIES) */}
+ [2m2074[0m |             {activeTab === "companies" && (
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:49:32.364 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2069:1]
+ [2m2066[0m |                     )}
+ [2m2067[0m |                   </div>
+ [2m2068[0m |                 </Card>
+ [2m2069[0m |           )}
+      : [35;1m           ^[0m
+ [2m2070[0m |               </div>
+ [2m2071[0m |             )}
+      `----
+  [31mx[0m Expected '</', got ')'
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2071:1]
+ [2m2068[0m |                 </Card>
+ [2m2069[0m |           )}
+ [2m2070[0m |               </div>
+ [2m2071[0m |             )}
+      : [35;1m            ^[0m
+ [2m2072[0m | 
+ [2m2073[0m |             {/* TAB 2: COMPANY-WISE CALCULATIONS (4 COMPANIES) */}
+ [2m2074[0m |             {activeTab === "companies" && (
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:49:32.365 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2069:1]
+ [2m2066[0m |                     )}
+ [2m2067[0m |                   </div>
+ [2m2068[0m |                 </Card>
+ [2m2069[0m |           )}
+      : [35;1m           ^[0m
+ [2m2070[0m |               </div>
+ [2m2071[0m |             )}
+      `----
+  [31mx[0m Expected '</', got ')'
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2071:1]
+ [2m2068[0m |                 </Card>
+ [2m2069[0m |           )}
+ [2m2070[0m |               </div>
+ [2m2071[0m |             )}
+      : [35;1m            ^[0m
+ [2m2072[0m | 
+ [2m2073[0m |             {/* TAB 2: COMPANY-WISE CALCULATIONS (4 COMPANIES) */}
+ [2m2074[0m |             {activeTab === "companies" && (
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:49:32.365 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2069:1]
+ [2m2066[0m |                     )}
+ [2m2067[0m |                   </div>
+ [2m2068[0m |                 </Card>
+ [2m2069[0m |           )}
+      : [35;1m           ^[0m
+ [2m2070[0m |               </div>
+ [2m2071[0m |             )}
+      `----
+  [31mx[0m Expected '</', got ')'
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2071:1]
+ [2m2068[0m |                 </Card>
+ [2m2069[0m |           )}
+ [2m2070[0m |               </div>
+ [2m2071[0m |             )}
+      : [35;1m            ^[0m
+ [2m2072[0m | 
+ [2m2073[0m |             {/* TAB 2: COMPANY-WISE CALCULATIONS (4 COMPANIES) */}
+ [2m2074[0m |             {activeTab === "companies" && (
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:49:32.365 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2069:1]
+ [2m2066[0m |                     )}
+ [2m2067[0m |                   </div>
+ [2m2068[0m |                 </Card>
+ [2m2069[0m |           )}
+      : [35;1m           ^[0m
+ [2m2070[0m |               </div>
+ [2m2071[0m |             )}
+      `----
+  [31mx[0m Expected '</', got ')'
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2071:1]
+ [2m2068[0m |                 </Card>
+ [2m2069[0m |           )}
+ [2m2070[0m |               </div>
+ [2m2071[0m |             )}
+      : [35;1m            ^[0m
+ [2m2072[0m | 
+ [2m2073[0m |             {/* TAB 2: COMPANY-WISE CALCULATIONS (4 COMPANIES) */}
+ [2m2074[0m |             {activeTab === "companies" && (
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:52:17.279 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:52:17.279 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:52:17.279 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:52:17.279 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:52:17.705 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:52:17.705 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:52:17.705 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:52:17.705 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:52:18.028 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2056:1]
+ [2m2053[0m |                     )}
+ [2m2054[0m |                   </div>
+ [2m2055[0m |                 </Card>
+ [2m2056[0m |           )}
+      : [35;1m           ^[0m
+ [2m2057[0m |               </div>
+ [2m2058[0m |             )}
+      `----
+  [31mx[0m Expected '</', got ')'
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2058:1]
+ [2m2055[0m |                 </Card>
+ [2m2056[0m |           )}
+ [2m2057[0m |               </div>
+ [2m2058[0m |             )}
+      : [35;1m            ^[0m
+ [2m2059[0m | 
+ [2m2060[0m |             {/* TAB 2: COMPANY-WISE CALCULATIONS (4 COMPANIES) */}
+ [2m2061[0m |             {activeTab === "companies" && (
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:52:18.029 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2056:1]
+ [2m2053[0m |                     )}
+ [2m2054[0m |                   </div>
+ [2m2055[0m |                 </Card>
+ [2m2056[0m |           )}
+      : [35;1m           ^[0m
+ [2m2057[0m |               </div>
+ [2m2058[0m |             )}
+      `----
+  [31mx[0m Expected '</', got ')'
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2058:1]
+ [2m2055[0m |                 </Card>
+ [2m2056[0m |           )}
+ [2m2057[0m |               </div>
+ [2m2058[0m |             )}
+      : [35;1m            ^[0m
+ [2m2059[0m | 
+ [2m2060[0m |             {/* TAB 2: COMPANY-WISE CALCULATIONS (4 COMPANIES) */}
+ [2m2061[0m |             {activeTab === "companies" && (
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:52:18.029 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2056:1]
+ [2m2053[0m |                     )}
+ [2m2054[0m |                   </div>
+ [2m2055[0m |                 </Card>
+ [2m2056[0m |           )}
+      : [35;1m           ^[0m
+ [2m2057[0m |               </div>
+ [2m2058[0m |             )}
+      `----
+  [31mx[0m Expected '</', got ')'
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2058:1]
+ [2m2055[0m |                 </Card>
+ [2m2056[0m |           )}
+ [2m2057[0m |               </div>
+ [2m2058[0m |             )}
+      : [35;1m            ^[0m
+ [2m2059[0m | 
+ [2m2060[0m |             {/* TAB 2: COMPANY-WISE CALCULATIONS (4 COMPANIES) */}
+ [2m2061[0m |             {activeTab === "companies" && (
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:52:18.029 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2056:1]
+ [2m2053[0m |                     )}
+ [2m2054[0m |                   </div>
+ [2m2055[0m |                 </Card>
+ [2m2056[0m |           )}
+      : [35;1m           ^[0m
+ [2m2057[0m |               </div>
+ [2m2058[0m |             )}
+      `----
+  [31mx[0m Expected '</', got ')'
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2058:1]
+ [2m2055[0m |                 </Card>
+ [2m2056[0m |           )}
+ [2m2057[0m |               </div>
+ [2m2058[0m |             )}
+      : [35;1m            ^[0m
+ [2m2059[0m | 
+ [2m2060[0m |             {/* TAB 2: COMPANY-WISE CALCULATIONS (4 COMPANIES) */}
+ [2m2061[0m |             {activeTab === "companies" && (
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:52:18.198 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2056:1]
+ [2m2053[0m |                     )}
+ [2m2054[0m |                   </div>
+ [2m2055[0m |                 </Card>
+ [2m2056[0m |           )}
+      : [35;1m           ^[0m
+ [2m2057[0m |               </div>
+ [2m2058[0m |             )}
+      `----
+  [31mx[0m Expected '</', got ')'
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2058:1]
+ [2m2055[0m |                 </Card>
+ [2m2056[0m |           )}
+ [2m2057[0m |               </div>
+ [2m2058[0m |             )}
+      : [35;1m            ^[0m
+ [2m2059[0m | 
+ [2m2060[0m |             {/* TAB 2: COMPANY-WISE CALCULATIONS (4 COMPANIES) */}
+ [2m2061[0m |             {activeTab === "companies" && (
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:52:18.198 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2056:1]
+ [2m2053[0m |                     )}
+ [2m2054[0m |                   </div>
+ [2m2055[0m |                 </Card>
+ [2m2056[0m |           )}
+      : [35;1m           ^[0m
+ [2m2057[0m |               </div>
+ [2m2058[0m |             )}
+      `----
+  [31mx[0m Expected '</', got ')'
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2058:1]
+ [2m2055[0m |                 </Card>
+ [2m2056[0m |           )}
+ [2m2057[0m |               </div>
+ [2m2058[0m |             )}
+      : [35;1m            ^[0m
+ [2m2059[0m | 
+ [2m2060[0m |             {/* TAB 2: COMPANY-WISE CALCULATIONS (4 COMPANIES) */}
+ [2m2061[0m |             {activeTab === "companies" && (
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:52:18.198 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2056:1]
+ [2m2053[0m |                     )}
+ [2m2054[0m |                   </div>
+ [2m2055[0m |                 </Card>
+ [2m2056[0m |           )}
+      : [35;1m           ^[0m
+ [2m2057[0m |               </div>
+ [2m2058[0m |             )}
+      `----
+  [31mx[0m Expected '</', got ')'
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2058:1]
+ [2m2055[0m |                 </Card>
+ [2m2056[0m |           )}
+ [2m2057[0m |               </div>
+ [2m2058[0m |             )}
+      : [35;1m            ^[0m
+ [2m2059[0m | 
+ [2m2060[0m |             {/* TAB 2: COMPANY-WISE CALCULATIONS (4 COMPANIES) */}
+ [2m2061[0m |             {activeTab === "companies" && (
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:52:18.198 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2056:1]
+ [2m2053[0m |                     )}
+ [2m2054[0m |                   </div>
+ [2m2055[0m |                 </Card>
+ [2m2056[0m |           )}
+      : [35;1m           ^[0m
+ [2m2057[0m |               </div>
+ [2m2058[0m |             )}
+      `----
+  [31mx[0m Expected '</', got ')'
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2058:1]
+ [2m2055[0m |                 </Card>
+ [2m2056[0m |           )}
+ [2m2057[0m |               </div>
+ [2m2058[0m |             )}
+      : [35;1m            ^[0m
+ [2m2059[0m | 
+ [2m2060[0m |             {/* TAB 2: COMPANY-WISE CALCULATIONS (4 COMPANIES) */}
+ [2m2061[0m |             {activeTab === "companies" && (
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:52:49.220 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:52:49.220 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:52:49.220 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:52:49.220 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:52:49.536 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:52:49.536 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:52:49.536 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:52:49.536 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:52:50.149 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Expected '</', got ')'
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2804:1]
+ [2m2801[0m |                                   </tr>
+ [2m2802[0m |                                 );
+ [2m2803[0m |                               })
+ [2m2804[0m |                   )}
+      : [35;1m                  ^[0m
+ [2m2805[0m |                       </tbody>
+ [2m2806[0m |                     </table>
+ [2m2807[0m |                   </div>
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:52:50.150 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Expected '</', got ')'
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2804:1]
+ [2m2801[0m |                                   </tr>
+ [2m2802[0m |                                 );
+ [2m2803[0m |                               })
+ [2m2804[0m |                   )}
+      : [35;1m                  ^[0m
+ [2m2805[0m |                       </tbody>
+ [2m2806[0m |                     </table>
+ [2m2807[0m |                   </div>
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:52:50.149 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Expected '</', got ')'
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2804:1]
+ [2m2801[0m |                                   </tr>
+ [2m2802[0m |                                 );
+ [2m2803[0m |                               })
+ [2m2804[0m |                   )}
+      : [35;1m                  ^[0m
+ [2m2805[0m |                       </tbody>
+ [2m2806[0m |                     </table>
+ [2m2807[0m |                   </div>
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:52:50.150 IST] [ERROR]  ⨯ ./app/admin-portal/performance/page.tsx
+Error:   [31mx[0m Expected '</', got ')'
+      ,-[[36;1;4mD:\Realty Smartz\Realty HRMS Portal\apps\web\app\admin-portal\performance\page.tsx[0m:2804:1]
+ [2m2801[0m |                                   </tr>
+ [2m2802[0m |                                 );
+ [2m2803[0m |                               })
+ [2m2804[0m |                   )}
+      : [35;1m                  ^[0m
+ [2m2805[0m |                       </tbody>
+ [2m2806[0m |                     </table>
+ [2m2807[0m |                   </div>
+      `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/admin-portal/performance/page.tsx
+[2026-11-29 18:53:03.154 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:53:03.154 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:53:03.154 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:53:03.154 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:53:03.435 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:53:03.435 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:53:03.435 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:53:03.435 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:53:04.615 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:53:04.616 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:53:04.616 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+[2026-11-29 18:53:04.616 IST] [WARN]  ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
