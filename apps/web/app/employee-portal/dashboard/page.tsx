@@ -63,10 +63,14 @@ export default function EmployeeDashboardPage() {
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1;
 
-  // Active target strictly for current period cycle
+  // Active target strictly for current period cycle or active date window
   const activeTarget = useMemo(() => {
+    const nowMs = Date.now();
     return (myTargets ?? []).find((t: any) => {
       if (t.status === "COMPLETED" || t.status === "CANCELLED") return false;
+      const startMs = t.startDate ? new Date(t.startDate).getTime() : 0;
+      const endMs = t.endDate ? new Date(t.endDate).getTime() + 86399999 : Infinity;
+      if (startMs && nowMs >= startMs && nowMs <= endMs) return true;
       if (t.year !== currentYear) return false;
       if (t.month && t.month !== currentMonth) return false;
       return true;
@@ -208,7 +212,7 @@ export default function EmployeeDashboardPage() {
                     Score
                   </span>
                   <strong className="block text-[13px] font-extrabold text-[#0284C7] mt-0.5">
-                    {Math.min(100, Math.round((activeTarget.totalScore ?? 0) * 10) / 10)}%
+                    {Math.round((activeTarget.totalScore ?? 0) * 10) / 10}%
                   </strong>
                 </div>
               </div>

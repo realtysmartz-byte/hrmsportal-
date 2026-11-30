@@ -286,7 +286,7 @@ export function TeamLeaderComparisonChart({
 
       {/* Side-by-side Member Performance Comparison Visual Bars */}
       <div className="space-y-2.5">
-        <div className="flex items-center justify-between text-xs font-bold text-neutral-700 px-1">
+        <div className="flex items-center justify-between text-xs font-bold text-[var(--ink)] px-1">
           <span>Team Member Breakdown</span>
           <span>Score %</span>
         </div>
@@ -305,12 +305,12 @@ export function TeamLeaderComparisonChart({
           return (
             <div
               key={m.id}
-              className="p-3 rounded-xl border border-neutral-200 bg-white shadow-xs space-y-2 text-xs"
+              className="p-3 rounded-xl border border-[var(--line)] bg-[var(--card)] shadow-xs space-y-2 text-xs"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="font-bold text-neutral-900 truncate">{m.name}</div>
-                  <div className="text-[10px] text-neutral-500 truncate">{m.role}</div>
+                  <div className="font-bold text-[var(--ink)] truncate">{m.name}</div>
+                  <div className="text-[10px] text-[var(--muted)] truncate">{m.role}</div>
                 </div>
                 <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold shrink-0 ${badgeColor}`}>
                   {score}%
@@ -318,7 +318,7 @@ export function TeamLeaderComparisonChart({
               </div>
 
               {/* Score Bar */}
-              <div className="h-2.5 w-full rounded-full bg-neutral-100 overflow-hidden">
+              <div className="h-2.5 w-full rounded-full bg-[var(--soft)] overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${barColor}`}
                   style={{ width: `${Math.max(4, score)}%` }}
@@ -326,12 +326,12 @@ export function TeamLeaderComparisonChart({
               </div>
 
               {/* Targets Summary Line */}
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] pt-1 border-t border-neutral-100 text-neutral-600">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] pt-1 border-t border-[var(--line)] text-[var(--muted)]">
                 <span>
-                  Visits: <strong className="text-neutral-900">{m.visits}/{m.targetVisits}</strong>
+                  Visits: <strong className="text-[var(--ink)]">{m.visits}/{m.targetVisits}</strong>
                 </span>
                 <span>
-                  Bookings: <strong className="text-neutral-900">{m.bookings}/{m.targetBookings}</strong>
+                  Bookings: <strong className="text-[var(--ink)]">{m.bookings}/{m.targetBookings}</strong>
                 </span>
                 <span>
                   Rev: <strong className="text-emerald-700">{formatCurrency(m.revenue)}</strong>
@@ -371,10 +371,10 @@ export function CompanyComparisonGraph({ companies }: { companies: CompanyStat[]
           return (
             <div
               key={c.name}
-              className="p-4 rounded-2xl border border-neutral-200 bg-white shadow-xs space-y-3"
+              className="p-4 rounded-2xl border border-[var(--line)] bg-[var(--card)] shadow-xs space-y-3"
             >
               <div className="flex items-center justify-between">
-                <span className="font-black text-xs text-neutral-900 truncate">{c.name}</span>
+                <span className="font-black text-xs text-[var(--ink)] truncate">{c.name}</span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-sky-100 text-[#0284c7]">
                   {c.avgScore}% Score
                 </span>
@@ -382,29 +382,29 @@ export function CompanyComparisonGraph({ companies }: { companies: CompanyStat[]
 
               <div className="space-y-1">
                 <div className="flex justify-between text-[11px]">
-                  <span className="text-neutral-500">Revenue</span>
+                  <span className="text-[var(--muted)]">Revenue</span>
                   <span className="font-bold text-emerald-700">{formatCurrency(c.totalAchievedRev)}</span>
                 </div>
-                <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
+                <div className="h-2 w-full rounded-full bg-[var(--soft)] overflow-hidden">
                   <div
                     className="h-full bg-emerald-600 rounded-full"
                     style={{ width: `${Math.max(3, revPct)}%` }}
                   />
                 </div>
-                <div className="text-[10px] text-neutral-400 text-right">
+                <div className="text-[10px] text-[var(--muted)] text-right">
                   Target: {formatCurrency(c.totalTargetRev)} ({revPct}%)
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-neutral-100 flex justify-between items-center text-xs">
-                <span className="text-neutral-500">Bookings</span>
-                <span className="font-bold text-neutral-900">
+              <div className="pt-2 border-t border-[var(--line)] flex justify-between items-center text-xs">
+                <span className="text-[var(--muted)]">Bookings</span>
+                <span className="font-bold text-[var(--ink)]">
                   {c.totalAchievedBookings} / {c.totalTargetBookings}
                 </span>
               </div>
 
-              <div className="text-[10px] text-neutral-400">
-                Staff: <strong className="text-neutral-700">{c.activeCount} active</strong>
+              <div className="text-[10px] text-[var(--muted)]">
+                Staff: <strong className="text-[var(--ink)]">{c.activeCount} active</strong>
               </div>
             </div>
           );
@@ -494,7 +494,7 @@ export function PerformanceOverviewAreaChart({
   const lastY = getY(lastPoint.achieved);
 
   return (
-    <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 sm:p-5 shadow-xs flex flex-col justify-between transition-all hover:shadow-sm">
+    <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5 shadow-xs flex flex-col justify-between transition-all hover:shadow-sm">
       {/* Chart Header & Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
         <div className="flex items-center gap-2">
@@ -505,12 +505,12 @@ export function PerformanceOverviewAreaChart({
             </svg>
           </div>
           <div>
-            <h3 className="text-sm font-bold text-neutral-900 tracking-tight">Performance Overview</h3>
+            <h3 className="text-sm font-bold text-[var(--ink)] tracking-tight">Performance Overview</h3>
           </div>
         </div>
 
         {/* Timeframe Filter Pills */}
-        <div className="flex items-center gap-1 bg-neutral-100/80 p-0.5 rounded-xl border border-neutral-200/60 self-start sm:self-auto overflow-x-auto max-w-full">
+        <div className="flex items-center gap-1 bg-[var(--soft)] p-0.5 rounded-xl border border-[var(--line)] self-start sm:self-auto overflow-x-auto max-w-full">
           {["This Month", "Last 3 Months", "Last 6 Months", "Custom"].map((tf) => (
             <button
               key={tf}
@@ -518,7 +518,7 @@ export function PerformanceOverviewAreaChart({
               onClick={() => handleTfClick(tf)}
               className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-all whitespace-nowrap ${activeTf === tf
                   ? "bg-indigo-600 text-white shadow-2xs font-bold"
-                  : "text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200/50"
+                  : "text-[var(--muted)] hover:text-[var(--ink)] hover:bg-neutral-200/50"
                 }`}
             >
               {tf}
@@ -528,7 +528,7 @@ export function PerformanceOverviewAreaChart({
       </div>
 
       {/* Legend */}
-      <div className="flex items-center justify-end gap-4 text-[11px] font-semibold text-neutral-500 mb-1 px-1">
+      <div className="flex items-center justify-end gap-4 text-[11px] font-semibold text-[var(--muted)] mb-1 px-1">
         <div className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-blue-500 inline-block" />
           <span>Target</span>
@@ -708,7 +708,7 @@ export function TargetDistributionDonutChart({
   const missedOffset = -(achievedStroke + pendingStroke);
 
   return (
-    <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 sm:p-5 shadow-xs flex flex-col justify-between transition-all hover:shadow-sm">
+    <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5 shadow-xs flex flex-col justify-between transition-all hover:shadow-sm">
       {/* Header */}
       <div className="flex items-center gap-2 mb-2">
         <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-teal-600">
@@ -717,7 +717,7 @@ export function TargetDistributionDonutChart({
             <path d="M22 12A10 10 0 0 0 12 2v10z" />
           </svg>
         </div>
-        <h3 className="text-sm font-bold text-neutral-900 tracking-tight">Target Distribution</h3>
+        <h3 className="text-sm font-bold text-[var(--ink)] tracking-tight">Target Distribution</h3>
       </div>
 
       <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 my-auto pt-2 pb-1">
@@ -783,10 +783,10 @@ export function TargetDistributionDonutChart({
 
           {/* Center Label */}
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-            <span className="text-xl font-black text-neutral-900 tracking-tight leading-none">
+            <span className="text-xl font-black text-[var(--ink)] tracking-tight leading-none">
               {normAchieved}%
             </span>
-            <span className="text-[9px] font-bold text-neutral-400 uppercase tracking-wider mt-1">
+            <span className="text-[9px] font-bold text-[var(--muted)] uppercase tracking-wider mt-1">
               Achieved
             </span>
           </div>
@@ -797,25 +797,25 @@ export function TargetDistributionDonutChart({
           <div className="flex items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 min-w-0">
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 shrink-0" />
-              <span className="font-semibold text-neutral-700 whitespace-nowrap">Achieved</span>
+              <span className="font-semibold text-[var(--ink)] whitespace-nowrap">Achieved</span>
             </div>
-            <span className="font-bold text-neutral-900 shrink-0">{normAchieved}%</span>
+            <span className="font-bold text-[var(--ink)] shrink-0">{normAchieved}%</span>
           </div>
 
           <div className="flex items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 min-w-0">
               <span className="h-2.5 w-2.5 rounded-full bg-sky-400 shrink-0" />
-              <span className="font-semibold text-neutral-700 whitespace-nowrap">Pending</span>
+              <span className="font-semibold text-[var(--ink)] whitespace-nowrap">Pending</span>
             </div>
-            <span className="font-bold text-neutral-900 shrink-0">{normPending}%</span>
+            <span className="font-bold text-[var(--ink)] shrink-0">{normPending}%</span>
           </div>
 
           <div className="flex items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 min-w-0">
               <span className="h-2.5 w-2.5 rounded-full bg-rose-400 shrink-0" />
-              <span className="font-semibold text-neutral-700 whitespace-nowrap">Missed</span>
+              <span className="font-semibold text-[var(--ink)] whitespace-nowrap">Missed</span>
             </div>
-            <span className="font-bold text-neutral-900 shrink-0">{normMissed}%</span>
+            <span className="font-bold text-[var(--ink)] shrink-0">{normMissed}%</span>
           </div>
         </div>
       </div>
@@ -859,7 +859,7 @@ export function CompanyWisePerformanceCard({
   });
 
   return (
-    <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 sm:p-5 shadow-xs flex flex-col justify-between transition-all hover:shadow-sm">
+    <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5 shadow-xs flex flex-col justify-between transition-all hover:shadow-sm">
       {/* Header */}
       <div className="flex items-center gap-2 mb-3">
         <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
@@ -877,7 +877,7 @@ export function CompanyWisePerformanceCard({
             <path d="M8 14h.01" />
           </svg>
         </div>
-        <h3 className="text-sm font-bold text-neutral-900 tracking-tight">Company-wise Performance</h3>
+        <h3 className="text-sm font-bold text-[var(--ink)] tracking-tight">Company-wise Performance</h3>
       </div>
 
       {/* Progress Bars */}
@@ -891,15 +891,15 @@ export function CompanyWisePerformanceCard({
               <div className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
                   <span className={`h-2.5 w-2.5 rounded-full ${colors.dot} shrink-0`} />
-                  <span className="font-bold text-neutral-800">{item.companyName}</span>
+                  <span className="font-bold text-[var(--ink)]">{item.companyName}</span>
                 </div>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-neutral-100 text-neutral-700">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--soft)] text-[var(--ink)]">
                   {score}%
                 </span>
               </div>
 
               {/* Progress bar */}
-              <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
+              <div className="h-2 w-full rounded-full bg-[var(--soft)] overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-600 ${colors.bar}`}
                   style={{ width: `${Math.max(score > 0 ? 5 : 0, score)}%` }}
@@ -977,17 +977,17 @@ export function EmployeeLeaderboardTable({
   }, [filtered, page, pageSize]);
 
   return (
-    <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 sm:p-5 shadow-xs space-y-3.5 transition-all">
+    <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5 shadow-xs space-y-3.5 transition-all">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600 text-base shadow-2xs">
             🏆
           </div>
           <div>
-            <h3 className="text-sm font-black text-neutral-900 tracking-tight">
+            <h3 className="text-sm font-black text-[var(--ink)] tracking-tight">
               Employee Performance Ranking
             </h3>
-            <p className="text-[11px] text-neutral-500 font-medium">
+            <p className="text-[11px] text-[var(--muted)] font-medium">
               Top performers across companies
             </p>
           </div>
@@ -996,7 +996,7 @@ export function EmployeeLeaderboardTable({
         {/* Search Input for Ranking */}
         <div className="relative flex items-center">
           <svg
-            className="absolute left-3 h-3.5 w-3.5 text-neutral-400 pointer-events-none"
+            className="absolute left-3 h-3.5 w-3.5 text-[var(--muted)] pointer-events-none"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -1012,23 +1012,23 @@ export function EmployeeLeaderboardTable({
             placeholder="Search employee..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-8.5 rounded-xl border border-neutral-200 bg-neutral-50/60 pl-8 pr-3 text-xs font-medium text-neutral-800 placeholder-neutral-400 outline-none focus:border-indigo-500 focus:bg-white w-52 transition-all shadow-2xs"
+            className="h-8.5 rounded-xl border border-[var(--line)] bg-[var(--soft)] pl-8 pr-3 text-xs font-medium text-[var(--ink)] placeholder-neutral-400 outline-none focus:border-indigo-500 focus:bg-[var(--card)] w-52 transition-all shadow-2xs"
           />
         </div>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="py-8 text-center text-xs text-neutral-400">
+        <div className="py-8 text-center text-xs text-[var(--muted)]">
           No employee targets matching the search criteria.
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-neutral-100 text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+              <tr className="border-b border-[var(--line)] text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
                 <th className="pb-3 pl-1 font-bold">#</th>
                 <th
-                  className="pb-3 font-bold cursor-pointer hover:text-neutral-700"
+                  className="pb-3 font-bold cursor-pointer hover:text-[var(--ink)]"
                   onClick={() => {
                     setSortKey("name");
                     setSortAsc(!sortAsc);
@@ -1040,7 +1040,7 @@ export function EmployeeLeaderboardTable({
                 <th className="pb-3 font-bold">COMPANY</th>
                 <th className="pb-3 font-bold">PERIOD</th>
                 <th
-                  className="pb-3 font-bold cursor-pointer hover:text-neutral-700 text-center"
+                  className="pb-3 font-bold cursor-pointer hover:text-[var(--ink)] text-center"
                   onClick={() => {
                     setSortKey("score");
                     setSortAsc(!sortAsc);
@@ -1052,10 +1052,18 @@ export function EmployeeLeaderboardTable({
                 <th className="pb-3 pr-1 font-bold text-right">ACTION</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-100 font-medium">
+            <tbody className="divide-y divide-[var(--line)] font-medium">
                 {
                   paginated.map((t, idx) => {
-                    const score = Math.min(100, Math.round((t.scorecard?.totalScore ?? 0) * 10) / 10);
+                    const score = Math.round((t.scorecard?.totalScore ?? 0) * 10) / 10;
+                    const monthNames = [
+                      "January", "February", "March", "April", "May", "June",
+                      "July", "August", "September", "October", "November", "December",
+                    ];
+                    const periodLabel =
+                      t.month && t.month >= 1 && t.month <= 12
+                        ? monthNames[t.month - 1]
+                        : t.periodType || "Monthly";
                     const isSelected = selectedEmployeeId === t.employeeId;
                     const globalRank = (page - 1) * pageSize + idx;
 
@@ -1081,26 +1089,26 @@ export function EmployeeLeaderboardTable({
                     return (
                       <tr
                         key={t.id}
-                        className={`hover:bg-neutral-50/70 transition-colors ${isSelected ? "bg-indigo-50/50" : ""
+                        className={`hover:bg-[var(--soft)] transition-colors ${isSelected ? "bg-indigo-50/50" : ""
                           }`}
                       >
                         {/* Rank */}
-                        <td className="py-3 pl-1 font-bold text-neutral-500">
+                        <td className="py-3 pl-1 font-bold text-[var(--muted)]">
                           {globalRank === 0 ? "🥇" : globalRank === 1 ? "🥈" : globalRank === 2 ? "🥉" : `#${globalRank + 1}`}
                         </td>
 
                         {/* Name + Code */}
-                        <td className="py-3 font-bold text-neutral-900">
+                        <td className="py-3 font-bold text-[var(--ink)]">
                           <div className="flex items-center gap-2.5">
                             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-indigo-500 to-indigo-700 text-white font-extrabold text-[11px] shrink-0 shadow-2xs">
                               {t.employee.firstName.charAt(0)}
                               {t.employee.lastName.charAt(0)}
                             </div>
                             <div>
-                              <div className="text-xs font-bold text-neutral-900 truncate max-w-[150px] sm:max-w-[200px]">
+                              <div className="text-xs font-bold text-[var(--ink)] truncate max-w-[150px] sm:max-w-[200px]">
                                 {t.employee.firstName} {t.employee.lastName}
                               </div>
-                              <div className="text-[10px] text-neutral-400 font-medium">
+                              <div className="text-[10px] text-[var(--muted)] font-medium">
                                 {t.employee.employeeCode || "EMP-1001"}
                               </div>
                             </div>
@@ -1108,8 +1116,8 @@ export function EmployeeLeaderboardTable({
                         </td>
 
                         {/* Employee User / Role */}
-                        <td className="py-3 text-neutral-600 font-medium">
-                          <span className="text-[11px] text-neutral-700">
+                        <td className="py-3 text-[var(--muted)] font-medium">
+                          <span className="text-[11px] text-[var(--ink)]">
                             {t.employee.designation?.title || "Sales Executive"}
                           </span>
                         </td>
@@ -1138,8 +1146,8 @@ export function EmployeeLeaderboardTable({
                         </td>
 
                         {/* Period */}
-                        <td className="py-3 text-neutral-600 font-medium text-xs">
-                          {t.title ? t.title.split(" ")[0] : t.periodType || "November"}
+                        <td className="py-3 text-[var(--muted)] font-medium text-xs">
+                          {periodLabel}
                         </td>
 
                         {/* Performance % */}

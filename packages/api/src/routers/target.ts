@@ -258,6 +258,42 @@ export async function calculateDisciplineScore(
   };
 }
 
+/**
+ * Resolves the effective period month/year/startDate for a target.
+ * Handles targets created on the last days of a month (e.g. Nov 30 -> Dec 31)
+ * so they cleanly belong to December and start on Dec 1.
+ */
+function resolveEffectiveTargetPeriod(t: {
+  month: number | null;
+  year: number;
+  startDate: Date;
+  endDate: Date;
+}) {
+  const startD = new Date(t.startDate);
+  const endD = new Date(t.endDate);
+  const startDay = startD.getUTCDate();
+  const useEndMonth =
+    (startD.getUTCFullYear() === endD.getUTCFullYear() &&
+      startD.getUTCMonth() === endD.getUTCMonth()) ||
+    (startDay >= 28 &&
+      (endD.getUTCMonth() !== startD.getUTCMonth() ||
+        endD.getUTCFullYear() !== startD.getUTCFullYear()));
+  const effectiveMonth = useEndMonth ? endD.getUTCMonth() + 1 : t.month;
+  const effectiveYear = useEndMonth ? endD.getUTCFullYear() : t.year;
+  const effectiveStartDate =
+    useEndMonth &&
+    effectiveMonth !== null &&
+    (startD.getUTCMonth() + 1 !== effectiveMonth || startD.getUTCFullYear() !== effectiveYear)
+      ? new Date(Date.UTC(effectiveYear, effectiveMonth - 1, 1, 0, 0, 0, 0))
+      : startD;
+  return {
+    effectiveMonth,
+    effectiveYear,
+    effectiveStartDate,
+    effectiveEndDate: endD,
+  };
+}
+
 export const targetRouter = router({
   activeTeamRoster: orgManageProcedure.query(async ({ ctx }) => {
     const orgId = ctx.session.user.organizationId || "org_default_realty";
@@ -429,8 +465,18 @@ export const targetRouter = router({
         organizationId: orgId,
       };
 
-      if (input?.year) where.year = input.year;
-      if (input?.month) where.month = input.month;
+      if (input?.year && input?.month) {
+        const monthStart = new Date(Date.UTC(input.year, input.month - 1, 1, 0, 0, 0, 0));
+        const monthEnd = new Date(Date.UTC(input.year, input.month, 0, 23, 59, 59, 999));
+        where.OR = [
+          { year: input.year, month: input.month },
+          { startDate: { gte: monthStart, lte: monthEnd } },
+          { endDate: { gte: monthStart, lte: monthEnd } },
+        ];
+      } else {
+        if (input?.year) where.year = input.year;
+        if (input?.month) where.month = input.month;
+      }
       if (input?.employeeId) where.employeeId = input.employeeId;
       if (input?.status) where.status = input.status;
       // Always filter to active non-admin / non-HR employees only
@@ -503,11 +549,18 @@ export const targetRouter = router({
       // Compute live scorecard metrics including Discipline 10% for each target
       const targetsWithScorecard = await Promise.all(
         targets.map(async (t) => {
+          const {
+            effectiveMonth,
+            effectiveYear,
+            effectiveStartDate,
+            effectiveEndDate,
+          } = resolveEffectiveTargetPeriod(t);
+
           const discipline = await calculateDisciplineScore(
             ctx.prisma,
             t.employeeId,
-            new Date(t.startDate),
-            new Date(t.endDate)
+            effectiveStartDate,
+            effectiveEndDate
           );
 
           let totalAssignedWeight = 10; // Discipline starts at 10%
@@ -518,9 +571,9 @@ export const targetRouter = router({
             const targetVal = item.targetValue || 0;
             const achievedVal = item.achievedValue || 0;
 
-            // Pro-rata achievement percentage for this single item
+            // Pro-rata achievement percentage for this single item (supports >100% overachievement)
             const itemCompletionRate =
-              targetVal > 0 ? Math.min(1.0, achievedVal / targetVal) : 0;
+              targetVal > 0 ? achievedVal / targetVal : 0;
             const earnedItemScore =
               Math.round(itemCompletionRate * item.weightPercent * 10) / 10;
             totalEarnedScore += earnedItemScore;
@@ -532,16 +585,15 @@ export const targetRouter = router({
             };
           });
 
-          const finalScore = Math.min(
-            100,
-            Math.round(totalEarnedScore * 10) / 10
-          );
+          const finalScore = Math.round(totalEarnedScore * 10) / 10;
 
           const resolvedCompanyName =
             t.companyName || t.employee?.companyName || "Realty Smartz";
 
           return {
             ...t,
+            month: effectiveMonth,
+            year: effectiveYear,
             companyName: resolvedCompanyName,
             discipline,
             items: computedItems,
@@ -858,7 +910,7 @@ export const targetRouter = router({
       const computedItems = (target.items || []).map((item) => {
         const targetVal = item.targetValue || 0;
         const achievedVal = item.achievedValue || 0;
-        const rate = targetVal > 0 ? Math.min(1.0, achievedVal / targetVal) : 0;
+        const rate = targetVal > 0 ? achievedVal / targetVal : 0;
         const earned = Math.round(rate * item.weightPercent * 10) / 10;
         totalEarnedScore += earned;
         return {
@@ -872,7 +924,7 @@ export const targetRouter = router({
         ...target,
         discipline,
         items: computedItems,
-        totalScore: Math.min(100, Math.round(totalEarnedScore * 10) / 10),
+        totalScore: Math.round(totalEarnedScore * 10) / 10,
       };
     }),
 
@@ -1304,8 +1356,17 @@ export const targetRouter = router({
   // Logged-in employee's personal targets with scorecard
   myTargets: protectedProcedure.query(async ({ ctx }) => {
     const employeeId = ctx.session.user.id;
+    // Only show targets whose startDate has arrived (e.g. a Dec 1 target assigned on Nov 30 shows starting Dec 1)
+    const istOffsetMs = 5.5 * 60 * 60 * 1000;
+    const nowIst = new Date(Date.now() + istOffsetMs);
+    const endOfTodayIst = new Date(
+      Date.UTC(nowIst.getUTCFullYear(), nowIst.getUTCMonth(), nowIst.getUTCDate(), 23, 59, 59, 999) - istOffsetMs
+    );
+
     const targets = await ctx.prisma.employeeTarget.findMany({
-      where: { employeeId },
+      where: {
+        employeeId,
+      },
       include: {
         items: {
           orderBy: { createdAt: "asc" },
@@ -1318,20 +1379,32 @@ export const targetRouter = router({
       orderBy: [{ year: "desc" }, { month: "desc" }, { createdAt: "desc" }],
     });
 
+    const liveTargets = targets.filter((t) => {
+      const { effectiveStartDate } = resolveEffectiveTargetPeriod(t);
+      return effectiveStartDate <= endOfTodayIst;
+    });
+
     const enriched = await Promise.all(
-      targets.map(async (t) => {
+      liveTargets.map(async (t) => {
+        const {
+          effectiveMonth,
+          effectiveYear,
+          effectiveStartDate,
+          effectiveEndDate,
+        } = resolveEffectiveTargetPeriod(t);
+
         const discipline = await calculateDisciplineScore(
           ctx.prisma,
           employeeId,
-          new Date(t.startDate),
-          new Date(t.endDate)
+          effectiveStartDate,
+          effectiveEndDate
         );
 
         let totalEarnedScore = discipline.score;
         const computedItems = (t.items || []).map((item) => {
           const targetVal = item.targetValue || 0;
           const achievedVal = item.achievedValue || 0;
-          const rate = targetVal > 0 ? Math.min(1.0, achievedVal / targetVal) : 0;
+          const rate = targetVal > 0 ? achievedVal / targetVal : 0;
           const earned = Math.round(rate * item.weightPercent * 10) / 10;
           totalEarnedScore += earned;
           return {
@@ -1343,10 +1416,12 @@ export const targetRouter = router({
 
         return {
           ...t,
+          month: effectiveMonth,
+          year: effectiveYear,
           companyName: t.companyName || "Realty Smartz",
           discipline,
           items: computedItems,
-          totalScore: Math.min(100, Math.round(totalEarnedScore * 10) / 10),
+          totalScore: Math.round(totalEarnedScore * 10) / 10,
         };
       })
     );
@@ -1495,7 +1570,7 @@ export const targetRouter = router({
         let perfEarned = 0;
         const computedItems = (t.items || []).map((item) => {
           const rate =
-            item.targetValue > 0 ? Math.min(1, item.achievedValue / item.targetValue) : 0;
+            item.targetValue > 0 ? item.achievedValue / item.targetValue : 0;
           const earned = Math.round(rate * item.weightPercent * 10) / 10;
           perfEarned += earned;
           return {
@@ -1504,7 +1579,7 @@ export const targetRouter = router({
             earnedScore: earned,
           };
         });
-        const totalScore = Math.min(100, Math.round((perfEarned + discipline.score) * 10) / 10);
+        const totalScore = Math.round((perfEarned + discipline.score) * 10) / 10;
         return {
           ...t,
           items: computedItems,
@@ -1620,11 +1695,33 @@ export const targetRouter = router({
 
       // If approved immediately (by Admin), update TargetItem and totals right away
       if (initialStatus === "APPROVED") {
+        let linkedItemIsInr = false;
         if (input.targetItemId) {
+          const linkedItem = await ctx.prisma.targetItem.findUnique({
+            where: { id: input.targetItemId },
+          });
+          linkedItemIsInr = (linkedItem?.unit || "").toUpperCase() === "INR";
+          const incrementVal =
+            linkedItemIsInr && input.revenueAmount > 0 && input.quantity <= 1
+              ? input.revenueAmount
+              : input.quantity;
           await ctx.prisma.targetItem.update({
             where: { id: input.targetItemId },
             data: {
-              achievedValue: { increment: input.quantity },
+              achievedValue: { increment: incrementVal },
+            },
+          });
+        }
+
+        // If revenueAmount > 0 was entered alongside a booking/deal, also credit INR revenue TargetItems
+        if (input.revenueAmount > 0 && !linkedItemIsInr) {
+          await ctx.prisma.targetItem.updateMany({
+            where: {
+              targetId: input.targetId,
+              unit: "INR",
+            },
+            data: {
+              achievedValue: { increment: input.revenueAmount },
             },
           });
         }
@@ -1632,13 +1729,20 @@ export const targetRouter = router({
         if (input.activityType === "SITE_VISIT") {
           await ctx.prisma.employeeTarget.update({
             where: { id: input.targetId },
-            data: { currentVisits: { increment: 1 } },
+            data: { currentVisits: { increment: input.quantity || 1 } },
           });
         } else if (input.activityType === "BOOKING") {
           await ctx.prisma.employeeTarget.update({
             where: { id: input.targetId },
             data: {
-              currentBookings: { increment: 1 },
+              currentBookings: { increment: input.quantity || 1 },
+              currentRevenue: { increment: input.revenueAmount },
+            },
+          });
+        } else if (input.revenueAmount > 0) {
+          await ctx.prisma.employeeTarget.update({
+            where: { id: input.targetId },
+            data: {
               currentRevenue: { increment: input.revenueAmount },
             },
           });
@@ -1725,11 +1829,31 @@ export const targetRouter = router({
         });
 
         // 2. Increment achievedValue on the linked TargetItem
+        const linkedItemIsInr = (activity.targetItem?.unit || "").toUpperCase() === "INR";
         if (activity.targetItemId) {
+          const revAmt = Number(activity.revenueAmount || 0);
+          const incrementVal =
+            linkedItemIsInr && revAmt > 0 && activity.quantity <= 1
+              ? revAmt
+              : activity.quantity;
           await ctx.prisma.targetItem.update({
             where: { id: activity.targetItemId },
             data: {
-              achievedValue: { increment: activity.quantity },
+              achievedValue: { increment: incrementVal },
+            },
+          });
+        }
+
+        // If revenueAmount > 0 was entered alongside a booking/deal, also credit INR revenue TargetItems
+        const revAmt = Number(activity.revenueAmount || 0);
+        if (revAmt > 0 && !linkedItemIsInr) {
+          await ctx.prisma.targetItem.updateMany({
+            where: {
+              targetId: activity.targetId,
+              unit: "INR",
+            },
+            data: {
+              achievedValue: { increment: revAmt },
             },
           });
         }
@@ -1738,14 +1862,21 @@ export const targetRouter = router({
         if (activity.activityType === "SITE_VISIT") {
           await ctx.prisma.employeeTarget.update({
             where: { id: activity.targetId },
-            data: { currentVisits: { increment: 1 } },
+            data: { currentVisits: { increment: activity.quantity || 1 } },
           });
         } else if (activity.activityType === "BOOKING") {
           await ctx.prisma.employeeTarget.update({
             where: { id: activity.targetId },
             data: {
-              currentBookings: { increment: 1 },
-              currentRevenue: { increment: Number(activity.revenueAmount || 0) },
+              currentBookings: { increment: activity.quantity || 1 },
+              currentRevenue: { increment: revAmt },
+            },
+          });
+        } else if (revAmt > 0) {
+          await ctx.prisma.employeeTarget.update({
+            where: { id: activity.targetId },
+            data: {
+              currentRevenue: { increment: revAmt },
             },
           });
         }

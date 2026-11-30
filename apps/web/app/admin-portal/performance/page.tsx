@@ -82,9 +82,9 @@ interface FormTargetItem {
   id?: string;
   title: string;
   category: "SALES" | "PRESALES" | "HR" | "IT" | "OPERATIONS" | "GENERAL";
-  targetValue: number;
+  targetValue: number | "";
   unit: string;
-  weightPercent: number;
+  weightPercent: number | "";
   notes?: string;
 }
 
@@ -156,17 +156,25 @@ export default function AdminTargetsPage() {
     | "IT"
     | "OPERATIONS"
   >("SALES");
+  const todayStr = useMemo(() => {
+    const d = new Date();
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+  }, []);
+
   const [formPeriodType, setFormPeriodType] = useState<"WEEKLY" | "MONTHLY" | "QUARTERLY" | "YEARLY">("MONTHLY");
   const [formMonth, setFormMonth] = useState<number>(currentMonth);
   const [formYear, setFormYear] = useState<number>(currentYear);
-  const [formStartDate, setFormStartDate] = useState(
-    new Date(currentYear, currentMonth - 1, 1).toISOString().slice(0, 10)
-  );
-  const [formEndDate, setFormEndDate] = useState(
-    new Date(currentYear, currentMonth, 0).toISOString().slice(0, 10)
-  );
-  const [formIncentiveAmount, setFormIncentiveAmount] = useState("20000");
-  const [formIncentivePercent, setFormIncentivePercent] = useState("1.0");
+  const [formStartDate, setFormStartDate] = useState(todayStr);
+  const [formEndDate, setFormEndDate] = useState(() => {
+    const end = new Date(currentYear, currentMonth, 0);
+    const endStr = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, "0")}-${String(end.getDate()).padStart(2, "0")}`;
+    return endStr >= todayStr ? endStr : todayStr;
+  });
+  const [formIncentiveAmount, setFormIncentiveAmount] = useState("");
+  const [formIncentivePercent, setFormIncentivePercent] = useState("");
   const [formNotes, setFormNotes] = useState("");
   const [formItems, setFormItems] = useState<FormTargetItem[]>([]);
   const [formError, setFormError] = useState("");
@@ -208,6 +216,27 @@ export default function AdminTargetsPage() {
       staleTime: 5000,
       refetchOnWindowFocus: true,
     });
+
+  // Fetch all targets for the selected form month/year (across all companies) to exclude already-assigned employees
+  const { data: modalTargetsData } = trpc.target.listAdmin.useQuery(
+    {
+      year: formYear,
+      month: formMonth,
+    },
+    {
+      enabled: showCreateModal,
+      staleTime: 5000,
+    }
+  );
+
+  const assignedEmployeeIds = useMemo(() => {
+    const ids = new Set<string>();
+    const list = modalTargetsData?.targets ?? targetsData?.targets ?? [];
+    for (const t of list) {
+      if (t.employeeId) ids.add(t.employeeId);
+    }
+    return ids;
+  }, [modalTargetsData?.targets, targetsData?.targets]);
 
   const { data: departmentsData } = trpc.department.list.useQuery();
   const { data: pendingVerifications, refetch: refetchPending } =
@@ -327,10 +356,12 @@ export default function AdminTargetsPage() {
     setFormPeriodType("MONTHLY");
     setFormMonth(currentMonth);
     setFormYear(currentYear);
-    setFormStartDate(new Date(currentYear, currentMonth - 1, 1).toISOString().slice(0, 10));
-    setFormEndDate(new Date(currentYear, currentMonth, 0).toISOString().slice(0, 10));
-    setFormIncentiveAmount("20000");
-    setFormIncentivePercent("1.0");
+    setFormStartDate(todayStr);
+    const end = new Date(currentYear, currentMonth, 0);
+    const endStr = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, "0")}-${String(end.getDate()).padStart(2, "0")}`;
+    setFormEndDate(endStr >= todayStr ? endStr : todayStr);
+    setFormIncentiveAmount("");
+    setFormIncentivePercent("");
     setFormNotes("");
     setFormError("");
     applyPreset("SALES");
@@ -600,8 +631,8 @@ export default function AdminTargetsPage() {
     setFormEndDate(
       target.endDate ? new Date(target.endDate).toISOString().slice(0, 10) : ""
     );
-    setFormIncentiveAmount(String(target.incentiveAmount || 0));
-    setFormIncentivePercent(String(target.incentivePercent || 0));
+    setFormIncentiveAmount(target.incentiveAmount ? String(target.incentiveAmount) : "");
+    setFormIncentivePercent(target.incentivePercent ? String(target.incentivePercent) : "");
     setFormNotes(target.notes || "");
     setFormError("");
 
@@ -643,6 +674,16 @@ export default function AdminTargetsPage() {
       return;
     }
 
+    if (!formStartDate || formStartDate < todayStr) {
+      setFormError("Start date cannot be in the past.");
+      return;
+    }
+
+    if (!formEndDate || formEndDate < formStartDate) {
+      setFormError("End date must be on or after the start date.");
+      return;
+    }
+
     if (formTotalScorecardWeight !== 100) {
       setFormError(
         `Total scorecard weight must equal 100%. Currently it is ${formTotalScorecardWeight}% (10% Attendance + ${formTotalItemsWeight}% Deliverables).`
@@ -655,11 +696,12 @@ export default function AdminTargetsPage() {
     let targetRevenue = 0;
 
     for (const item of formItems) {
+      const val = Number(item.targetValue) || 0;
       if (item.category === "SALES" || item.category === "PRESALES") {
         const titleLower = item.title.toLowerCase();
-        if (titleLower.includes("visit")) targetVisits += item.targetValue;
-        if (titleLower.includes("booking") || titleLower.includes("deal")) targetBookings += item.targetValue;
-        if (titleLower.includes("revenue") || item.unit === "INR") targetRevenue += item.targetValue;
+        if (titleLower.includes("visit")) targetVisits += val;
+        if (titleLower.includes("booking") || titleLower.includes("deal")) targetBookings += val;
+        if (titleLower.includes("revenue") || item.unit === "INR") targetRevenue += val;
       }
     }
 
@@ -681,9 +723,9 @@ export default function AdminTargetsPage() {
       items: formItems.map((item) => ({
         title: item.title.trim(),
         category: item.category,
-        targetValue: item.targetValue,
+        targetValue: Number(item.targetValue) || 0,
         unit: item.unit.trim(),
-        weightPercent: item.weightPercent,
+        weightPercent: Number(item.weightPercent) || 0,
         notes: item.notes?.trim() || undefined,
       })),
     });
@@ -707,11 +749,12 @@ export default function AdminTargetsPage() {
     let targetRevenue = 0;
 
     for (const item of formItems) {
+      const val = Number(item.targetValue) || 0;
       if (item.category === "SALES" || item.category === "PRESALES") {
         const titleLower = item.title.toLowerCase();
-        if (titleLower.includes("visit")) targetVisits += item.targetValue;
-        if (titleLower.includes("booking") || titleLower.includes("deal")) targetBookings += item.targetValue;
-        if (titleLower.includes("revenue") || item.unit === "INR") targetRevenue += item.targetValue;
+        if (titleLower.includes("visit")) targetVisits += val;
+        if (titleLower.includes("booking") || titleLower.includes("deal")) targetBookings += val;
+        if (titleLower.includes("revenue") || item.unit === "INR") targetRevenue += val;
       }
     }
 
@@ -733,9 +776,9 @@ export default function AdminTargetsPage() {
       items: formItems.map((item) => ({
         title: item.title.trim(),
         category: item.category,
-        targetValue: item.targetValue,
+        targetValue: Number(item.targetValue) || 0,
         unit: item.unit.trim(),
-        weightPercent: item.weightPercent,
+        weightPercent: Number(item.weightPercent) || 0,
         notes: item.notes?.trim() || undefined,
       })),
     });
@@ -1526,16 +1569,9 @@ export default function AdminTargetsPage() {
                     onChange={(e) => setSelectedEmployeeId(e.target.value)}
                     className="w-full h-9 rounded-xl border border-indigo-300 bg-indigo-50/70 px-3 text-xs font-bold text-indigo-950 outline-none truncate shadow-2xs focus:border-indigo-600 focus:bg-white"
                   >
-                    {filteredTargets.length === 0 ? (
-                      <option value="">No targets found</option>
-                    ) : (
-                      filteredTargets.map((t) => (
-                        <option key={t.employeeId} value={t.employeeId}>
-                          {t.employee.firstName} {t.employee.lastName} ({t.companyName || "RS"}) - {t.scorecard.totalScore}%
-                        </option>
-                      ))
-                    )}
-                    <option value="">Select Employee to View...</option>
+                    <option value="">
+                      {filteredTargets.length === 0 ? "No targets found" : "Select Employee to View..."}
+                    </option>
                     {filteredTargets.map((t) => (
                       <option key={t.employeeId} value={t.employeeId}>
                         {t.employee.firstName} {t.employee.lastName} ({t.companyName || "RS"}) - {t.scorecard.totalScore}%
@@ -1579,10 +1615,6 @@ export default function AdminTargetsPage() {
                         </div>
                       </div>
 
-                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold bg-white text-indigo-800 shadow-2xs">
-                        <Building2 className="h-3.5 w-3.5 text-indigo-600" />
-                        {activeEmployeeTarget.companyName || "Realty Smartz"}
-                      </span>
                       <div className="flex items-center gap-2">
                         <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold bg-white text-indigo-800 shadow-2xs">
                           <Building2 className="h-3.5 w-3.5 text-indigo-600" />
@@ -1624,9 +1656,28 @@ export default function AdminTargetsPage() {
                               <span className="text-2xl font-black text-neutral-900 tracking-tight">
                                 {activeEmployeeTarget.scorecard.totalScore}%
                               </span>
-                              <span className="text-[10px] font-bold text-neutral-500 flex items-center gap-0.5 mt-0.5">
-                                Target Achieved <CheckCircle className="h-3 w-3 text-emerald-500 inline" />
-                              </span>
+                              {(() => {
+                                const sc = activeEmployeeTarget.scorecard.totalScore ?? 0;
+                                if (sc >= 100) {
+                                  return (
+                                    <span className="text-[10px] font-bold text-emerald-600 flex items-center gap-0.5 mt-0.5">
+                                      Target Achieved <CheckCircle className="h-3 w-3 text-emerald-500 inline" />
+                                    </span>
+                                  );
+                                }
+                                if (sc >= 50) {
+                                  return (
+                                    <span className="text-[10px] font-bold text-indigo-600 flex items-center gap-0.5 mt-0.5">
+                                      On Track
+                                    </span>
+                                  );
+                                }
+                                return (
+                                  <span className="text-[10px] font-bold text-rose-600 flex items-center gap-0.5 mt-0.5">
+                                    {sc === 0 ? "Pending" : "Needs Attention"}
+                                  </span>
+                                );
+                              })()}
                             </div>
                           </div>
                         </div>
@@ -1673,8 +1724,9 @@ export default function AdminTargetsPage() {
                             achievedRev += it.achievedValue || 0;
                           }
                         });
-                        if (targetRev === 0) targetRev = 1000000;
-                        if (achievedRev === 0) achievedRev = 1000000;
+                        if (achievedRev === 0 && activeEmployeeTarget.currentRevenue) {
+                          achievedRev = activeEmployeeTarget.currentRevenue || 0;
+                        }
 
                         return (
                           <div className="grid grid-cols-2 gap-3 pt-3 border-t border-neutral-100">
@@ -1782,18 +1834,37 @@ export default function AdminTargetsPage() {
                             </div>
                             <div className="flex items-center gap-3">
                               <span className="text-neutral-500 text-[11px]">
-                                Target: {activeEmployeeTarget.discipline?.expectedWorkingDays || 26} Days • Achieved: {activeEmployeeTarget.discipline?.earnedCredits || 26}
+                                Target: {activeEmployeeTarget.discipline?.expectedWorkingDays ?? 0} Days • Achieved: {activeEmployeeTarget.discipline?.earnedCredits ?? 0}
                               </span>
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                {Math.round(((activeEmployeeTarget.discipline?.score || 10) / 10) * 100)}%
-                              </span>
+                              {(() => {
+                                const discPct = Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100);
+                                return (
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                                      discPct >= 100
+                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                        : discPct >= 50
+                                        ? "bg-amber-50 text-amber-700 border-amber-200"
+                                        : "bg-rose-50 text-rose-700 border-rose-200"
+                                    }`}
+                                  >
+                                    {discPct}%
+                                  </span>
+                                );
+                              })()}
                             </div>
                           </div>
                           <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
                             <div
-                              className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                              className={`h-full rounded-full transition-all duration-500 ${
+                                Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100) >= 100
+                                  ? "bg-emerald-500"
+                                  : Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100) >= 50
+                                  ? "bg-amber-500"
+                                  : "bg-rose-500"
+                              }`}
                               style={{
-                                width: `${Math.min(100, Math.round(((activeEmployeeTarget.discipline?.score || 10) / 10) * 100))}%`,
+                                width: `${Math.min(100, Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100))}%`,
                               }}
                             />
                           </div>
@@ -1926,22 +1997,36 @@ export default function AdminTargetsPage() {
                             </span>
                           </td>
                           <td className="py-3.5 px-4 font-semibold text-neutral-800">
-                            {activeEmployeeTarget.discipline?.expectedWorkingDays || 26} Days
+                            {activeEmployeeTarget.discipline?.expectedWorkingDays ?? 0} Days
                           </td>
                           <td className="py-3.5 px-4 font-bold text-neutral-900">
-                            {activeEmployeeTarget.discipline?.earnedCredits || 26} Days
+                            {activeEmployeeTarget.discipline?.earnedCredits ?? 0} Days
                           </td>
-                          <td className="py-3.5 px-3 text-center">
-                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black border bg-emerald-50 text-emerald-700 border-emerald-200">
-                              {Math.round(((activeEmployeeTarget.discipline?.score || 10) / 10) * 100)}%
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-4 text-center">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border bg-emerald-50 text-emerald-700 border-emerald-200">
-                              <span>✔</span>
-                              Achieved
-                            </span>
-                          </td>
+                          {(() => {
+                            const discPct = Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100);
+                            const badgeCls =
+                              discPct >= 100
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : discPct >= 50
+                                ? "bg-amber-50 text-amber-700 border-amber-200"
+                                : "bg-rose-50 text-rose-700 border-rose-200";
+                            const statusLabel = discPct >= 100 ? "Achieved" : discPct >= 50 ? "On Track" : "Pending";
+                            return (
+                              <>
+                                <td className="py-3.5 px-3 text-center">
+                                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black border ${badgeCls}`}>
+                                    {discPct}%
+                                  </span>
+                                </td>
+                                <td className="py-3.5 px-4 text-center">
+                                  <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badgeCls}`}>
+                                    <span>{discPct >= 100 ? "✔" : discPct >= 50 ? "⏳" : "•"}</span>
+                                    {statusLabel}
+                                  </span>
+                                </td>
+                              </>
+                            );
+                          })()}
                           <td className="py-3.5 px-4 text-center">
                             <span className="text-[10px] text-neutral-400 font-semibold italic">Standard (10%)</span>
                           </td>
@@ -3096,11 +3181,14 @@ export default function AdminTargetsPage() {
                           >
                             {TARGET_COMPANIES.map((c) => {
                               const count = (rosterData?.activeEmployees ?? []).filter(
-                                (emp: any) => (emp.companyName || "Realty Smartz") === c
+                                (emp: any) =>
+                                  (emp.companyName || "Realty Smartz") === c &&
+                                  !isExemptFromPerformanceTargets(emp) &&
+                                  !assignedEmployeeIds.has(emp.id)
                               ).length;
                               return (
                                 <option key={c} value={c}>
-                                  {c} ({count} active)
+                                  {c} ({count} available)
                                 </option>
                               );
                             })}
@@ -3116,7 +3204,8 @@ export default function AdminTargetsPage() {
                               .filter(
                                 (emp: any) => (emp.companyName || "Realty Smartz") === formCompany
                               )
-                              .filter((emp: any) => !isExemptFromPerformanceTargets(emp));
+                              .filter((emp: any) => !isExemptFromPerformanceTargets(emp))
+                              .filter((emp: any) => !assignedEmployeeIds.has(emp.id));
                             return (
                               <>
                                 <select
@@ -3127,7 +3216,7 @@ export default function AdminTargetsPage() {
                                 >
                                   <option value="">
                                     {companyEmployees.length === 0
-                                      ? `-- No active employees in ${formCompany} --`
+                                      ? `-- All employees in ${formCompany} assigned --`
                                       : `-- Choose Employee (${companyEmployees.length}) --`}
                                   </option>
                                   {companyEmployees.map((emp: any) => (
@@ -3138,7 +3227,7 @@ export default function AdminTargetsPage() {
                                 </select>
                                 {companyEmployees.length === 0 && (
                                   <p className="text-[11px] text-amber-700">
-                                    Map employees to {formCompany} first in the &quot;Entity Mapping &amp; TL Transfer&quot; tab.
+                                    No unassigned active employees left in {formCompany} for {MONTHS[formMonth - 1]} {formYear}.
                                   </p>
                                 )}
                               </>
@@ -3205,11 +3294,41 @@ export default function AdminTargetsPage() {
                       {/* Start & End Dates */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="space-y-1.5">
-                          <Label className="text-xs font-semibold text-neutral-700">Start Date</Label>
+                          <div className="flex items-center justify-between">
+                            <Label className="text-xs font-semibold text-neutral-700">Start Date</Label>
+                            <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">
+                              Period: {MONTHS[formMonth - 1]} {formYear}
+                            </span>
+                          </div>
                           <Input
                             type="date"
+                            min={todayStr}
                             value={formStartDate}
-                            onChange={(e) => setFormStartDate(e.target.value)}
+                            onChange={(e) => {
+                              const nextStart = e.target.value;
+                              setFormStartDate(nextStart);
+                              if (nextStart) {
+                                const [yStr, mStr] = nextStart.split("-");
+                                const yNum = Number(yStr);
+                                const mNum = Number(mStr);
+                                if (yNum && mNum >= 1 && mNum <= 12) {
+                                  setFormYear(yNum);
+                                  setFormMonth(mNum);
+                                  setFormTitle((prev) => {
+                                    if (!prev || prev.includes("Target Sheet - ")) {
+                                      const empPart = prev.includes("Target Sheet - ")
+                                        ? prev.split("Target Sheet - ")[1]
+                                        : "Team Member";
+                                      return `${MONTHS[mNum - 1]} ${yNum} Target Sheet - ${empPart}`;
+                                    }
+                                    return prev;
+                                  });
+                                }
+                              }
+                              if (nextStart && formEndDate && formEndDate < nextStart) {
+                                setFormEndDate(nextStart);
+                              }
+                            }}
                             required
                             className="rounded-xl border-neutral-200 text-xs"
                           />
@@ -3218,6 +3337,7 @@ export default function AdminTargetsPage() {
                           <Label className="text-xs font-semibold text-neutral-700">End Date</Label>
                           <Input
                             type="date"
+                            min={formStartDate && formStartDate >= todayStr ? formStartDate : todayStr}
                             value={formEndDate}
                             onChange={(e) => setFormEndDate(e.target.value)}
                             required
@@ -3277,10 +3397,12 @@ export default function AdminTargetsPage() {
                                   <Input
                                     type="number"
                                     min="0"
+                                    placeholder="Enter target"
                                     value={item.targetValue}
                                     onChange={(e) => {
+                                      const val = e.target.value;
                                       const updated = [...formItems];
-                                      updated[idx].targetValue = parseFloat(e.target.value) || 0;
+                                      updated[idx].targetValue = val === "" ? "" : parseFloat(val);
                                       setFormItems(updated);
                                     }}
                                     className="h-8 rounded-lg border-neutral-200 text-xs"
@@ -3306,10 +3428,12 @@ export default function AdminTargetsPage() {
                                     type="number"
                                     min="0"
                                     max="100"
+                                    placeholder="%"
                                     value={item.weightPercent}
                                     onChange={(e) => {
+                                      const val = e.target.value;
                                       const updated = [...formItems];
-                                      updated[idx].weightPercent = parseFloat(e.target.value) || 0;
+                                      updated[idx].weightPercent = val === "" ? "" : parseFloat(val);
                                       setFormItems(updated);
                                     }}
                                     className="h-8 rounded-lg border-neutral-200 text-xs"
@@ -3329,9 +3453,9 @@ export default function AdminTargetsPage() {
                                 {
                                   title: "New Deliverable",
                                   category: "SALES",
-                                  targetValue: 5,
+                                  targetValue: "",
                                   unit: "Tasks",
-                                  weightPercent: 10,
+                                  weightPercent: "",
                                 },
                               ])
                             }
@@ -3343,31 +3467,7 @@ export default function AdminTargetsPage() {
                         </div>
                       </div>
 
-                      {/* Incentives */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-neutral-100">
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-semibold text-neutral-700">Fixed Bonus (₹ INR)</Label>
-                          <Input
-                            type="number"
-                            min="0"
-                            value={formIncentiveAmount}
-                            onChange={(e) => setFormIncentiveAmount(e.target.value)}
-                            className="rounded-xl border-neutral-200 text-xs"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-semibold text-neutral-700">Commission Rate (%)</Label>
-                          <Input
-                            type="number"
-                            min="0"
-                            max="100"
-                            step="0.1"
-                            value={formIncentivePercent}
-                            onChange={(e) => setFormIncentivePercent(e.target.value)}
-                            className="rounded-xl border-neutral-200 text-xs"
-                          />
-                        </div>
-                      </div>
+                      {/* End Deliverables */}
                     </div>
 
                     {/* Modal Footer */}
@@ -3561,10 +3661,12 @@ export default function AdminTargetsPage() {
                                   <Input
                                     type="number"
                                     min="0"
+                                    placeholder="Enter target"
                                     value={item.targetValue}
                                     onChange={(e) => {
+                                      const val = e.target.value;
                                       const updated = [...formItems];
-                                      updated[idx].targetValue = parseFloat(e.target.value) || 0;
+                                      updated[idx].targetValue = val === "" ? "" : parseFloat(val);
                                       setFormItems(updated);
                                     }}
                                     className="h-8 rounded-lg border-neutral-200 text-xs"
@@ -3590,10 +3692,12 @@ export default function AdminTargetsPage() {
                                     type="number"
                                     min="0"
                                     max="100"
+                                    placeholder="%"
                                     value={item.weightPercent}
                                     onChange={(e) => {
+                                      const val = e.target.value;
                                       const updated = [...formItems];
-                                      updated[idx].weightPercent = parseFloat(e.target.value) || 0;
+                                      updated[idx].weightPercent = val === "" ? "" : parseFloat(val);
                                       setFormItems(updated);
                                     }}
                                     className="h-8 rounded-lg border-neutral-200 text-xs"
@@ -3613,9 +3717,9 @@ export default function AdminTargetsPage() {
                                 {
                                   title: "New Deliverable",
                                   category: "SALES",
-                                  targetValue: 5,
+                                  targetValue: "",
                                   unit: "Tasks",
-                                  weightPercent: 10,
+                                  weightPercent: "",
                                 },
                               ])
                             }
@@ -3624,31 +3728,6 @@ export default function AdminTargetsPage() {
                             <Plus className="h-3.5 w-3.5 mr-1" />
                             Add Another Deliverable
                           </Button>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-neutral-100">
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-semibold text-neutral-700">Fixed Bonus (₹ INR)</Label>
-                          <Input
-                            type="number"
-                            min="0"
-                            value={formIncentiveAmount}
-                            onChange={(e) => setFormIncentiveAmount(e.target.value)}
-                            className="rounded-xl border-neutral-200 text-xs"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-semibold text-neutral-700">Commission Rate (%)</Label>
-                          <Input
-                            type="number"
-                            min="0"
-                            max="100"
-                            step="0.1"
-                            value={formIncentivePercent}
-                            onChange={(e) => setFormIncentivePercent(e.target.value)}
-                            className="rounded-xl border-neutral-200 text-xs"
-                          />
                         </div>
                       </div>
                     </div>

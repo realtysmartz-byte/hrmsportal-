@@ -231,7 +231,7 @@ export function LocationTracker() {
   return (
     <div
       className={cn(
-        "pointer-events-none fixed right-3 z-30 flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--card)] px-3.5 py-1.5 text-[13px] font-[600] text-[var(--ink)] shadow-xs transition-all md:bottom-4 md:right-4",
+        "pointer-events-none fixed right-3 z-30 hidden md:flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--card)] px-3.5 py-1.5 text-[13px] font-[600] text-[var(--ink)] shadow-xs transition-all md:bottom-4 md:right-4",
         "bottom-[calc(6.25rem+env(safe-area-inset-bottom,0px))]"
       )}
 
