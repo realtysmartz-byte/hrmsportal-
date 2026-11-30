@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { trpc } from "@/lib/trpc";
@@ -93,10 +93,142 @@ export default function EmployeeDashboardPage() {
 
   const displayBirthdays = birthdays ?? [];
 
+  const [showDecPopup, setShowDecPopup] = useState(false);
+
+  useEffect(() => {
+    const todayIST = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    if (todayIST >= "2026-12-01" && todayIST <= "2026-12-05") {
+      try {
+        if (!sessionStorage.getItem("december_dhamaka_dismissed")) {
+          setShowDecPopup(true);
+        }
+      } catch {
+        setShowDecPopup(true);
+      }
+    }
+  }, []);
+
+  const closeDecPopup = () => {
+    setShowDecPopup(false);
+    try {
+      sessionStorage.setItem("december_dhamaka_dismissed", "1");
+    } catch {}
+  };
+
   return (
     <div className="w-full text-[var(--ink)]">
+      {/* December 1-5 Launch Popup Modal */}
+      {showDecPopup && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          onClick={closeDecPopup}
+        >
+          <div
+            className="relative w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl border border-amber-400/40 bg-black"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={closeDecPopup}
+              aria-label="Close popup"
+              className="absolute top-2.5 right-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/70 text-white border border-white/30 hover:bg-black/90 text-sm font-bold shadow-md transition-transform active:scale-95"
+            >
+              ✕
+            </button>
+            <img
+              src="/images/december-dhamaka.jpg"
+              alt="December Dhamaka Sales Challenge"
+              className="w-full h-auto max-h-[82vh] object-contain block"
+            />
+          </div>
+        </div>
+      )}
+
       {/* 1. Clock Card (White) */}
       <CheckInOutCard />
+
+      {/* 1.5 Live Performance & Achievement Graph (Upper / Above Leave Section with RAG) */}
+      {activeTarget && (() => {
+        const score = Math.round((activeTarget.totalScore ?? 0) * 10) / 10;
+        const clamped = Math.min(100, Math.max(4, score));
+        const r = 28;
+        const circ = 2 * Math.PI * r;
+        const rag =
+          score >= 100
+            ? {
+                label: "Achieved",
+                badge: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
+                dot: "bg-emerald-500",
+                stroke: "#10b981",
+                text: "text-emerald-600 dark:text-emerald-400",
+              }
+            : score >= 50
+            ? {
+                label: "On Track",
+                badge: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30",
+                dot: "bg-amber-500",
+                stroke: "#f59e0b",
+                text: "text-amber-600 dark:text-amber-400",
+              }
+            : {
+                label: "Below Target",
+                badge: "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30",
+                dot: "bg-rose-500",
+                stroke: "#f43f5e",
+                text: "text-rose-600 dark:text-rose-400",
+              };
+
+        return (
+          <Link
+            href="/employee-portal/performance"
+            className="mt-[16px] mb-[6px] flex items-center justify-between gap-3 rounded-[14px] border border-[var(--line)] bg-[var(--card)] p-3.5 shadow-2xs hover:brightness-98 transition-all"
+          >
+            {/* Left: Circular RAG Graph */}
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="relative h-16 w-16 shrink-0 flex items-center justify-center">
+                <svg viewBox="0 0 72 72" className="h-full w-full -rotate-90">
+                  <circle
+                    cx="36"
+                    cy="36"
+                    r={r}
+                    fill="none"
+                    stroke="var(--soft)"
+                    strokeWidth="7"
+                  />
+                  <circle
+                    cx="36"
+                    cy="36"
+                    r={r}
+                    fill="none"
+                    stroke={rag.stroke}
+                    strokeWidth="7"
+                    strokeDasharray={`${(clamped / 100) * circ} ${circ}`}
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <span className={`absolute text-xs font-black ${rag.text}`}>
+                  {score}%
+                </span>
+              </div>
+
+              <div className="min-w-0 space-y-1">
+                <h3 className="text-[13px] font-bold text-[var(--ink)] leading-tight">
+                  Performance
+                </h3>
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border whitespace-nowrap ${rag.badge}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${rag.dot}`} />
+                  {rag.label}
+                </span>
+              </div>
+            </div>
+
+            {/* Right: Simple Action */}
+            <span className="text-[11px] font-bold text-[#0284C7] shrink-0 whitespace-nowrap">
+              View &rarr;
+            </span>
+          </Link>
+        );
+      })()}
 
       {/* 2. Quick Actions (4-Column Grid) */}
       <div className="grid grid-cols-4 gap-2 my-[18px] mb-[22px]">
@@ -158,66 +290,6 @@ export default function EmployeeDashboardPage() {
           Performance
         </Link>
       </div>
-
-      {/* 2.5 Live Performance Target Card */}
-      {activeTarget && (
-        <div className="mb-[20px] rounded-[14px] border border-[var(--line)] bg-[var(--card)] p-3.5 shadow-2xs overflow-hidden">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <div className="flex items-center gap-2 min-w-0 flex-1">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0284C7] text-white text-xs font-bold shrink-0">
-                🎯
-              </span>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-[13px] font-bold text-[var(--ink)] leading-tight truncate">
-                  My Target &amp; Performance
-                </h3>
-                <p className="text-[10px] text-[var(--muted)] truncate">
-                  {activeTarget.title || `${activeTarget.month ? `${activeTarget.month}/${activeTarget.year}` : activeTarget.year} Target Sheet`}
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/employee-portal/performance"
-              className="text-[11px] font-bold text-[#0284C7] hover:underline flex items-center gap-0.5 shrink-0 whitespace-nowrap"
-            >
-              Log Work &rarr;
-            </Link>
-          </div>
-
-          {/* Dynamic Deliverables Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2.5 pt-2.5 border-t border-[var(--line)] text-center">
-            {activeTarget.items && activeTarget.items.length > 0 ? (
-              activeTarget.items.slice(0, 2).map((it: any) => (
-                <div key={it.id} className="rounded-lg bg-[var(--soft)] border border-[var(--line)] p-2 shadow-2xs min-w-0">
-                  <span className="block text-[9px] font-bold uppercase tracking-wider text-[var(--muted)] truncate" title={it.title}>
-                    {it.title}
-                  </span>
-                  <strong className="block text-[13px] font-extrabold text-[var(--ink)] mt-0.5 truncate">
-                    {it.achievedValue}/{it.targetValue} {it.unit}
-                  </strong>
-                </div>
-              ))
-            ) : (
-              <div className="rounded-lg bg-[var(--soft)] border border-[var(--line)] p-2 shadow-2xs min-w-0">
-                <span className="block text-[9px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                  Target Status
-                </span>
-                <strong className="block text-[13px] font-extrabold text-[var(--ink)] mt-0.5">
-                  In Progress
-                </strong>
-              </div>
-            )}
-            <div className="rounded-lg bg-[var(--soft)] border border-[var(--line)] p-2 shadow-2xs col-span-2 sm:col-span-1 min-w-0">
-              <span className="block text-[9px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Score
-              </span>
-              <strong className="block text-[13px] font-extrabold text-[#0284C7] mt-0.5">
-                {Math.round((activeTarget.totalScore ?? 0) * 10) / 10}%
-              </strong>
-            </div>
-          </div>
-        </div>
-      )}
 
             {/* 3. Birthdays Section: Stationary horizontally scrollable compact cards */}
             <div className="flex justify-between items-baseline mb-2.5">
