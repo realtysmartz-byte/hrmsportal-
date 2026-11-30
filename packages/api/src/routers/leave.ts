@@ -15,6 +15,7 @@ import type { Role } from "@realty-smartz/shared";
 import { hrAdminProcedure, protectedProcedure, router } from "../trpc";
 import { assertCanViewSensitive } from "../lib/employee-access";
 import { sendEmployeePushNotification } from "../lib/push-notify";
+import { getWaiver2026Used } from "../lib/waiver-2026";
 
 let lastAutoRejectCheckAt = 0;
 
@@ -284,6 +285,8 @@ export const leaveRouter = router({
     const emp = await ctx.prisma.employee.findUnique({
       where: { id: ctx.session.user.id },
       select: {
+        firstName: true,
+        lastName: true,
         organizationId: true,
         dateOfJoining: true,
         probationMonths: true,
@@ -320,16 +323,18 @@ export const leaveRouter = router({
 
     const yearStart = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0));
     const yearEnd = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999));
+    // For 2026, Jan-Sep comes from the Waiver sheet baseline and portal requests apply from Oct 15, 2026 onwards
+    const portalCutoff = year === 2026 ? new Date(Date.UTC(2026, 9, 15, 0, 0, 0, 0)) : yearStart;
     const approvedRequests = await ctx.prisma.leaveRequest.findMany({
       where: {
         employeeId: ctx.session.user.id,
         status: "APPROVED",
-        startDate: { gte: yearStart, lte: yearEnd },
+        startDate: { gte: portalCutoff, lte: yearEnd },
       },
       include: { leaveType: { select: { name: true, annualQuota: true } } },
     });
 
-    let used = 0;
+    let portalUsed = 0;
     for (const r of approvedRequests) {
       const lower = (r.leaveType?.name || "").toLowerCase();
       const isUnpaid =
@@ -338,10 +343,11 @@ export const leaveRouter = router({
         lower.includes("loss of pay") ||
         lower.includes("lop");
       if (!isUnpaid) {
-        used += Number(r.numberOfDays || 0);
+        portalUsed += Number(r.numberOfDays || 0);
       }
     }
-    used = Math.round(used * 10) / 10;
+    const waiverUsed = year === 2026 ? getWaiver2026Used(emp?.firstName, emp?.lastName) : 0;
+    const used = Math.round((waiverUsed + portalUsed) * 10) / 10;
 
     const accrued = Math.round(1.5 * eligibleMonths * 10) / 10;
     const annualEntitlement = Math.round(1.5 * totalEligibleMonthsInYear * 10) / 10;
@@ -371,6 +377,8 @@ export const leaveRouter = router({
     const emp = await ctx.prisma.employee.findUnique({
       where: { id: ctx.session.user.id },
       select: {
+        firstName: true,
+        lastName: true,
         organizationId: true,
         dateOfJoining: true,
         probationMonths: true,
