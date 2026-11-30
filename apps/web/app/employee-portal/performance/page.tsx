@@ -147,8 +147,6 @@ export default function EmployeeTargetsPage() {
     );
   }, [filteredMyTargets, selectedTargetId, myTargets]);
 
-  const assignedCompany = activeTarget?.companyName || "Realty Smartz";
-  const assignedCompany = activeTarget?.companyName || (myTargets && myTargets[0]?.companyName) || "Realty Smartz";
   const assignedCompany = activeTarget?.companyName || (myTargets && myTargets[0]?.companyName) || "Realty Smartz";
 
   const selectedMilestoneItem = useMemo(() => {
@@ -361,49 +359,23 @@ export default function EmployeeTargetsPage() {
   return (
     <div className="min-h-screen bg-[#f8fafc] text-neutral-900 pb-24 md:pb-12 antialiased selection:bg-indigo-100">
       <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-5">
-        {/* TOP BAR / DESKTOP HEADER */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 sm:p-4 rounded-2xl border border-neutral-200/80 shadow-2xs">
-          {/* Search Box */}
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-            <input
-              type="text"
-              placeholder="Search targets, milestones..."
-              className="w-full pl-9 pr-4 py-2 text-xs bg-neutral-50/80 rounded-xl border border-neutral-200/80 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all text-neutral-800 placeholder:text-neutral-400 font-medium"
-            />
-            {/* CLEAN HEADER & CONTROLS */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-neutral-200/80 shadow-2xs">
-              <div>
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <h1 className="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight">
-                    My Performance &amp; Targets
-                  </h1>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200/80 font-bold text-xs">
-                    <Building2 className="h-3.5 w-3.5" />
-                    {assignedCompany}
-                  </span>
+              {/* CLEAN HEADER & CONTROLS */}
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-neutral-200/80 shadow-2xs">
+                <div>
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <h1 className="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight">
+                      My Performance &amp; Targets
+                    </h1>
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200/80 font-bold text-xs">
+                      <Building2 className="h-3.5 w-3.5" />
+                      {assignedCompany}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-neutral-500 font-medium">
+                    Review your assigned deliverables, track RAG progress, and submit work for verification.
+                  </p>
                 </div>
-                <p className="mt-1 text-xs text-neutral-500 font-medium">
-                  Review your assigned deliverables, track RAG progress, and submit work for verification.
-                </p>
-              </div>
 
-              {/* Right Action Icons */}
-              <div className="flex items-center gap-2 sm:gap-3 shrink-0 self-end sm:self-auto">
-                {/* Notification Bell */}
-                <button
-                  type="button"
-                  className="relative p-2 rounded-xl text-neutral-500 hover:text-neutral-800 hover:bg-neutral-100 transition-colors"
-                  title="Notifications"
-                >
-                  <Bell className="h-4 w-4" />
-                  <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white" />
-                </button>
-
-                {/* Date Badge */}
-                <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neutral-100/70 border border-neutral-200/60 text-xs font-semibold text-neutral-600">
-                  <Calendar className="h-3.5 w-3.5 text-neutral-400" />
-                  <span>{formatDate(new Date())}</span>
                   {/* Action Row: Period Filter & Submit Button */}
                   <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
                     <div className="flex items-center gap-1 p-1 bg-neutral-100/80 rounded-xl border border-neutral-200/70">
@@ -422,192 +394,40 @@ export default function EmployeeTargetsPage() {
                       ))}
                     </div>
 
-                    {/* User Profile Pill */}
-                    <div className="flex items-center gap-2 pl-2 border-l border-neutral-200">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-indigo-600 to-violet-600 text-white font-extrabold text-xs shadow-xs">
-                        {userInitials}
-                      </div>
-                      <div className="hidden md:block text-left">
-                        <div className="text-xs font-bold text-neutral-800 leading-tight flex items-center gap-1">
-                          {firstName}
-                          <ChevronDown className="h-3 w-3 text-neutral-400" />
-                        </div>
-                        <div className="text-[10px] text-neutral-400 font-medium">{assignedCompany}</div>
+                        <Button
+                          onClick={() => openLogModalForItem()}
+                          className="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-xs rounded-xl shadow-xs gap-1.5 h-9 px-4 shrink-0 transition-all hover:scale-[1.01]"
+                        >
+                          <Plus className="h-4 w-4 shrink-0" />
+                          Submit Work
+                        </Button>
                       </div>
                     </div>
-                    <Button
-                      onClick={() => openLogModalForItem()}
-                      className="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-xs rounded-xl shadow-xs gap-1.5 h-9 px-4 shrink-0 transition-all hover:scale-[1.01]"
-                    >
-                      <Plus className="h-4 w-4 shrink-0" />
-                      Submit Work
-                    </Button>
+
+                {/* WELCOME SUMMARY STRIP */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white shadow-sm">
+                  <div className="space-y-0.5">
+                    <h2 className="text-base sm:text-lg font-black tracking-tight flex items-center gap-2">
+                      Hi, {firstName} 👋
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${overallRag.rag === "GREEN"
+                            ? "bg-emerald-500/20 text-emerald-200 border-emerald-400/40"
+                            : overallRag.rag === "AMBER"
+                              ? "bg-amber-500/20 text-amber-200 border-amber-400/40"
+                              : "bg-rose-500/20 text-rose-200 border-rose-400/40"
+                          }`}
+                      >
+                        ● {overallRag.label} ({kpiData.achievedScore}%)
+                      </span>
+                    </h2>
+                    <p className="text-xs text-indigo-100 font-medium">
+                      Assigned entity: <strong className="text-white">{assignedCompany}</strong> • Log verified activity deliverables below.
+                    </p>
+                  </div>
+                  <div className="text-xs font-bold text-indigo-200 shrink-0">
+                    {formatDate(new Date())}
                   </div>
                 </div>
-
-                {/* HERO TITLE & COMPANY INFO BANNER */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-white via-indigo-50/30 to-violet-50/30 p-5 sm:p-6 rounded-2xl border border-neutral-200/80 shadow-2xs">
-                  {/* CLEAN HEADER & CONTROLS */}
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-neutral-200/80 shadow-2xs">
-                    <div>
-                      <div className="flex items-center gap-2.5 flex-wrap">
-                        <h1 className="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight">
-                          Performance &amp; Target Management
-                          My Performance &amp; Targets
-                        </h1>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200/70 px-2.5 py-0.5 text-xs font-bold text-indigo-700">
-                          <Sparkles className="h-3 w-3 text-indigo-600" />
-                          Live Hub
-                          {/* Target Company Badge (Directly showing their assigned company) */}
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200/80 font-bold text-xs">
-                            <Building2 className="h-3.5 w-3.5" />
-                            {assignedCompany}
-                          </span>
-                      </div>
-                      <p className="mt-1 text-xs text-neutral-500 font-medium">
-                        Track your targets, monitor real-time performance and achieve your goals.
-                        Review your assigned deliverables, track RAG progress, and submit work for verification.
-                      </p>
-                    </div>
-                    {/* WELCOME SUMMARY STRIP */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white shadow-sm">
-                      <div className="space-y-0.5">
-                        <h2 className="text-base sm:text-lg font-black tracking-tight flex items-center gap-2">
-                          Hi, {firstName} 👋
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${overallRag.rag === "GREEN"
-                                ? "bg-emerald-500/20 text-emerald-200 border-emerald-400/40"
-                                : overallRag.rag === "AMBER"
-                                  ? "bg-amber-500/20 text-amber-200 border-amber-400/40"
-                                  : "bg-rose-500/20 text-rose-200 border-rose-400/40"
-                              }`}
-                          >
-                            ● {overallRag.label} ({kpiData.achievedScore}%)
-                          </span>
-                        </h2>
-                        <p className="text-xs text-indigo-100 font-medium">
-                          Assigned entity: <strong className="text-white">{assignedCompany}</strong> • Log verified activity deliverables below.
-                        </p>
-                      </div>
-                      <div className="text-xs font-bold text-indigo-200 shrink-0">
-                        {formatDate(new Date())}
-                      </div>
-                    </div>
-
-                    {/* Company Switcher Pill */}
-                    <div className="flex items-center gap-2 shrink-0">
-                      <div className="relative">
-                        <select
-                          value={selectedCompany}
-                          onChange={(e) => setSelectedCompany(e.target.value)}
-                          className="appearance-none pl-8 pr-8 py-2 rounded-xl bg-white border border-neutral-200 shadow-2xs text-xs font-bold text-neutral-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer"
-                        >
-                          {ALL_COMPANIES.map((comp) => (
-                            <option key={comp} value={comp}>
-                              {comp}
-                            </option>
-                          ))}
-                        </select>
-                        <Building2 className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-indigo-600 pointer-events-none" />
-                        <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400 pointer-events-none" />
-                        {/* Action Row: Period Filter & Submit Button */}
-                        <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
-                          {/* Period Filters: All | Weekly | Monthly | Quarterly | Yearly */}
-                          <div className="flex items-center gap-1 p-1 bg-neutral-100/80 rounded-xl border border-neutral-200/70">
-                            {(["ALL", "WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"] as const).map((period) => (
-                              <button
-                                key={period}
-                                type="button"
-                                onClick={() => setSelectedPeriod(period)}
-                                className={`px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-all ${selectedPeriod === period
-                                  ? "bg-white text-indigo-700 shadow-2xs"
-                                  : "text-neutral-500 hover:text-neutral-900 hover:bg-neutral-50"
-                                  }`}
-                              >
-                                {period === "ALL" ? "All" : period.charAt(0) + period.slice(1).toLowerCase()}
-                              </button>
-                            ))}
-                          </div>
-
-                          {/* Submit Work Button */}
-                          {/* Submit Performance Button */}
-                          <Button
-                            onClick={() => openLogModalForItem()}
-                            className="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-xs rounded-xl shadow-xs gap-1.5 h-9 px-4 shrink-0 transition-all hover:shadow-indigo-500/20 hover:scale-[1.01]"
-                            className="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-xs rounded-xl shadow-xs gap-1.5 h-9 px-4 shrink-0 transition-all hover:scale-[1.01]"
-                          >
-                            <Plus className="h-4 w-4 shrink-0" />
-                            Submit Work
-                          </Button>
-                        </div>
-                      </div>
-
-                      {/* WELCOME GREETING & COMPANY CONTEXT ALERT (MATCHING MOCKUP) */}
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                        {/* Greeting Box */}
-                        <div className="md:col-span-2 flex items-center justify-between p-4 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white shadow-sm overflow-hidden relative">
-                          <div className="space-y-1 z-10">
-                            <div className="flex items-center gap-2">
-                              <h2 className="text-lg sm:text-xl font-black tracking-tight">
-                                Hi, {firstName} 👋
-                              </h2>
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white border border-white/25 backdrop-blur-xs flex items-center gap-1">
-                                <TrendingUp className="h-3 w-3" />
-                                +12% this month
-                              </span>
-                            </div>
-                            <p className="text-xs text-indigo-100 font-medium">
-                              Welcome to your Performance Hub. Check deliverables &amp; submit verified milestones.
-                            </p>
-                          </div>
-                          <div className="hidden sm:flex h-12 w-12 rounded-2xl bg-white/10 backdrop-blur-xs items-center justify-center shrink-0 border border-white/20">
-                            <ArrowUpRight className="h-6 w-6 text-white" />
-                          </div>
-                          {/* WELCOME SUMMARY STRIP */}
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white shadow-sm">
-                            <div className="space-y-0.5">
-                              <h2 className="text-base sm:text-lg font-black tracking-tight flex items-center gap-2">
-                                Hi, {firstName} 👋
-                                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${overallRag.rag === "GREEN"
-                                  ? "bg-emerald-500/20 text-emerald-200 border-emerald-400/40"
-                                  : overallRag.rag === "AMBER"
-                                    ? "bg-amber-500/20 text-amber-200 border-amber-400/40"
-                                    : "bg-rose-500/20 text-rose-200 border-rose-400/40"
-                                  }`}>
-                                  ● {overallRag.label} ({kpiData.achievedScore}%)
-                                </span>
-                              </h2>
-                              <p className="text-xs text-indigo-100 font-medium">
-                                Assigned entity: <strong className="text-white">{assignedCompany}</strong> • Log verified activity deliverables below.
-                              </p>
-                            </div>
-
-                            {/* Company Data Isolation Indicator Card */}
-                            <div className="flex items-center justify-between p-4 rounded-2xl bg-white border border-neutral-200/80 shadow-2xs">
-                              <div className="flex items-center gap-3">
-                                <div className="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                                  <Building2 className="h-5 w-5" />
-                                </div>
-                                <div>
-                                  <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">
-                                    Company Scope
-                                  </div>
-                                  <div className="text-sm font-extrabold text-neutral-900 truncate">
-                                    {assignedCompany}
-                                  </div>
-                                  <div className="text-[10px] text-neutral-500 font-medium">
-                                    Isolated target mapping
-                                  </div>
-                                </div>
-                              </div>
-                              <span className="text-xs font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer flex items-center gap-0.5">
-                                Switch
-                                <ChevronRight className="h-3.5 w-3.5" />
-                              </span>
-                              <div className="text-xs font-bold text-indigo-200 shrink-0">
-                                {formatDate(new Date())}
-                              </div>
-                            </div>
 
                             {/* 4 PREMIUM KPI CARDS (MATCHING MOCKUP) */}
                             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
