@@ -269,8 +269,6 @@ select:-webkit-autofill:active {
 
 .animate-run:hover,
 .animate-run:active,
-.animate-run-header:hover,
-.animate-run-header:active,
 .animate-run-birthdays:hover,
 .animate-run-birthdays:active {
   animation-play-state: paused;

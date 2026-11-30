@@ -48,7 +48,7 @@ export function EmployeeTopNav() {
       clearStoredPunchFix();
       await Promise.allSettled([
         utils.invalidate(),
-        acquirePunchFix({ forceFresh: true }).catch(() => {}),
+        acquirePunchFix({ forceFresh: true }).catch(() => { }),
       ]);
       router.refresh();
       toast("success", "App refreshed! Live GPS and attendance data updated.");
@@ -252,7 +252,7 @@ export function EmployeeTopNav() {
 
         {/* Marquee: Seamless infinite running text */}
         <div
-          className="flex-1 min-w-0 overflow-hidden"
+          className="flex-1 min-w-0 overflow-hidden pointer-events-none select-none"
           aria-label={`Hey ${displayName} • Welcome to Realty Smartz Private Limited`}
         >
           <div className="animate-run-header">
@@ -488,53 +488,53 @@ export function EmployeeTopNav() {
         </div>
 
         {/* EngageXpert Branding in Drawer Footer */}
-            <div className="py-2.5 px-3 border-t border-[var(--line)] bg-[var(--card)] flex items-center justify-center gap-2.5">
-              <span className="text-[11px] font-semibold text-[var(--muted)]">
-                A digital experience by
-              </span>
-              <div className="flex items-center justify-center bg-[#FFFFFF] rounded-[4px] px-[8px] py-[4px]">
-                <img
-                  src="/images/engapexpert-logo@2x.png"
-                  alt="EngageXpert"
-                  className="h-3.5 w-auto object-contain"
-                />
-              </div>
-            </div>
-          </aside>
+        <div className="py-2.5 px-3 border-t border-[var(--line)] bg-[var(--card)] flex items-center justify-center gap-2.5">
+          <span className="text-[11px] font-semibold text-[var(--muted)]">
+            A digital experience by
+          </span>
+          <div className="flex items-center justify-center bg-[#FFFFFF] rounded-[4px] px-[8px] py-[4px]">
+            <img
+              src="/images/engapexpert-logo@2x.png"
+              alt="EngageXpert"
+              className="h-3.5 w-auto object-contain"
+            />
+          </div>
+        </div>
+      </aside>
 
-          {/* 3. Bottom Navigation: Home, Attendance, Leaves, Me */}
-          <nav
-            aria-label="Main"
-            className="fixed bottom-0 left-0 right-0 max-w-[430px] mx-auto grid grid-cols-4 bg-[var(--bg)] border-t border-[var(--line)] z-40 pb-[env(safe-area-inset-bottom,0px)]"
-          >
-            {bottomTabs.map((tab) => {
-              const active =
-                pathname === tab.href ||
-                (tab.href !== "/employee-portal/dashboard" && pathname.startsWith(`${tab.href}/`));
-              const Icon = tab.icon;
+      {/* 3. Bottom Navigation: Home, Attendance, Leaves, Me */}
+      <nav
+        aria-label="Main"
+        className="fixed bottom-0 left-0 right-0 max-w-[430px] mx-auto grid grid-cols-4 bg-[var(--bg)] border-t border-[var(--line)] z-40 pb-[env(safe-area-inset-bottom,0px)]"
+      >
+        {bottomTabs.map((tab) => {
+          const active =
+            pathname === tab.href ||
+            (tab.href !== "/employee-portal/dashboard" && pathname.startsWith(`${tab.href}/`));
+          const Icon = tab.icon;
 
-              return (
-                <Link
-                  key={tab.href}
-                  href={tab.href}
-                  className={cn(
-                    "relative h-16 flex flex-col items-center justify-center gap-1 text-[12px] font-semibold transition-colors",
-                    active
-                        ? "text-[var(--accent)] before:content-[''] before:absolute before:-top-[1px] before:left-0 before:right-0 before:h-[2px] before:bg-[var(--accent)]"
-                        : "text-[var(--muted)] hover:text-[var(--ink)]"
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              className={cn(
+                "relative h-16 flex flex-col items-center justify-center gap-1 text-[12px] font-semibold transition-colors",
+                active
+                  ? "text-[var(--accent)] before:content-[''] before:absolute before:-top-[1px] before:left-0 before:right-0 before:h-[2px] before:bg-[var(--accent)]"
+                  : "text-[var(--muted)] hover:text-[var(--ink)]"
               )}
-                >
-                  <Icon className="w-[22px] h-[22px] stroke-[1.8]" />
-                  <span>{tab.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
+            >
+              <Icon className="w-[22px] h-[22px] stroke-[1.8]" />
+              <span>{tab.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
 
-          <InstallGuideModal
-            isOpen={showInstallModal}
-            onClose={() => setShowInstallModal(false)}
-          />
-        </>
-        );
+      <InstallGuideModal
+        isOpen={showInstallModal}
+        onClose={() => setShowInstallModal(false)}
+      />
+    </>
+  );
 }
