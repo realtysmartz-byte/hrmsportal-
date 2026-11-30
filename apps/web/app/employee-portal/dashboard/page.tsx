@@ -161,62 +161,62 @@ export default function EmployeeDashboardPage() {
 
       {/* 2.5 Live Performance Target Card */}
       {activeTarget && (
-        <div className="mb-[20px] rounded-[14px] border border-sky-200 bg-gradient-to-br from-white via-sky-50/20 to-blue-50/30 p-3.5 shadow-2xs">
+        <div className="mb-[20px] rounded-[14px] border border-[var(--line)] bg-[var(--card)] p-3.5 shadow-2xs overflow-hidden">
           <div className="flex items-center justify-between gap-2 mb-2">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0284C7] text-white text-xs font-bold shrink-0">
                 🎯
               </span>
-              <div className="min-w-0">
-                <h3 className="text-[13px] font-bold text-neutral-900 leading-tight truncate">
+              <div className="min-w-0 flex-1">
+                <h3 className="text-[13px] font-bold text-[var(--ink)] leading-tight truncate">
                   My Target &amp; Performance
                 </h3>
-                <p className="text-[10px] text-neutral-500 truncate">
+                <p className="text-[10px] text-[var(--muted)] truncate">
                   {activeTarget.title || `${activeTarget.month ? `${activeTarget.month}/${activeTarget.year}` : activeTarget.year} Target Sheet`}
                 </p>
               </div>
             </div>
             <Link
               href="/employee-portal/performance"
-              className="text-[11px] font-bold text-[#0284C7] hover:underline flex items-center gap-0.5 shrink-0"
+              className="text-[11px] font-bold text-[#0284C7] hover:underline flex items-center gap-0.5 shrink-0 whitespace-nowrap"
             >
               Log Work &rarr;
             </Link>
           </div>
 
-              {/* Dynamic Deliverables Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2.5 pt-2.5 border-t border-sky-100/90 text-center">
-                {activeTarget.items && activeTarget.items.length > 0 ? (
-                  activeTarget.items.slice(0, 2).map((it: any) => (
-                    <div key={it.id} className="rounded-lg bg-white/95 border border-neutral-100 p-2 shadow-2xs">
-                      <span className="block text-[9px] font-bold uppercase tracking-wider text-neutral-400 truncate" title={it.title}>
-                        {it.title}
-                      </span>
-                      <strong className="block text-[13px] font-extrabold text-neutral-900 mt-0.5 truncate">
-                        {it.achievedValue}/{it.targetValue} {it.unit}
-                      </strong>
-                    </div>
-                  ))
-                ) : (
-                  <div className="rounded-lg bg-white/95 border border-neutral-100 p-2 shadow-2xs">
-                    <span className="block text-[9px] font-bold uppercase tracking-wider text-neutral-400">
-                      Target Status
-                    </span>
-                    <strong className="block text-[13px] font-extrabold text-neutral-900 mt-0.5">
-                      In Progress
-                    </strong>
-                  </div>
-                )}
-                <div className="rounded-lg bg-white/95 border border-neutral-100 p-2 shadow-2xs col-span-2 sm:col-span-1">
-                  <span className="block text-[9px] font-bold uppercase tracking-wider text-neutral-400">
-                    Score
+          {/* Dynamic Deliverables Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2.5 pt-2.5 border-t border-[var(--line)] text-center">
+            {activeTarget.items && activeTarget.items.length > 0 ? (
+              activeTarget.items.slice(0, 2).map((it: any) => (
+                <div key={it.id} className="rounded-lg bg-[var(--soft)] border border-[var(--line)] p-2 shadow-2xs min-w-0">
+                  <span className="block text-[9px] font-bold uppercase tracking-wider text-[var(--muted)] truncate" title={it.title}>
+                    {it.title}
                   </span>
-                  <strong className="block text-[13px] font-extrabold text-[#0284C7] mt-0.5">
-                    {Math.round((activeTarget.totalScore ?? 0) * 10) / 10}%
+                  <strong className="block text-[13px] font-extrabold text-[var(--ink)] mt-0.5 truncate">
+                    {it.achievedValue}/{it.targetValue} {it.unit}
                   </strong>
                 </div>
+              ))
+            ) : (
+              <div className="rounded-lg bg-[var(--soft)] border border-[var(--line)] p-2 shadow-2xs min-w-0">
+                <span className="block text-[9px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                  Target Status
+                </span>
+                <strong className="block text-[13px] font-extrabold text-[var(--ink)] mt-0.5">
+                  In Progress
+                </strong>
               </div>
+            )}
+            <div className="rounded-lg bg-[var(--soft)] border border-[var(--line)] p-2 shadow-2xs col-span-2 sm:col-span-1 min-w-0">
+              <span className="block text-[9px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                Score
+              </span>
+              <strong className="block text-[13px] font-extrabold text-[#0284C7] mt-0.5">
+                {Math.round((activeTarget.totalScore ?? 0) * 10) / 10}%
+              </strong>
             </div>
+          </div>
+        </div>
       )}
 
             {/* 3. Birthdays Section: Stationary horizontally scrollable compact cards */}

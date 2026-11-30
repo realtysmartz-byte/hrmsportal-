@@ -392,16 +392,16 @@ export default function EmployeeTargetsPage() {
           </div>
 
           {/* Action Row: Period Filter & Submit Button */}
-          <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
-            <div className="flex items-center gap-1 p-1 bg-[var(--soft)] rounded-xl border border-[var(--line)]">
+          <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap w-full md:w-auto">
+            <div className="flex items-center flex-wrap justify-between sm:justify-start gap-1 p-1 bg-[var(--soft)] rounded-xl border border-[var(--line)] w-full sm:w-auto">
               {(["ALL", "WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"] as const).map((period) => (
                 <button
                   key={period}
                   type="button"
                   onClick={() => setSelectedPeriod(period)}
-                  className={`px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-all ${selectedPeriod === period
-                    ? "bg-[var(--card)] text-indigo-700 shadow-2xs"
-                    : "text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--soft)]"
+                  className={`px-2 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all ${selectedPeriod === period
+                    ? "bg-[var(--card)] text-indigo-600 dark:text-indigo-400 shadow-2xs"
+                    : "text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--card)]"
                     }`}
                 >
                   {period === "ALL" ? "All" : period.charAt(0) + period.slice(1).toLowerCase()}
@@ -485,12 +485,12 @@ export default function EmployeeTargetsPage() {
                 <Trophy className="h-4 w-4" />
               </div>
             </div>
-            <div className="mt-2.5 flex items-baseline justify-between">
+            <div className="mt-2.5 flex items-baseline justify-between flex-wrap gap-1.5">
               <span className={`text-2xl sm:text-3xl font-black ${overallRag.textClass} tracking-tight`}>
                 {kpiData.achievedScore}%
               </span>
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black border ${overallRag.badgeClass}`}>
-                <span className={`h-1.5 w-1.5 rounded-full ${overallRag.dotClass}`} />
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black border whitespace-nowrap shrink-0 ${overallRag.badgeClass}`}>
+                <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${overallRag.dotClass}`} />
                 {overallRag.label}
               </span>
             </div>
@@ -1037,21 +1037,21 @@ export default function EmployeeTargetsPage() {
 
                   {/* Active Milestone Card */}
                   {selectedMilestoneItem && (
-                    <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-1.5">
+                    <div className="rounded-xl border border-[var(--line)] bg-[var(--soft)] p-3 space-y-1.5">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                             Selected Deliverable:
                           </span>
                           <span className="text-xs font-black text-[var(--ink)] truncate">
                             {selectedMilestoneItem.title}
                           </span>
                         </div>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-700 shrink-0">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 shrink-0">
                           {selectedMilestoneItem.category} • {selectedMilestoneItem.weightPercent}% Weight
                         </span>
                       </div>
-                      <div className="flex items-center justify-between text-xs text-[var(--muted)] pt-1 border-t border-indigo-100">
+                      <div className="flex items-center justify-between text-xs text-[var(--muted)] pt-1 border-t border-[var(--line)]">
                         <span>Current Achieved / Target:</span>
                         <strong className="text-[var(--ink)]">
                           {selectedMilestoneItem.unit === "INR"

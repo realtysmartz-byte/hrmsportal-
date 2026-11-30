@@ -475,44 +475,62 @@ export async function calculateMonthlyPayroll(
         }
       }
 
-      // Check if employee has an approved leave covering this date
-      const matchingLeave = empLeaves.find((l) => {
-        const sStr = l.startDate.toISOString().slice(0, 10);
-        const eStr = l.endDate.toISOString().slice(0, 10);
+      // Check if employee has approved leave(s) covering this date (IST-normalized)
+      const matchingLeaves = empLeaves.filter((l) => {
+        const sStr = new Date(l.startDate.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+        const eStr = new Date(l.endDate.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
         return dateStr >= sStr && dateStr <= eStr;
       });
 
       const log = dayAttendance.get(day);
 
-      if (matchingLeave) {
+      if (matchingLeaves.length > 0) {
+        let workedOtherHalfCounted = false;
+        let hasFullDayLeave = false;
+
+        for (const matchingLeave of matchingLeaves) {
           if (matchingLeave.isUnpaid) {
-            // Unpaid / LWP leave deducts from paid days (counted under absent/unpaid days)
             if (matchingLeave.isHalfDay) {
               absentDays += 0.5;
-              if (log && log.checkInTime) {
+              if (!workedOtherHalfCounted && log) {
                 const hours = Number(log.totalHours || 0);
-                if (hours >= settings.working_hours_half_day || (!log.checkOutTime && log.checkInTime)) {
+                const workedHalf =
+                  log.status === "HALF_DAY" ||
+                  log.status === "PRESENT" ||
+                  (log.checkInTime && (hours >= settings.working_hours_half_day || !log.checkOutTime));
+                if (workedHalf) {
                   halfDays++;
+                  workedOtherHalfCounted = true;
                 }
               }
             } else {
               absentDays += 1.0;
+              hasFullDayLeave = true;
             }
           } else if (matchingLeave.isHalfDay) {
             approvedLeaveDays += 0.5;
-            // If half-day paid leave, check if employee worked the other half
-            if (log && log.checkInTime) {
+            if (!workedOtherHalfCounted && log) {
               const hours = Number(log.totalHours || 0);
-              if (hours >= settings.working_hours_half_day || (!log.checkOutTime && log.checkInTime)) {
+              const workedHalf =
+                log.status === "HALF_DAY" ||
+                log.status === "PRESENT" ||
+                (log.checkInTime && (hours >= settings.working_hours_half_day || !log.checkOutTime));
+              if (workedHalf) {
                 halfDays++;
+                workedOtherHalfCounted = true;
               }
+            } else if (!workedOtherHalfCounted && !log && matchingLeaves.length === 1) {
+              absentDays += 0.5;
             }
           } else {
-            // Full-day approved paid leave
             approvedLeaveDays += 1.0;
+            hasFullDayLeave = true;
           }
+        }
+        if (hasFullDayLeave || matchingLeaves.length > 0) {
           continue;
         }
+      }
 
         if (!log || (!log.checkInTime && (log.totalHours === null || log.totalHours === undefined))) {
           absentDays++;
@@ -700,7 +718,7 @@ export async function calculateMonthlyPayroll(
         year,
         r.present_days,
         r.half_days,
-        r.absent_days,
+        Math.round(r.absent_days),
         r.approved_leave_days,
         r.late_marks,
         r.weekly_off_days,

@@ -272,13 +272,133 @@ export const leaveRouter = router({
       return { success: true };
     }),
 
+  /**
+   * Monthly Leave Policy: 1.5 leaves/month (1.0 Sick + 0.5 Casual),
+   * starting after 6 months of joining (probation completion).
+   * Unused balances lapse at year-end (Dec 31) and reset fresh on Jan 1.
+   */
   myBalances: protectedProcedure.query(async ({ ctx }) => {
-    const year = new Date().getFullYear();
-    return ctx.prisma.leaveBalance.findMany({
+    const { year, month } = getISTDateParts(new Date());
+    const emp = await ctx.prisma.employee.findUnique({
+      where: { id: ctx.session.user.id },
+      select: {
+        organizationId: true,
+        dateOfJoining: true,
+        probationMonths: true,
+        probationEndDate: true,
+        createdAt: true,
+      },
+    });
+    const orgId = emp?.organizationId || ctx.session.user.organizationId || "org_default_realty";
+    const settings = await ctx.prisma.companySettings.findFirst({
+      where: { organizationId: orgId },
+      select: { probationMonths: true },
+    });
+    const probation = resolveEmployeeProbationStatus(emp, settings?.probationMonths ?? 6);
+    let eligibleMonths = 0;
+    if (!probation.isUnderProbation) {
+      if (probation.probationEndDate) {
+        const probEnd = new Date(probation.probationEndDate);
+        const probEndYear = probEnd.getFullYear();
+        const probEndMonth = probEnd.getMonth() + 1;
+        if (probEndYear < year) {
+          eligibleMonths = month;
+        } else if (probEndYear === year) {
+          eligibleMonths = Math.max(0, month - probEndMonth + 1);
+        }
+      } else {
+        eligibleMonths = month;
+      }
+    }
+
+    let balances = await ctx.prisma.leaveBalance.findMany({
       where: { employeeId: ctx.session.user.id, year },
       include: { leaveType: true },
       orderBy: { leaveType: { name: "asc" } },
     });
+
+    // Auto-initialize fresh balances at start of a new year (no carry-forward)
+    if (balances.length === 0) {
+      const leaveTypes = await ctx.prisma.leaveType.findMany({
+        where: { organizationId: orgId },
+      });
+      if (leaveTypes.length > 0) {
+        await ctx.prisma.leaveBalance.createMany({
+          data: leaveTypes.map((lt) => {
+            const lower = lt.name.toLowerCase();
+            const initialAllotted = lower.includes("sick")
+              ? 12
+              : lower.includes("casual")
+                ? 6
+                : lt.annualQuota;
+            return {
+              employeeId: ctx.session.user.id,
+              leaveTypeId: lt.id,
+              year,
+              allotted: initialAllotted,
+              used: 0,
+              remaining: initialAllotted,
+            };
+          }),
+          skipDuplicates: true,
+        });
+        balances = await ctx.prisma.leaveBalance.findMany({
+          where: { employeeId: ctx.session.user.id, year },
+          include: { leaveType: true },
+          orderBy: { leaveType: { name: "asc" } },
+        });
+      }
+    }
+
+    return balances.map((b) => {
+      const lower = (b.leaveType?.name || "").toLowerCase();
+      let monthlyRate = 0;
+      let accruedAllotted = b.allotted;
+      if (lower.includes("sick")) {
+        monthlyRate = probation.isUnderProbation ? 0 : 1.0;
+        accruedAllotted = Math.round(1.0 * eligibleMonths * 10) / 10;
+      } else if (lower.includes("casual")) {
+        monthlyRate = probation.isUnderProbation ? 0 : 0.5;
+        accruedAllotted = Math.round(0.5 * eligibleMonths * 10) / 10;
+      }
+      const remaining = Math.round((accruedAllotted - b.used) * 10) / 10;
+      return {
+        ...b,
+        monthlyRate,
+        allotted: accruedAllotted,
+        remaining,
+      };
+    });
+  }),
+
+  /**
+   * Returns record of unused / lapsed leave balances from the previous year (Dec 31 reset).
+   */
+  previousYearLapsed: protectedProcedure.query(async ({ ctx }) => {
+    const { year } = getISTDateParts(new Date());
+    const prevYear = year - 1;
+    const prevBalances = await ctx.prisma.leaveBalance.findMany({
+      where: { employeeId: ctx.session.user.id, year: prevYear },
+      include: { leaveType: true },
+      orderBy: { leaveType: { name: "asc" } },
+    });
+
+    const records = prevBalances
+      .filter((b) => {
+        const lower = (b.leaveType?.name || "").toLowerCase();
+        const isUnpaid =
+          lower.includes("unpaid") || lower.includes("loss of pay") || lower.includes("lop");
+        return !isUnpaid && (b.remaining ?? 0) > 0;
+      })
+      .map((b) => ({
+        id: b.id,
+        leaveTypeName: b.leaveType.name,
+        allotted: b.allotted,
+        used: b.used,
+        lapsed: Math.max(0, Math.round((b.remaining ?? 0) * 10) / 10),
+      }));
+
+    return { prevYear, records };
   }),
 
   myProbationStatus: protectedProcedure.query(async ({ ctx }) => {
@@ -418,10 +538,10 @@ export const leaveRouter = router({
       if (probation.isUnderProbation && !isUnpaidType) {
         const formattedDate = probation.probationEndDate
           ? probation.probationEndDate.toLocaleDateString("en-GB", {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-            })
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          })
           : `${probation.probationMonths} months after joining`;
         throw new TRPCError({
           code: "BAD_REQUEST",
@@ -556,9 +676,9 @@ export const leaveRouter = router({
           ...(leaveType.requiresApproval
             ? {}
             : {
-                approvedById: actor.id,
-                respondedAt: new Date(),
-              }),
+              approvedById: actor.id,
+              respondedAt: new Date(),
+            }),
         },
         include: { leaveType: true },
       });
@@ -864,9 +984,9 @@ export const leaveRouter = router({
         })) ??
         (ctx.session.user.email
           ? await ctx.prisma.employee.findUnique({
-              where: { email: ctx.session.user.email.toLowerCase() },
-              select: { id: true, firstName: true, lastName: true, role: true, directReports: { select: { id: true } } },
-            })
+            where: { email: ctx.session.user.email.toLowerCase() },
+            select: { id: true, firstName: true, lastName: true, role: true, directReports: { select: { id: true } } },
+          })
           : null);
 
       if (!approver) {
@@ -1031,8 +1151,8 @@ export const leaveRouter = router({
         input.action === "APPROVE"
           ? "APPROVED"
           : input.action === "REJECT"
-          ? "REJECTED"
-          : "PENDING";
+            ? "REJECTED"
+            : "PENDING";
 
       const updated = await ctx.prisma.$transaction(async (tx) => {
         // If transitioning AWAY from APPROVED (e.g. APPROVED -> REJECTED or APPROVED -> PENDING)
@@ -1187,11 +1307,17 @@ export const leaveRouter = router({
     .query(async ({ ctx, input }) => {
       await assertCanViewSensitive(ctx, input.employeeId);
       await autoRejectExpiredLeaves(ctx.prisma);
-      const year = new Date().getFullYear();
+      const { year, month } = getISTDateParts(new Date());
+      const prevYear = year - 1;
 
-      const [balances, requests, targetEmployee] = await Promise.all([
+      const [balances, prevBalances, requests, targetEmployee] = await Promise.all([
         ctx.prisma.leaveBalance.findMany({
           where: { employeeId: input.employeeId, year },
+          include: { leaveType: true },
+          orderBy: { leaveType: { name: "asc" } },
+        }),
+        ctx.prisma.leaveBalance.findMany({
+          where: { employeeId: input.employeeId, year: prevYear },
           include: { leaveType: true },
           orderBy: { leaveType: { name: "asc" } },
         }),
@@ -1219,12 +1345,49 @@ export const leaveRouter = router({
 
       const settings = targetEmployee?.organizationId
         ? await ctx.prisma.companySettings.findFirst({
-            where: { organizationId: targetEmployee.organizationId },
-          })
+          where: { organizationId: targetEmployee.organizationId },
+        })
         : null;
       const probation = resolveEmployeeProbationStatus(targetEmployee, settings?.probationMonths ?? 6);
+      let eligibleMonths = 0;
+      if (!probation.isUnderProbation) {
+        if (probation.probationEndDate) {
+          const probEnd = new Date(probation.probationEndDate);
+          const probEndYear = probEnd.getFullYear();
+          const probEndMonth = probEnd.getMonth() + 1;
+          if (probEndYear < year) eligibleMonths = month;
+          else if (probEndYear === year) eligibleMonths = Math.max(0, month - probEndMonth + 1);
+        } else {
+          eligibleMonths = month;
+        }
+      }
 
-      return { balances, requests, year, probation };
+      const accruedBalances = balances.map((b) => {
+        const lower = (b.leaveType?.name || "").toLowerCase();
+        let accruedAllotted = b.allotted;
+        if (lower.includes("sick")) accruedAllotted = Math.round(1.0 * eligibleMonths * 10) / 10;
+        else if (lower.includes("casual")) accruedAllotted = Math.round(0.5 * eligibleMonths * 10) / 10;
+        return {
+          ...b,
+          allotted: accruedAllotted,
+          remaining: Math.round((accruedAllotted - b.used) * 10) / 10,
+        };
+      });
+
+      const previousYearLapsed = prevBalances
+        .filter((b) => {
+          const lower = (b.leaveType?.name || "").toLowerCase();
+          return !lower.includes("unpaid") && !lower.includes("lop") && (b.remaining ?? 0) > 0;
+        })
+        .map((b) => ({
+          id: b.id,
+          leaveTypeName: b.leaveType.name,
+          allotted: b.allotted,
+          used: b.used,
+          lapsed: Math.max(0, Math.round((b.remaining ?? 0) * 10) / 10),
+        }));
+
+      return { balances: accruedBalances, previousYearLapsed, prevYear, requests, year, probation };
     }),
 
   adjustBalance: hrAdminProcedure

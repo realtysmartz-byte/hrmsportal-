@@ -1487,24 +1487,24 @@ export default function AdminTargetsPage() {
 
             {/* SECTION 4: UNIFIED EMPLOYEE FILTER TOOLBAR */}
             <div className="rounded-2xl border border-neutral-200/80 bg-white p-3 sm:p-4 shadow-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-center">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 items-center">
                 {/* Search employee */}
-                <div className="relative">
+                <div className="relative col-span-2 sm:col-span-1 min-w-0">
                   <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-neutral-400" />
                   <Input
                     placeholder="Search employee..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-8.5 h-9 rounded-xl border-neutral-200 text-xs focus:border-indigo-500 bg-neutral-50/50"
+                    className="w-full pl-8.5 h-9 rounded-xl border-neutral-200 text-xs focus:border-indigo-500 bg-neutral-50/50"
                   />
                 </div>
 
                 {/* Company Filter */}
-                <div className="relative">
+                <div className="relative min-w-0">
                   <select
                     value={selectedCompany}
                     onChange={(e) => setSelectedCompany(e.target.value)}
-                    className="w-full h-9 rounded-xl border border-neutral-200 bg-neutral-50/50 px-3 text-xs font-semibold text-neutral-700 outline-none focus:border-indigo-500 focus:bg-white"
+                    className="w-full h-9 rounded-xl border border-neutral-200 bg-neutral-50/50 px-2.5 text-xs font-semibold text-neutral-700 outline-none truncate focus:border-indigo-500 focus:bg-white"
                   >
                     <option value="ALL">All Companies</option>
                     {TARGET_COMPANIES.map((c) => (
@@ -1516,11 +1516,11 @@ export default function AdminTargetsPage() {
                 </div>
 
                 {/* Year Filter */}
-                <div className="relative">
+                <div className="relative min-w-0">
                   <select
                     value={selectedYear}
                     onChange={(e) => setSelectedYear(parseInt(e.target.value, 10))}
-                    className="w-full h-9 rounded-xl border border-neutral-200 bg-neutral-50/50 px-3 text-xs font-semibold text-neutral-700 outline-none focus:border-indigo-500 focus:bg-white"
+                    className="w-full h-9 rounded-xl border border-neutral-200 bg-neutral-50/50 px-2.5 text-xs font-semibold text-neutral-700 outline-none truncate focus:border-indigo-500 focus:bg-white"
                   >
                     {[currentYear - 1, currentYear, currentYear + 1].map((y) => (
                       <option key={y} value={y}>
@@ -1531,11 +1531,11 @@ export default function AdminTargetsPage() {
                 </div>
 
                 {/* Month Filter */}
-                <div className="relative">
+                <div className="relative min-w-0">
                   <select
                     value={selectedMonth}
                     onChange={(e) => setSelectedMonth(e.target.value)}
-                    className="w-full h-9 rounded-xl border border-neutral-200 bg-neutral-50/50 px-3 text-xs font-semibold text-neutral-700 outline-none focus:border-indigo-500 focus:bg-white"
+                    className="w-full h-9 rounded-xl border border-neutral-200 bg-neutral-50/50 px-2.5 text-xs font-semibold text-neutral-700 outline-none truncate focus:border-indigo-500 focus:bg-white"
                   >
                     <option value="ALL">All Months</option>
                     {MONTHS.map((m, idx) => (
@@ -1547,11 +1547,11 @@ export default function AdminTargetsPage() {
                 </div>
 
                 {/* Department Filter */}
-                <div className="relative">
+                <div className="relative min-w-0">
                   <select
                     value={selectedDept}
                     onChange={(e) => setSelectedDept(e.target.value)}
-                    className="w-full h-9 rounded-xl border border-neutral-200 bg-neutral-50/50 px-3 text-xs font-semibold text-neutral-700 outline-none focus:border-indigo-500 focus:bg-white"
+                    className="w-full h-9 rounded-xl border border-neutral-200 bg-neutral-50/50 px-2.5 text-xs font-semibold text-neutral-700 outline-none truncate focus:border-indigo-500 focus:bg-white"
                   >
                     <option value="ALL">All Departments</option>
                     {(departmentsData ?? []).map((d: any) => (
@@ -1563,7 +1563,7 @@ export default function AdminTargetsPage() {
                 </div>
 
                 {/* Employee Filter */}
-                <div className="relative">
+                <div className="relative min-w-0">
                   <select
                     value={activeEmployeeTarget?.employeeId || ""}
                     onChange={(e) => setSelectedEmployeeId(e.target.value)}
@@ -2112,35 +2112,7 @@ export default function AdminTargetsPage() {
                   Assign First Target
                 </Button>
               </Card>
-            ) : (
-              <Card className="rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50/40 via-white to-sky-50/40 p-6 text-center shadow-xs">
-                <div className="max-w-md mx-auto space-y-2">
-                  <div className="h-10 w-10 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center mx-auto">
-                    <Target className="h-5 w-5" />
-                  </div>
-                  <h3 className="font-bold text-neutral-800 text-sm">Detailed Employee Scorecard</h3>
-                  <p className="text-xs text-neutral-500">
-                    Click &quot;View&quot; on any employee from the ranking table above or choose from the dropdown to inspect their individual KPIs, deliverables, and performance breakdown.
-                  </p>
-                  {filteredTargets.length > 0 && (
-                    <div className="pt-2 flex justify-center">
-                      <select
-                        value=""
-                        onChange={(e) => setSelectedEmployeeId(e.target.value)}
-                        className="h-8.5 rounded-xl border border-indigo-200 bg-white px-3 text-xs font-bold text-indigo-900 outline-none shadow-2xs hover:border-indigo-400"
-                      >
-                        <option value="">Select Employee to Inspect...</option>
-                        {filteredTargets.map((t) => (
-                          <option key={t.employeeId} value={t.employeeId}>
-                            {t.employee.firstName} {t.employee.lastName} ({t.scorecard?.totalScore ?? 0}%)
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-                </div>
-              </Card>
-            )}
+            ) : null}
           </div>
         )}
 

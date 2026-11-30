@@ -32,6 +32,7 @@ const STATUS_VARIANT: Record<
 export default function EmployeeLeavePage() {
   const utils = trpc.useUtils();
   const { data: balances } = trpc.leave.myBalances.useQuery();
+  const { data: lapsedData } = trpc.leave.previousYearLapsed.useQuery();
   const { data: requests } = trpc.leave.myRequests.useQuery();
   const { data: types } = trpc.leave.types.useQuery();
   const { data: probationStatus } = trpc.leave.myProbationStatus.useQuery();
@@ -212,6 +213,39 @@ export default function EmployeeLeavePage() {
           </div>
         )}
       </div>
+
+      {/* Monthly Leave Policy & Year-End Lapsed Record */}
+      <div className="rounded-[4px] border border-[var(--line)] bg-[var(--soft)] px-3.5 py-2 text-[11px] text-[var(--muted)] flex flex-wrap items-center justify-between gap-2">
+        <span>
+          <strong className="text-[var(--ink)]">Monthly Policy:</strong> 1.5 leaves/month (1 Sick + 0.5 Casual) • Unused balance lapses Dec 31 &amp; resets Jan 1.
+        </span>
+      </div>
+
+      {lapsedData && lapsedData.records.length > 0 && (
+        <div className="rounded-[4px] border border-[var(--line)] bg-[var(--card)] p-3.5 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[12px] font-[700] text-[var(--ink)]">
+              Previous Year Unused / Lapsed Record ({lapsedData.prevYear})
+            </span>
+            <span className="text-[10px] font-[600] text-[var(--muted)]">
+              Not carried forward
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {lapsedData.records.map((rec) => (
+              <div
+                key={rec.id}
+                className="flex items-center justify-between rounded-[4px] border border-[var(--line)] bg-[var(--soft)] px-3 py-2 text-xs"
+              >
+                <span className="font-semibold text-[var(--ink)]">{rec.leaveTypeName}</span>
+                <span className="text-[var(--muted)]">
+                  Used {rec.used}/{rec.allotted} • <strong className="text-[var(--ink)]">{rec.lapsed} Lapsed</strong>
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {showForm && (
         <Card>
