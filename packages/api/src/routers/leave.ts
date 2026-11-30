@@ -15,7 +15,6 @@ import type { Role } from "@realty-smartz/shared";
 import { hrAdminProcedure, protectedProcedure, router } from "../trpc";
 import { assertCanViewSensitive } from "../lib/employee-access";
 import { sendEmployeePushNotification } from "../lib/push-notify";
-import { getWaiver2026Used } from "../lib/waiver-2026";
 
 let lastAutoRejectCheckAt = 0;
 
@@ -323,18 +322,22 @@ export const leaveRouter = router({
 
     const yearStart = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0));
     const yearEnd = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999));
-    // For 2026, Jan-Sep comes from the Waiver sheet baseline and portal requests apply from Oct 15, 2026 onwards
-    const portalCutoff = year === 2026 ? new Date(Date.UTC(2026, 9, 15, 0, 0, 0, 0)) : yearStart;
-    const approvedRequests = await ctx.prisma.leaveRequest.findMany({
-      where: {
-        employeeId: ctx.session.user.id,
-        status: "APPROVED",
-        startDate: { gte: portalCutoff, lte: yearEnd },
-      },
-      include: { leaveType: { select: { name: true, annualQuota: true } } },
-    });
+    const [approvedRequests, dbBalances] = await Promise.all([
+      ctx.prisma.leaveRequest.findMany({
+        where: {
+          employeeId: ctx.session.user.id,
+          status: "APPROVED",
+          startDate: { gte: yearStart, lte: yearEnd },
+        },
+        include: { leaveType: { select: { name: true, annualQuota: true } } },
+      }),
+      ctx.prisma.leaveBalance.findMany({
+        where: { employeeId: ctx.session.user.id, year },
+        include: { leaveType: { select: { name: true, annualQuota: true } } },
+      }),
+    ]);
 
-    let portalUsed = 0;
+    let requestsUsed = 0;
     for (const r of approvedRequests) {
       const lower = (r.leaveType?.name || "").toLowerCase();
       const isUnpaid =
@@ -343,11 +346,23 @@ export const leaveRouter = router({
         lower.includes("loss of pay") ||
         lower.includes("lop");
       if (!isUnpaid) {
-        portalUsed += Number(r.numberOfDays || 0);
+        requestsUsed += Number(r.numberOfDays || 0);
       }
     }
-    const waiverUsed = year === 2026 ? getWaiver2026Used(emp?.firstName, emp?.lastName) : 0;
-    const used = Math.round((waiverUsed + portalUsed) * 10) / 10;
+
+    let balanceUsed = 0;
+    for (const b of dbBalances) {
+      const lower = (b.leaveType?.name || "").toLowerCase();
+      const isUnpaid =
+        (b.leaveType?.annualQuota ?? 0) === 0 ||
+        lower.includes("unpaid") ||
+        lower.includes("loss of pay") ||
+        lower.includes("lop");
+      if (!isUnpaid) {
+        balanceUsed += Number(b.used || 0);
+      }
+    }
+    const used = Math.round(Math.max(requestsUsed, balanceUsed) * 10) / 10;
 
     const accrued = Math.round(1.5 * eligibleMonths * 10) / 10;
     const annualEntitlement = Math.round(1.5 * totalEligibleMonthsInYear * 10) / 10;

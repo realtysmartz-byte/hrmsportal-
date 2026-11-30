@@ -234,7 +234,7 @@ export default function EmployeeLeavePage() {
           <p className="text-[11px] text-[var(--muted)]">
             {isOnProbation
               ? "Starts after 6 months"
-            : `Used: ${unifiedLeaveSummary.used} • Year Total: ${unifiedLeaveSummary.annualEntitlement}`}
+            : `Used: ${unifiedLeaveSummary.used} • Till Now: ${unifiedLeaveSummary.allotted} / Year: ${unifiedLeaveSummary.annualEntitlement}`}
           </p>
         </div>
 
