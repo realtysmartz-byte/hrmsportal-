@@ -273,6 +273,95 @@ export const leaveRouter = router({
     }),
 
   /**
+   * Unified Leave Summary:
+   * - 1.5 leaves added every month starting after 6 months probation
+   * - Only APPROVED paid leaves deduct from balance
+   * - Never goes negative (clamped at >= 0)
+   * - Resets Jan 1 (unused leaves lapse at Dec 31)
+   */
+  mySummary: protectedProcedure.query(async ({ ctx }) => {
+    const { year, month } = getISTDateParts(new Date());
+    const emp = await ctx.prisma.employee.findUnique({
+      where: { id: ctx.session.user.id },
+      select: {
+        organizationId: true,
+        dateOfJoining: true,
+        probationMonths: true,
+        probationEndDate: true,
+        createdAt: true,
+      },
+    });
+    const orgId = emp?.organizationId || ctx.session.user.organizationId || "org_default_realty";
+    const settings = await ctx.prisma.companySettings.findFirst({
+      where: { organizationId: orgId },
+      select: { probationMonths: true },
+    });
+    const probation = resolveEmployeeProbationStatus(emp, settings?.probationMonths ?? 6);
+
+    let eligibleMonths = 0;
+    let totalEligibleMonthsInYear = 0;
+    if (!probation.isUnderProbation) {
+      if (probation.probationEndDate) {
+        const probEnd = new Date(probation.probationEndDate);
+        const probEndYear = probEnd.getFullYear();
+        const probEndMonth = probEnd.getMonth() + 1;
+        if (probEndYear < year) {
+          eligibleMonths = month;
+          totalEligibleMonthsInYear = 12;
+        } else if (probEndYear === year) {
+          eligibleMonths = Math.max(0, month - probEndMonth + 1);
+          totalEligibleMonthsInYear = Math.max(0, 12 - probEndMonth + 1);
+        }
+      } else {
+        eligibleMonths = month;
+        totalEligibleMonthsInYear = 12;
+      }
+    }
+
+    const yearStart = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0));
+    const yearEnd = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999));
+    const approvedRequests = await ctx.prisma.leaveRequest.findMany({
+      where: {
+        employeeId: ctx.session.user.id,
+        status: "APPROVED",
+        startDate: { gte: yearStart, lte: yearEnd },
+      },
+      include: { leaveType: { select: { name: true, annualQuota: true } } },
+    });
+
+    let used = 0;
+    for (const r of approvedRequests) {
+      const lower = (r.leaveType?.name || "").toLowerCase();
+      const isUnpaid =
+        (r.leaveType?.annualQuota ?? 0) === 0 ||
+        lower.includes("unpaid") ||
+        lower.includes("loss of pay") ||
+        lower.includes("lop");
+      if (!isUnpaid) {
+        used += Number(r.numberOfDays || 0);
+      }
+    }
+    used = Math.round(used * 10) / 10;
+
+    const accrued = Math.round(1.5 * eligibleMonths * 10) / 10;
+    const annualEntitlement = Math.round(1.5 * totalEligibleMonthsInYear * 10) / 10;
+    const remaining = Math.max(0, Math.round((accrued - used) * 10) / 10);
+
+    return {
+      year,
+      month,
+      monthlyRate: probation.isUnderProbation ? 0 : 1.5,
+      isUnderProbation: probation.isUnderProbation,
+      probationEndDate: probation.probationEndDate,
+      eligibleMonths,
+      accrued,
+      annualEntitlement,
+      used,
+      remaining,
+    };
+  }),
+
+  /**
    * Monthly Leave Policy: 1.5 leaves/month (1.0 Sick + 0.5 Casual),
    * starting after 6 months of joining (probation completion).
    * Unused balances lapse at year-end (Dec 31) and reset fresh on Jan 1.
@@ -361,7 +450,7 @@ export const leaveRouter = router({
         monthlyRate = probation.isUnderProbation ? 0 : 0.5;
         accruedAllotted = Math.round(0.5 * eligibleMonths * 10) / 10;
       }
-      const remaining = Math.round((accruedAllotted - b.used) * 10) / 10;
+      const remaining = Math.max(0, Math.round((accruedAllotted - b.used) * 10) / 10);
       return {
         ...b,
         monthlyRate,
@@ -461,11 +550,11 @@ export const leaveRouter = router({
       const startDate = startOfDayUTC(input.startDate);
       const endDate = startOfDayUTC(input.endDate);
       const istNow = getISTDateParts(new Date());
-      const todayIST = new Date(Date.UTC(istNow.year, istNow.month - 1, istNow.day));
-      if (startDate.getTime() < todayIST.getTime() || endDate.getTime() < todayIST.getTime()) {
+      const oneMonthAgoIST = new Date(Date.UTC(istNow.year, istNow.month - 2, istNow.day));
+      if (startDate.getTime() < oneMonthAgoIST.getTime() || endDate.getTime() < oneMonthAgoIST.getTime()) {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "Leave can only be applied for today or upcoming dates.",
+          message: "Leave can only be applied up to 1 month in the past.",
         });
       }
       if (input.isHalfDay && startDate.getTime() !== endDate.getTime()) {
@@ -1178,13 +1267,18 @@ export const leaveRouter = router({
             });
           }
 
-          const days = req.isHalfDay ? [] : listWeekdayDates(req.startDate, req.endDate);
+          const days = req.isHalfDay ? [startOfDayUTC(req.startDate)] : listWeekdayDates(req.startDate, req.endDate);
           if (days.length > 0) {
             await tx.attendanceLog.deleteMany({
               where: {
                 employeeId: req.employeeId,
                 date: { in: days },
-                notes: "Auto-created from approved leave",
+                notes: {
+                  in: [
+                    "Auto-created from approved leave",
+                    "Auto-created from approved half-day leave",
+                  ],
+                },
               },
             });
           }
@@ -1213,27 +1307,58 @@ export const leaveRouter = router({
             });
           }
 
-          const days = req.isHalfDay ? [] : listWeekdayDates(req.startDate, req.endDate);
-          for (const day of days) {
-            await tx.attendanceLog.upsert({
+          if (req.isHalfDay) {
+            const halfDayDate = startOfDayUTC(req.startDate);
+            const existingLog = await tx.attendanceLog.findUnique({
               where: {
                 employeeId_date: {
                   employeeId: req.employeeId,
-                  date: day,
+                  date: halfDayDate,
                 },
               },
-              create: {
-                employeeId: req.employeeId,
-                date: day,
-                status: "ON_LEAVE",
-                withinGeofence: true,
-                notes: "Auto-created from approved leave",
-              },
-              update: {
-                status: "ON_LEAVE",
-                notes: "Auto-created from approved leave",
-              },
             });
+            if (!existingLog) {
+              await tx.attendanceLog.create({
+                data: {
+                  employeeId: req.employeeId,
+                  date: halfDayDate,
+                  status: "HALF_DAY",
+                  withinGeofence: true,
+                  notes: "Auto-created from approved half-day leave",
+                },
+              });
+            } else if (existingLog.status === "ABSENT") {
+              await tx.attendanceLog.update({
+                where: { id: existingLog.id },
+                data: {
+                  status: "HALF_DAY",
+                  notes: existingLog.notes || "Updated from approved half-day leave",
+                },
+              });
+            }
+          } else {
+            const days = listWeekdayDates(req.startDate, req.endDate);
+            for (const day of days) {
+              await tx.attendanceLog.upsert({
+                where: {
+                  employeeId_date: {
+                    employeeId: req.employeeId,
+                    date: day,
+                  },
+                },
+                create: {
+                  employeeId: req.employeeId,
+                  date: day,
+                  status: "ON_LEAVE",
+                  withinGeofence: true,
+                  notes: "Auto-created from approved leave",
+                },
+                update: {
+                  status: "ON_LEAVE",
+                  notes: "Auto-created from approved leave",
+                },
+              });
+            }
           }
         }
 
@@ -1370,7 +1495,7 @@ export const leaveRouter = router({
         return {
           ...b,
           allotted: accruedAllotted,
-          remaining: Math.round((accruedAllotted - b.used) * 10) / 10,
+          remaining: Math.max(0, Math.round((accruedAllotted - b.used) * 10) / 10),
         };
       });
 
