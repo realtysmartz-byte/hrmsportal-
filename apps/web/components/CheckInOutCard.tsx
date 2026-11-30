@@ -74,7 +74,6 @@ export function CheckInOutCard() {
     setRefreshingGps(true);
     setError("");
     try {
-      clearStoredPunchFix();
       const freshFix = await acquirePunchFix({ forceFresh: true });
       setGpsStatus("ready");
       await Promise.allSettled([
@@ -82,7 +81,7 @@ export function CheckInOutCard() {
         utils.attendance.myWorkLocation.invalidate(),
       ]);
       const acc = Math.round(freshFix.accuracy || 0);
-      toast("success", `Live GPS refreshed (±${acc}m accuracy). Cache cleared.`);
+      toast("success", `Live GPS refreshed (±${acc}m accuracy).`);
     } catch (err: unknown) {
       const message = geolocationErrorMessage(err);
       setError(message);

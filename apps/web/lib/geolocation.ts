@@ -17,9 +17,9 @@ export type StoredFix = {
 
 export type PunchFix = StoredFix & { accuracy: number };
 
-const FIX_MAX_AGE_MS = 30_000; // 30s prewarmed fix resolves in 0ms
-const WATCH_BUDGET_MS = 700; // < 1s cold GPS budget
-const GOOD_ACCURACY_M = 80; // Resolve immediately on any normal indoor GPS/Wi-Fi fix (<=80m)
+const FIX_MAX_AGE_MS = 60_000; // 60s prewarmed fix resolves in 0ms
+const WATCH_BUDGET_MS = 2500; // 2.5s GPS watch budget for mobile APK
+const GOOD_ACCURACY_M = 100; // Resolve immediately on any normal indoor GPS/Wi-Fi fix (<=100m)
 
 let latestFix: StoredFix | null = null;
 let watchId: number | null = null;
@@ -132,7 +132,7 @@ function startPrewarmWatch() {
   if (
     prewarmStarted ||
     prewarmUsers === 0 ||
-    permissionStatus?.state !== "granted" ||
+    permissionStatus?.state === "denied" ||
     typeof navigator === "undefined" ||
     !navigator.geolocation
   ) {
@@ -143,7 +143,7 @@ function startPrewarmWatch() {
   navigator.geolocation.getCurrentPosition(
     storeFix,
     () => { },
-    { enableHighAccuracy: true, maximumAge: 15_000, timeout: 4_000 }
+    { enableHighAccuracy: true, maximumAge: 30_000, timeout: 5_000 }
   );
 
   watchId = navigator.geolocation.watchPosition(
@@ -159,162 +159,114 @@ export function startPunchLocationPrewarm() {
   prewarmUsers += 1;
   if (prewarmUsers > 1) return;
 
-    // Background quick attempt + native APK fix prewarm (up to 10m old native OS fix)
-    void getNativePunchFix(10 * 60_000).then((nativeFix) => {
-      if (nativeFix && isUsablePunchFix(nativeFix) && !latestFix) {
-        latestFix = nativeFix;
-      }
-    });
-    try {
-      navigator.geolocation.getCurrentPosition(
-        storeFix,
-        () => { },
-        { enableHighAccuracy: false, maximumAge: 30_000, timeout: 2_000 }
-      );
-    } catch { }
+  // Background quick attempt + native APK fix prewarm (up to 10m old native OS fix)
+  void getNativePunchFix(10 * 60_000).then((nativeFix) => {
+    if (nativeFix && isUsablePunchFix(nativeFix) && !latestFix) {
+      latestFix = nativeFix;
+    }
+  });
+  try {
+    navigator.geolocation.getCurrentPosition(
+      storeFix,
+      () => { },
+      { enableHighAccuracy: false, maximumAge: 30_000, timeout: 2_000 }
+    );
+  } catch { }
 
-    if (!navigator.permissions?.query) {
+  if (!navigator.permissions?.query) {
+    permissionStatus = { state: "granted" } as PermissionStatus;
+    startPrewarmWatch();
+    return;
+  }
+  void navigator.permissions
+    .query({ name: "geolocation" })
+    .then((status) => {
+      if (prewarmUsers === 0) return;
+      permissionStatus = status;
+      permissionChangeHandler = () => {
+        if (permissionStatus?.state !== "denied") {
+          startPrewarmWatch();
+        } else {
+          stopPrewarmWatch();
+        }
+      };
+      status.addEventListener("change", permissionChangeHandler);
+      if (status.state !== "denied") {
+        startPrewarmWatch();
+      }
+    })
+    .catch(() => {
       permissionStatus = { state: "granted" } as PermissionStatus;
       startPrewarmWatch();
-      return;
-    }
-    void navigator.permissions
-      .query({ name: "geolocation" })
-      .then((status) => {
-        if (prewarmUsers === 0) return;
-        permissionStatus = status;
-        permissionChangeHandler = () => {
-          if (permissionStatus?.state !== "denied") {
-            startPrewarmWatch();
-          } else {
-            stopPrewarmWatch();
-          }
-        };
-        status.addEventListener("change", permissionChangeHandler);
-        if (status.state !== "denied") {
-          startPrewarmWatch();
-        }
-      })
-      .catch(() => {
-        permissionStatus = { state: "granted" } as PermissionStatus;
-        startPrewarmWatch();
-      });
-  }
+    });
+}
 
 function stopPrewarmWatch() {
-      prewarmStarted = false;
-      if (watchId != null && typeof navigator !== "undefined" && navigator.geolocation) {
-        navigator.geolocation.clearWatch(watchId);
-      }
-      watchId = null;
-    }
+  prewarmStarted = false;
+  if (watchId != null && typeof navigator !== "undefined" && navigator.geolocation) {
+    navigator.geolocation.clearWatch(watchId);
+  }
+  watchId = null;
+}
 
 export function stopPunchLocationPrewarm() {
-    prewarmUsers = Math.max(0, prewarmUsers - 1);
-    if (prewarmUsers > 0) return;
-    stopPrewarmWatch();
-    if (permissionStatus && permissionChangeHandler) {
-      permissionStatus.removeEventListener("change", permissionChangeHandler);
-    }
-    permissionStatus = null;
-    permissionChangeHandler = null;
+  prewarmUsers = Math.max(0, prewarmUsers - 1);
+  if (prewarmUsers > 0) return;
+  stopPrewarmWatch();
+  if (permissionStatus && permissionChangeHandler) {
+    permissionStatus.removeEventListener("change", permissionChangeHandler);
   }
+  permissionStatus = null;
+  permissionChangeHandler = null;
+}
 
-  /**
-   * Punch tap: instantaneous if cached within 10s, else live high-accuracy GPS fix.
-   * Pass forceFresh: true to purge cache and guarantee live hardware fix.
-   */
-  export function acquirePunchFix(options?: { forceFresh?: boolean }): Promise<PunchFix> {
-    return new Promise((resolve, reject) => {
-      if (typeof window === "undefined" || !navigator.geolocation) {
-        reject(new Error("Geolocation is not supported by this browser"));
+/**
+ * Punch tap: instantaneous if cached within 60s, else live high-accuracy GPS fix.
+ * Pass forceFresh: true to refresh live hardware/fused fix.
+ */
+export function acquirePunchFix(options?: { forceFresh?: boolean }): Promise<PunchFix> {
+  return new Promise((resolve, reject) => {
+    if (typeof window === "undefined" || !navigator.geolocation) {
+      reject(new Error("Geolocation is not supported by this browser"));
+      return;
+    }
+
+    if (!options?.forceFresh) {
+      const cached = getStoredPunchFix();
+      if (isUsablePunchFix(cached) && cached.accuracy <= GOOD_ACCURACY_M) {
+        resolve(cached);
         return;
       }
+    }
 
-      if (options?.forceFresh) {
-        latestFix = null;
-      } else {
-        const cached = getStoredPunchFix();
-        if (isUsablePunchFix(cached) && cached.accuracy <= GOOD_ACCURACY_M) {
-          resolve(cached);
-          return;
-        }
+    const cachedInitial = getStoredPunchFix();
+    let best: PunchFix | null = !options?.forceFresh && isUsablePunchFix(cachedInitial) ? cachedInitial : null;
+    let settled = false;
+    let watchTimer: ReturnType<typeof setTimeout> | null = null;
+    let id: number | null = null;
+
+    const cleanup = () => {
+      if (id != null) navigator.geolocation.clearWatch(id);
+      if (watchTimer != null) clearTimeout(watchTimer);
+    };
+
+    // Fast-path 0: Native Android Fused/LocationManager fix in parallel (instant in APK)
+    void getNativePunchFix(options?.forceFresh ? 15_000 : 120_000).then((nativeFix) => {
+      if (settled || !nativeFix || !isUsablePunchFix(nativeFix)) return;
+      if (!best || (nativeFix.accuracy != null && best.accuracy != null && nativeFix.accuracy < best.accuracy)) {
+        best = nativeFix;
+        latestFix = nativeFix;
       }
+      if (nativeFix.accuracy != null && nativeFix.accuracy <= GOOD_ACCURACY_M) {
+        settled = true;
+        cleanup();
+        resolve(nativeFix);
+      }
+    });
 
-      let best: PunchFix | null = null;
-      let settled = false;
-      let watchTimer: ReturnType<typeof setTimeout> | null = null;
-      let id: number | null = null;
-
-      const cleanup = () => {
-        if (id != null) navigator.geolocation.clearWatch(id);
-        if (watchTimer != null) clearTimeout(watchTimer);
-      };
-
-      // Fast-path 0: Native Android Fused/LocationManager fix in parallel (for APK WebView)
-      void getNativePunchFix().then((nativeFix) => {
-        if (settled || !nativeFix || !isUsablePunchFix(nativeFix)) return;
-        if (!best || (nativeFix.accuracy != null && best.accuracy != null && nativeFix.accuracy < best.accuracy)) {
-          best = nativeFix;
-          latestFix = nativeFix;
-        }
-        if (nativeFix.accuracy != null && nativeFix.accuracy <= GOOD_ACCURACY_M) {
-          settled = true;
-          cleanup();
-          resolve(nativeFix);
-        }
-      });
-
-      // Fast-path 1: Quick current position (high-accuracy)
-      try {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            const fix: StoredFix = {
-              lat: pos.coords.latitude,
-              lng: pos.coords.longitude,
-              accuracy: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null,
-              timestamp: pos.timestamp || Date.now(),
-            };
-            storeFix(pos);
-            if (!isUsablePunchFix(fix)) return;
-            if (!best || (fix.accuracy != null && best.accuracy != null && fix.accuracy < best.accuracy)) {
-              best = fix;
-            }
-            if (fix.accuracy != null && fix.accuracy <= GOOD_ACCURACY_M) {
-              if (settled) return;
-              settled = true;
-              cleanup();
-              resolve(fix);
-            }
-          },
-          () => { },
-        { enableHighAccuracy: true, maximumAge: options?.forceFresh ? 0 : 10_000, timeout: 650 }
-        );
-      } catch { }
-
-      // Fast-path 1b: Instant Wi-Fi/network fallback for indoor APK WebView if GPS is slow
-      try {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            const fix: StoredFix = {
-              lat: pos.coords.latitude,
-              lng: pos.coords.longitude,
-              accuracy: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null,
-              timestamp: pos.timestamp || Date.now(),
-            };
-            if (!isUsablePunchFix(fix)) return;
-            if (!best || (fix.accuracy != null && best.accuracy != null && fix.accuracy < best.accuracy)) {
-              best = fix;
-              storeFix(pos);
-            }
-          },
-          () => { },
-        { enableHighAccuracy: false, maximumAge: options?.forceFresh ? 0 : 30_000, timeout: 450 }
-        );
-      } catch { }
-
-      // Fast-path 2: High-accuracy hardware GPS watch
-      id = navigator.geolocation.watchPosition(
+    // Fast-path 1: Quick current position (high-accuracy)
+    try {
+      navigator.geolocation.getCurrentPosition(
         (pos) => {
           const fix: StoredFix = {
             lat: pos.coords.latitude,
@@ -327,7 +279,6 @@ export function stopPunchLocationPrewarm() {
           if (!best || (fix.accuracy != null && best.accuracy != null && fix.accuracy < best.accuracy)) {
             best = fix;
           }
-          // If accuracy is high precision, resolve immediately
           if (fix.accuracy != null && fix.accuracy <= GOOD_ACCURACY_M) {
             if (settled) return;
             settled = true;
@@ -335,71 +286,117 @@ export function stopPunchLocationPrewarm() {
             resolve(fix);
           }
         },
-        (err) => {
-          if (settled) return;
-          if (err.code === 1) {
-            settled = true;
-            cleanup();
-            reject(err);
+        () => { },
+        { enableHighAccuracy: true, maximumAge: options?.forceFresh ? 5_000 : 15_000, timeout: 2500 }
+      );
+    } catch { }
+
+    // Fast-path 1b: Instant Wi-Fi/network fallback for indoor APK WebView if GPS is slow
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const fix: StoredFix = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null,
+            timestamp: pos.timestamp || Date.now(),
+          };
+          if (!isUsablePunchFix(fix)) return;
+          if (!best || (fix.accuracy != null && best.accuracy != null && fix.accuracy < best.accuracy)) {
+            best = fix;
+            storeFix(pos);
           }
         },
-        { enableHighAccuracy: true, maximumAge: options?.forceFresh ? 0 : 5_000, timeout: WATCH_BUDGET_MS }
+        () => { },
+        { enableHighAccuracy: false, maximumAge: options?.forceFresh ? 10_000 : 30_000, timeout: 2000 }
       );
+    } catch { }
 
-      watchTimer = setTimeout(() => {
-        if (settled) return;
-        if (best) {
-          settled = true;
-          cleanup();
-          resolve(best);
-          return;
-        }
-
-        // Rescue fallback when indoor WebView GPS hasn't woken up in 2s:
-        // Race native LocationManager lastKnownLocation (up to 30m old) + relaxed browser cache
-        let rescueDone = false;
-        const finishRescue = (fix: PunchFix | null) => {
-          if (rescueDone || settled) return;
-          if (fix && isUsablePunchFix(fix)) {
-            rescueDone = true;
-            settled = true;
-            cleanup();
-            latestFix = fix;
-            resolve(fix);
-          }
+    // Fast-path 2: High-accuracy hardware GPS watch
+    id = navigator.geolocation.watchPosition(
+      (pos) => {
+        const fix: StoredFix = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null,
+          timestamp: pos.timestamp || Date.now(),
         };
-
-        void getNativePunchFix(30 * 60_000).then((nativeFix) => {
-          if (nativeFix && isUsablePunchFix(nativeFix)) finishRescue(nativeFix);
-        });
-
-        try {
-          navigator.geolocation.getCurrentPosition(
-            (pos) => {
-              const fix: StoredFix = {
-                lat: pos.coords.latitude,
-                lng: pos.coords.longitude,
-                accuracy: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : 100,
-                timestamp: pos.timestamp || Date.now(),
-              };
-              if (isUsablePunchFix(fix)) finishRescue(fix);
-            },
-            () => { },
-          { enableHighAccuracy: false, maximumAge: 600_000, timeout: 450 }
-          );
-        } catch { }
-
-        setTimeout(() => {
+        storeFix(pos);
+        if (!isUsablePunchFix(fix)) return;
+        if (!best || (fix.accuracy != null && best.accuracy != null && fix.accuracy < best.accuracy)) {
+          best = fix;
+        }
+        if (fix.accuracy != null && fix.accuracy <= GOOD_ACCURACY_M) {
           if (settled) return;
           settled = true;
           cleanup();
-          if (best) resolve(best);
-          else {
-            reject(
-              Object.assign(new Error("Location unavailable. Please make sure device GPS is on and try again."), { code: 2 })
-            );
-          }
-      }, 500);
+          resolve(fix);
+        }
+      },
+      (err) => {
+        if (settled) return;
+        if (err.code === 1) {
+          settled = true;
+          cleanup();
+          reject(err);
+        }
+      },
+      { enableHighAccuracy: true, maximumAge: options?.forceFresh ? 5_000 : 10_000, timeout: 3500 }
+    );
+
+    watchTimer = setTimeout(() => {
+      if (settled) return;
+      if (best) {
+        settled = true;
+        cleanup();
+        resolve(best);
+        return;
+      }
+
+      // Rescue fallback: race native LocationManager fix + relaxed browser cache
+      let rescueDone = false;
+      const finishRescue = (fix: PunchFix | null) => {
+        if (rescueDone || settled) return;
+        if (fix && isUsablePunchFix(fix)) {
+          rescueDone = true;
+          settled = true;
+          cleanup();
+          latestFix = fix;
+          resolve(fix);
+        }
+      };
+
+      void getNativePunchFix(60 * 60_000).then((nativeFix) => {
+        if (nativeFix && isUsablePunchFix(nativeFix)) finishRescue(nativeFix);
+      });
+
+      try {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const fix: StoredFix = {
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+              accuracy: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : 100,
+              timestamp: pos.timestamp || Date.now(),
+            };
+            if (isUsablePunchFix(fix)) finishRescue(fix);
+          },
+          () => { },
+          { enableHighAccuracy: false, maximumAge: 600_000, timeout: 2000 }
+        );
+      } catch { }
+
+      setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        if (best) resolve(best);
+        else {
+          reject(
+            Object.assign(new Error("Location unavailable. Please make sure device GPS is on and try again."), { code: 2 })
+          );
+        }
+      }, 2000);
     }, WATCH_BUDGET_MS);
   });
 }
@@ -419,24 +416,31 @@ export function getPunchPosition(): Promise<GeolocationPosition> {
   });
 }
 
-/** Soft GPS for badges/pings — never use fresh=true on punch screens. */
+/** Soft GPS for badges/pings — reliable fallback for indoor Android WebView */
 export function getCurrentPosition(fresh = false): Promise<GeolocationPosition> {
-  if (!fresh) {
-    return getPunchPosition();
-  }
   return new Promise((resolve, reject) => {
     if (typeof window === "undefined" || !navigator.geolocation) {
       reject(new Error("Geolocation is not supported by this browser"));
       return;
     }
-    // Pure hardware GPS fix
     navigator.geolocation.getCurrentPosition(
       resolve,
-      reject,
+      () => {
+        // Fallback: relax maximumAge so indoor Wi-Fi/network position resolves
+        navigator.geolocation.getCurrentPosition(
+          resolve,
+          reject,
+          {
+            enableHighAccuracy: false,
+            timeout: 5_000,
+            maximumAge: 60_000,
+          }
+        );
+      },
       {
         enableHighAccuracy: true,
-        timeout: 8_000,
-        maximumAge: 0,
+        timeout: 6_000,
+        maximumAge: fresh ? 10_000 : 60_000,
       }
     );
   });

@@ -1294,22 +1294,24 @@ export default function AdminTargetsPage() {
       {activeTab === "overview" && (
         <div className="space-y-4">
           {/* SECTION 1: 3 INTERACTIVE ANALYTICS CHARTS ROW */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div className="lg:col-span-6">
-              <PerformanceOverviewAreaChart currentScore={summary.avgScore} />
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-neutral-500 uppercase tracking-wider">
-                    Performance Analytics
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowAnalytics(!showAnalytics)}
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg transition-colors"
-                  >
-                    {showAnalytics ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                    {showAnalytics ? "Collapse Charts" : "Expand Charts"}
-                  </button>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-neutral-500 uppercase tracking-wider">
+                Performance Analytics
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowAnalytics(!showAnalytics)}
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg transition-colors"
+              >
+                {showAnalytics ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                {showAnalytics ? "Collapse Charts" : "Expand Charts"}
+              </button>
+            </div>
+            {showAnalytics && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div className="lg:col-span-6">
+                  <PerformanceOverviewAreaChart currentScore={summary.avgScore} />
                 </div>
                 <div className="lg:col-span-3">
                   <TargetDistributionDonutChart
@@ -1321,24 +1323,9 @@ export default function AdminTargetsPage() {
                 <div className="lg:col-span-3">
                   <CompanyWisePerformanceCard breakdown={targetsData?.companyBreakdown} />
                 </div>
-                {showAnalytics && (
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                    <div className="lg:col-span-6">
-                      <PerformanceOverviewAreaChart currentScore={summary.avgScore} />
-                    </div>
-                    <div className="lg:col-span-3">
-                      <TargetDistributionDonutChart
-                        achievedPct={summary.avgScore}
-                        pendingPct={100 - summary.avgScore}
-                        missedPct={0}
-                      />
-                    </div>
-                    <div className="lg:col-span-3">
-                      <CompanyWisePerformanceCard breakdown={targetsData?.companyBreakdown} />
-                    </div>
-                  </div>
-                )}
               </div>
+            )}
+          </div>
 
               {/* SECTION 2: PERFORMANCE RAG ANALYTICS PANEL */}
               <Card className="rounded-2xl border-neutral-200/80 bg-white p-4 sm:p-5 shadow-xs space-y-4">
@@ -1380,75 +1367,73 @@ export default function AdminTargetsPage() {
                 </div>
 
                 {/* 4-Company RAG Summary Cards with Icons & Status Indicators */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  {showRagOverview && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                      {TARGET_COMPANIES.map((company) => {
-                        const comp = targetsData?.companyBreakdown?.find((c) => c.companyName === company);
-                        const avg = Math.min(100, Math.round((comp?.avgScore ?? 0) * 10) / 10);
-                        const rag = getRagMeta(avg);
+                {showRagOverview && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {TARGET_COMPANIES.map((company) => {
+                      const comp = targetsData?.companyBreakdown?.find((c) => c.companyName === company);
+                      const avg = Math.min(100, Math.round((comp?.avgScore ?? 0) * 10) / 10);
+                      const rag = getRagMeta(avg);
 
-                        let CompIcon = Building2;
-                        let iconColor = "text-rose-500 bg-rose-50";
-                        if (company === "Smartz Spaces") {
-                          CompIcon = Box;
-                          iconColor = "text-emerald-600 bg-emerald-50";
-                        } else if (company === "EngageXpert") {
-                          CompIcon = Send;
-                          iconColor = "text-indigo-600 bg-indigo-50";
-                        } else if (company === "BuySquad") {
-                          CompIcon = Briefcase;
-                          iconColor = "text-amber-600 bg-amber-50";
-                        }
+                      let CompIcon = Building2;
+                      let iconColor = "text-rose-500 bg-rose-50";
+                      if (company === "Smartz Spaces") {
+                        CompIcon = Box;
+                        iconColor = "text-emerald-600 bg-emerald-50";
+                      } else if (company === "EngageXpert") {
+                        CompIcon = Send;
+                        iconColor = "text-indigo-600 bg-indigo-50";
+                      } else if (company === "BuySquad") {
+                        CompIcon = Briefcase;
+                        iconColor = "text-amber-600 bg-amber-50";
+                      }
 
-                        // Subtext calculation
-                        const diff = avg - 100;
-                        const diffStr = diff >= 0 ? `+${diff}%` : `${diff}%`;
-                        const statusText =
-                          avg >= 100
-                            ? "Target Achieved (100%)"
-                            : avg >= 80
-                              ? `On Track (${diffStr})`
-                              : avg >= 50
-                                ? `Below Target (${diffStr})`
-                                : `Needs Attention (${diffStr})`;
+                      // Subtext calculation
+                      const diff = avg - 100;
+                      const diffStr = diff >= 0 ? `+${diff}%` : `${diff}%`;
+                      const statusText =
+                        avg >= 100
+                          ? "Target Achieved (100%)"
+                          : avg >= 80
+                            ? `On Track (${diffStr})`
+                            : avg >= 50
+                              ? `Below Target (${diffStr})`
+                              : `Needs Attention (${diffStr})`;
 
-                        return (
-                          <div
-                            key={company}
-                            className="p-3.5 rounded-2xl border border-neutral-200/90 bg-white shadow-2xs space-y-2.5 hover:border-indigo-300 transition-all flex flex-col justify-between"
-                          >
-                            <div>
-                              <div className="flex items-center justify-between text-xs mb-2">
-                                <div className="flex items-center gap-2">
-                                  <div className={`h-7 w-7 rounded-lg ${iconColor} flex items-center justify-center shrink-0`}>
-                                    <CompIcon className="h-4 w-4" />
-                                  </div>
-                                  <span className="font-extrabold text-neutral-900 truncate">{company}</span>
+                      return (
+                        <div
+                          key={company}
+                          className="p-3.5 rounded-2xl border border-neutral-200/90 bg-white shadow-2xs space-y-2.5 hover:border-indigo-300 transition-all flex flex-col justify-between"
+                        >
+                          <div>
+                            <div className="flex items-center justify-between text-xs mb-2">
+                              <div className="flex items-center gap-2">
+                                <div className={`h-7 w-7 rounded-lg ${iconColor} flex items-center justify-center shrink-0`}>
+                                  <CompIcon className="h-4 w-4" />
                                 </div>
-                                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black border ${rag.badgeClass}`}>
-                                  {avg}%
-                                </span>
+                                <span className="font-extrabold text-neutral-900 truncate">{company}</span>
                               </div>
-                              <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
-                                <div
-                                  className={`h-full rounded-full transition-all duration-500 ${rag.barClass}`}
-                                  style={{ width: `${Math.max(4, avg)}%` }}
-                                />
-                              </div>
+                              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black border ${rag.badgeClass}`}>
+                                {avg}%
+                              </span>
                             </div>
-
-                            <div className="flex items-center justify-between text-[11px] font-semibold text-neutral-500 pt-1 border-t border-neutral-100">
-                              <span className="truncate">{statusText}</span>
-                              <ArrowRight className="h-3 w-3 text-neutral-400 shrink-0" />
+                            <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
+                              <div
+                                className={`h-full rounded-full transition-all duration-500 ${rag.barClass}`}
+                                style={{ width: `${Math.max(4, avg)}%` }}
+                              />
                             </div>
                           </div>
-                        );
-                      })}
-                    </div>
-          </Card>
-          )}
-            </Card>
+
+                          <div className="flex items-center justify-between text-[11px] font-semibold text-neutral-500 pt-1 border-t border-neutral-100">
+                            <span className="truncate">{statusText}</span>
+                            <ArrowRight className="h-3 w-3 text-neutral-400 shrink-0" />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </Card>
 
             {/* SECTION 3: EMPLOYEE PERFORMANCE RANKING LEADERBOARD */}
             <EmployeeLeaderboardTable
@@ -2033,7 +2018,7 @@ export default function AdminTargetsPage() {
                   </div>
                 </Card>
               </div>
-            ) : (
+            ) : filteredTargets.length === 0 ? (
               <Card className="rounded-2xl border-neutral-200 p-12 text-center bg-white shadow-xs">
                 <Target className="h-10 w-10 text-neutral-300 mx-auto mb-2" />
                 <h3 className="font-bold text-neutral-800">No Target Sheets Found</h3>
@@ -2041,36 +2026,38 @@ export default function AdminTargetsPage() {
                 <Button onClick={() => openCreateModal()} className="mt-4 bg-[#0284C7] text-white rounded-xl text-xs font-bold">
                   Assign First Target
                 </Button>
-                <Card className="rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50/40 via-white to-sky-50/40 p-6 text-center shadow-xs">
-                  <div className="max-w-md mx-auto space-y-2">
-                    <div className="h-10 w-10 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center mx-auto">
-                      <Target className="h-5 w-5" />
-                    </div>
-                    <h3 className="font-bold text-neutral-800 text-sm">Detailed Employee Scorecard</h3>
-                    <p className="text-xs text-neutral-500">
-                      Click &quot;View&quot; on any employee from the ranking table above or choose from the dropdown to inspect their individual KPIs, deliverables, and performance breakdown.
-                    </p>
-                    {filteredTargets.length > 0 && (
-                      <div className="pt-2 flex justify-center">
-                        <select
-                          value=""
-                          onChange={(e) => setSelectedEmployeeId(e.target.value)}
-                          className="h-8.5 rounded-xl border border-indigo-200 bg-white px-3 text-xs font-bold text-indigo-900 outline-none shadow-2xs hover:border-indigo-400"
-                        >
-                          <option value="">Select Employee to Inspect...</option>
-                          {filteredTargets.map((t) => (
-                            <option key={t.employeeId} value={t.employeeId}>
-                              {t.employee.firstName} {t.employee.lastName} ({t.scorecard?.totalScore ?? 0}%)
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
+              </Card>
+            ) : (
+              <Card className="rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50/40 via-white to-sky-50/40 p-6 text-center shadow-xs">
+                <div className="max-w-md mx-auto space-y-2">
+                  <div className="h-10 w-10 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center mx-auto">
+                    <Target className="h-5 w-5" />
                   </div>
-                </Card>
-          )}
-              </div>
+                  <h3 className="font-bold text-neutral-800 text-sm">Detailed Employee Scorecard</h3>
+                  <p className="text-xs text-neutral-500">
+                    Click &quot;View&quot; on any employee from the ranking table above or choose from the dropdown to inspect their individual KPIs, deliverables, and performance breakdown.
+                  </p>
+                  {filteredTargets.length > 0 && (
+                    <div className="pt-2 flex justify-center">
+                      <select
+                        value=""
+                        onChange={(e) => setSelectedEmployeeId(e.target.value)}
+                        className="h-8.5 rounded-xl border border-indigo-200 bg-white px-3 text-xs font-bold text-indigo-900 outline-none shadow-2xs hover:border-indigo-400"
+                      >
+                        <option value="">Select Employee to Inspect...</option>
+                        {filteredTargets.map((t) => (
+                          <option key={t.employeeId} value={t.employeeId}>
+                            {t.employee.firstName} {t.employee.lastName} ({t.scorecard?.totalScore ?? 0}%)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+              </Card>
             )}
+          </div>
+        )}
 
             {/* TAB 2: COMPANY-WISE CALCULATIONS (4 COMPANIES) */}
             {activeTab === "companies" && (
@@ -2712,13 +2699,12 @@ export default function AdminTargetsPage() {
                             </td>
                           </tr>
                         ) : (
-                          filteredTargets.map((t) => {
-                            filteredTargets
-                              .slice(
-                                (allTargetsPage - 1) * allTargetsPageSize,
-                                allTargetsPage * allTargetsPageSize
-                              )
-                              .map((t) => {
+                          filteredTargets
+                            .slice(
+                              (allTargetsPage - 1) * allTargetsPageSize,
+                              allTargetsPage * allTargetsPageSize
+                            )
+                            .map((t) => {
                                 const score = t.scorecard?.totalScore ?? 0;
                                 return (
                                   <tr key={t.id} className="hover:bg-neutral-50/80 transition-colors">

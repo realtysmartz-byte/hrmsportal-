@@ -223,12 +223,48 @@ public class DutyTrackingPlugin extends Plugin {
         call.resolve(new JSObject());
         return;
       }
-      android.location.Location gps =
-          lm.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER);
-      android.location.Location net =
-          lm.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER);
-      android.location.Location best = gps;
-      if (net != null && (best == null || net.getAccuracy() < best.getAccuracy())) best = net;
+      android.location.Location gps = null;
+      try {
+        gps = lm.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER);
+      } catch (Exception ignored) {}
+
+      android.location.Location net = null;
+      try {
+        net = lm.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER);
+      } catch (Exception ignored) {}
+
+      android.location.Location passive = null;
+      try {
+        passive = lm.getLastKnownLocation(android.location.LocationManager.PASSIVE_PROVIDER);
+      } catch (Exception ignored) {}
+
+      android.location.Location fused = null;
+      if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+        try {
+          fused = lm.getLastKnownLocation(android.location.LocationManager.FUSED_PROVIDER);
+        } catch (Exception ignored) {}
+      }
+
+      // Pick the best location: prefer fresher fix, then highest accuracy
+      android.location.Location[] candidates = new android.location.Location[] { fused, gps, net, passive };
+      android.location.Location best = null;
+
+      for (android.location.Location loc : candidates) {
+        if (loc == null) continue;
+        if (best == null) {
+          best = loc;
+          continue;
+        }
+        long timeDiff = loc.getTime() - best.getTime();
+        if (timeDiff > 30_000) {
+          best = loc;
+        } else if (timeDiff > -30_000) {
+          if (loc.hasAccuracy() && best.hasAccuracy() && loc.getAccuracy() < best.getAccuracy()) {
+            best = loc;
+          }
+        }
+      }
+
       JSObject result = new JSObject();
       if (best != null) {
         result.put("lat", best.getLatitude());

@@ -236,16 +236,14 @@ export async function resolvePunchGeofence(
 ): Promise<PunchGeofenceMatch> {
   const sites = await getPunchGeofenceSites(prisma, employeeId);
 
-  // Strict geofence: strictly enforce the admin-configured radius (e.g. 200m).
-  // Do NOT add artificial +160m to +200m bloat.
-  // Allow at most 0 to 5m for minor device GPS rounding jitter only if high-accuracy GPS fix is active.
+  // 200m base radius + realistic indoor GPS measurement uncertainty allowance.
+  // Standard mobile GPS accuracy inside commercial buildings is 15-40m.
+  // We allow the device's reported accuracy radius (capped at 45m) so that employees
+  // physically inside the office are not falsely blocked by minor indoor signal drift.
   const accuracyAllowanceM =
-    typeof accuracyM === "number" &&
-      Number.isFinite(accuracyM) &&
-      accuracyM > 0 &&
-      accuracyM <= 20
-      ? Math.min(accuracyM, 5)
-      : 0;
+  typeof accuracyM === "number" && Number.isFinite(accuracyM) && accuracyM > 0
+    ? Math.min(accuracyM, 45)
+    : 20;
 
   let nearest = sites[0];
   let nearestDist = distanceToWorkLocationM(nearest, lat, lng);
