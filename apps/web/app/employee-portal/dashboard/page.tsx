@@ -112,7 +112,7 @@ export default function EmployeeDashboardPage() {
     setShowDecPopup(false);
     try {
       sessionStorage.setItem("december_dhamaka_dismissed", "1");
-    } catch {}
+    } catch { }
   };
 
   return (
@@ -147,54 +147,58 @@ export default function EmployeeDashboardPage() {
       {/* 1. Clock Card (White) */}
       <CheckInOutCard />
 
-      {/* 1.5 Live Performance & Achievement Graph (Upper / Above Leave Section with RAG) */}
+      {/* 1.5 Live Performance & Achievement Graph (Upper / Above Leave Section with RAG: <=50 Red, >50-99 Amber, >=100 Green) */}
       {activeTarget && (() => {
         const score = Math.round((activeTarget.totalScore ?? 0) * 10) / 10;
-        const clamped = Math.min(100, Math.max(4, score));
+        const clamped = Math.min(100, Math.max(score > 0 ? 4 : 0, score));
         const r = 28;
         const circ = 2 * Math.PI * r;
         const rag =
           score >= 100
             ? {
-                label: "Achieved",
-                badge: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
-                dot: "bg-emerald-500",
-                stroke: "#10b981",
-                text: "text-emerald-600 dark:text-emerald-400",
+              label: "Achieved",
+              badge: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
+              dot: "bg-emerald-500",
+              stroke: "#10b981",
+              text: "text-emerald-600 dark:text-emerald-400",
+              ringBg: "rgba(16,185,129,0.12)",
+            }
+            : score > 50
+      ? {
+        label: "On Track",
+      badge: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30",
+      dot: "bg-amber-500",
+      stroke: "#f59e0b",
+      text: "text-amber-600 dark:text-amber-400",
+      ringBg: "rgba(245,158,11,0.12)",
               }
-            : score >= 50
-            ? {
-                label: "On Track",
-                badge: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30",
-                dot: "bg-amber-500",
-                stroke: "#f59e0b",
-                text: "text-amber-600 dark:text-amber-400",
-              }
-            : {
-                label: "Below Target",
-                badge: "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30",
-                dot: "bg-rose-500",
-                stroke: "#f43f5e",
-                text: "text-rose-600 dark:text-rose-400",
+      : {
+        label: "Below Target",
+      badge: "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30",
+      dot: "bg-rose-500",
+      stroke: "#f43f5e",
+      text: "text-rose-600 dark:text-rose-400",
+      ringBg: "rgba(244,63,94,0.12)",
               };
 
-        return (
-          <Link
-            href="/employee-portal/performance"
-            className="mt-[16px] mb-[6px] flex items-center justify-between gap-3 rounded-[14px] border border-[var(--line)] bg-[var(--card)] p-3.5 shadow-2xs hover:brightness-98 transition-all"
-          >
-            {/* Left: Circular RAG Graph */}
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="relative h-16 w-16 shrink-0 flex items-center justify-center">
-                <svg viewBox="0 0 72 72" className="h-full w-full -rotate-90">
-                  <circle
-                    cx="36"
-                    cy="36"
-                    r={r}
-                    fill="none"
-                    stroke="var(--soft)"
-                    strokeWidth="7"
-                  />
+      return (
+      <Link
+        href="/employee-portal/performance"
+        className="mt-[16px] mb-[6px] flex items-center justify-between gap-3 rounded-[14px] border border-[var(--line)] bg-[var(--card)] p-3.5 shadow-2xs hover:border-[var(--accent)]/40 transition-all group"
+      >
+          {/* Left: Circular RAG Ring Graph */}
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="relative h-16 w-16 shrink-0 flex items-center justify-center">
+              <svg viewBox="0 0 72 72" className="h-full w-full -rotate-90">
+                <circle
+                  cx="36"
+                  cy="36"
+                  r={r}
+                  fill="none"
+                  stroke={rag.ringBg}
+                  strokeWidth="7"
+                />
+                {clamped > 0 && (
                   <circle
                     cx="36"
                     cy="36"
@@ -205,91 +209,94 @@ export default function EmployeeDashboardPage() {
                     strokeDasharray={`${(clamped / 100) * circ} ${circ}`}
                     strokeLinecap="round"
                   />
-                </svg>
-                <span className={`absolute text-xs font-black ${rag.text}`}>
+                )}
+              </svg>
+                <span className={`absolute text-xs font-black tracking-tight ${rag.text}`}>
                   {score}%
                 </span>
-              </div>
-
-              <div className="min-w-0 space-y-1">
-                <h3 className="text-[13px] font-bold text-[var(--ink)] leading-tight">
-                  Performance
-                </h3>
-                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border whitespace-nowrap ${rag.badge}`}>
-                  <span className={`h-1.5 w-1.5 rounded-full ${rag.dot}`} />
-                  {rag.label}
-                </span>
-              </div>
             </div>
 
-            {/* Right: Simple Action */}
-            <span className="text-[11px] font-bold text-[#0284C7] shrink-0 whitespace-nowrap">
-              View &rarr;
-            </span>
-          </Link>
-        );
+                <div className="min-w-0 space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-[14px] font-bold text-[var(--ink)] leading-tight">
+                      Performance
+                    </h3>
+                  </div>
+                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border whitespace-nowrap ${rag.badge}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${rag.dot}`} />
+                    {rag.label}
+                  </span>
+                </div>
+            </div>
+
+              {/* Right: Clean Action Pill */}
+              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--active)] text-[var(--accent)] text-[11px] font-bold shrink-0 whitespace-nowrap group-hover:brightness-95 transition-all">
+                Log Work &rarr;
+              </span>
+            </Link>
+            );
       })()}
 
-      {/* 2. Quick Actions (4-Column Grid) */}
-      <div className="grid grid-cols-4 gap-2 my-[18px] mb-[22px]">
-        {/* Apply Leave */}
-        <Link
-          href="/employee-portal/leave"
-          className="flex flex-col items-center gap-1.5 border-0 bg-transparent cursor-pointer text-[11px] font-semibold text-center leading-[1.2] text-[var(--ink)] select-none group"
-        >
-          <i className="w-12 h-12 grid place-items-center bg-[var(--active)] rounded-[4px] text-[var(--accent)] group-hover:brightness-95 transition-all">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-[22px] h-[22px]">
-              <rect width="18" height="18" x="3" y="4" rx="2" />
-              <path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4" />
-            </svg>
-          </i>
-          Apply Leave
-        </Link>
+            {/* 2. Quick Actions (4-Column Grid) */}
+            <div className="grid grid-cols-4 gap-2 my-[18px] mb-[22px]">
+              {/* Apply Leave */}
+              <Link
+                href="/employee-portal/leave"
+                className="flex flex-col items-center gap-1.5 border-0 bg-transparent cursor-pointer text-[11px] font-semibold text-center leading-[1.2] text-[var(--ink)] select-none group"
+              >
+                <i className="w-12 h-12 grid place-items-center bg-[var(--active)] rounded-[4px] text-[var(--accent)] group-hover:brightness-95 transition-all">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-[22px] h-[22px]">
+                    <rect width="18" height="18" x="3" y="4" rx="2" />
+                    <path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4" />
+                  </svg>
+                </i>
+                Apply Leave
+              </Link>
 
-        {/* Leave Balance */}
-        <Link
-          href="/employee-portal/leave"
-          className="flex flex-col items-center gap-1.5 border-0 bg-transparent cursor-pointer text-[11px] font-semibold text-center leading-[1.2] text-[var(--ink)] select-none group"
-        >
-          <i className="w-12 h-12 grid place-items-center bg-[var(--active)] rounded-[4px] text-[var(--accent)] group-hover:brightness-95 transition-all">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-[22px] h-[22px]">
-              <rect width="8" height="4" x="8" y="2" rx="1" />
-              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 14l2 2 4-4" />
-            </svg>
-          </i>
-          Leave Balance
-        </Link>
+              {/* Leave Balance */}
+              <Link
+                href="/employee-portal/leave"
+                className="flex flex-col items-center gap-1.5 border-0 bg-transparent cursor-pointer text-[11px] font-semibold text-center leading-[1.2] text-[var(--ink)] select-none group"
+              >
+                <i className="w-12 h-12 grid place-items-center bg-[var(--active)] rounded-[4px] text-[var(--accent)] group-hover:brightness-95 transition-all">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-[22px] h-[22px]">
+                    <rect width="8" height="4" x="8" y="2" rx="1" />
+                    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 14l2 2 4-4" />
+                  </svg>
+                </i>
+                Leave Balance
+              </Link>
 
-        {/* ID Card */}
-        <Link
-          href="/employee-portal/id-card"
-          className="flex flex-col items-center gap-1.5 border-0 bg-transparent cursor-pointer text-[11px] font-semibold text-center leading-[1.2] text-[var(--ink)] select-none group"
-        >
-          <i className="w-12 h-12 grid place-items-center bg-[var(--active)] rounded-[4px] text-[var(--accent)] group-hover:brightness-95 transition-all">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-[22px] h-[22px]">
-              <rect width="20" height="14" x="2" y="5" rx="2" />
-              <circle cx="8" cy="11" r="2" />
-              <path d="M5 16c.5-1.5 1.7-2 3-2s2.5.5 3 2M14 9h4M14 13h4" />
-            </svg>
-          </i>
-          ID Card
-        </Link>
+              {/* ID Card */}
+              <Link
+                href="/employee-portal/id-card"
+                className="flex flex-col items-center gap-1.5 border-0 bg-transparent cursor-pointer text-[11px] font-semibold text-center leading-[1.2] text-[var(--ink)] select-none group"
+              >
+                <i className="w-12 h-12 grid place-items-center bg-[var(--active)] rounded-[4px] text-[var(--accent)] group-hover:brightness-95 transition-all">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-[22px] h-[22px]">
+                    <rect width="20" height="14" x="2" y="5" rx="2" />
+                    <circle cx="8" cy="11" r="2" />
+                    <path d="M5 16c.5-1.5 1.7-2 3-2s2.5.5 3 2M14 9h4M14 13h4" />
+                  </svg>
+                </i>
+                ID Card
+              </Link>
 
-        {/* Performance */}
-        <Link
-          href="/employee-portal/performance"
-          className="flex flex-col items-center gap-1.5 border-0 bg-transparent cursor-pointer text-[11px] font-semibold text-center leading-[1.2] text-[var(--ink)] select-none group"
-        >
-          <i className="w-12 h-12 grid place-items-center bg-[var(--active)] rounded-[4px] text-[var(--accent)] group-hover:brightness-95 transition-all">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-[22px] h-[22px]">
-              <circle cx="12" cy="12" r="10" />
-              <circle cx="12" cy="12" r="6" />
-              <circle cx="12" cy="12" r="2" />
-            </svg>
-          </i>
-          Performance
-        </Link>
-      </div>
+              {/* Performance */}
+              <Link
+                href="/employee-portal/performance"
+                className="flex flex-col items-center gap-1.5 border-0 bg-transparent cursor-pointer text-[11px] font-semibold text-center leading-[1.2] text-[var(--ink)] select-none group"
+              >
+                <i className="w-12 h-12 grid place-items-center bg-[var(--active)] rounded-[4px] text-[var(--accent)] group-hover:brightness-95 transition-all">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-[22px] h-[22px]">
+                    <circle cx="12" cy="12" r="10" />
+                    <circle cx="12" cy="12" r="6" />
+                    <circle cx="12" cy="12" r="2" />
+                  </svg>
+                </i>
+                Performance
+              </Link>
+            </div>
 
             {/* 3. Birthdays Section: Stationary horizontally scrollable compact cards */}
             <div className="flex justify-between items-baseline mb-2.5">

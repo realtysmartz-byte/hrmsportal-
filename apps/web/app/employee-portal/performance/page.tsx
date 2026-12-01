@@ -63,7 +63,7 @@ export function getRagMeta(score: number) {
       dotClass: "bg-emerald-500",
       textClass: "text-emerald-700",
     };
-  } else if (norm >= 50) {
+  } else if (norm > 50) {
     return {
       rag: "AMBER" as const,
       label: "On Track",
