@@ -1843,10 +1843,10 @@ export default function AdminTargetsPage() {
                               return (
                                 <span
                                   className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${discPct >= 100
-                                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                      : discPct >= 50
-                                        ? "bg-amber-50 text-amber-700 border-amber-200"
-                                        : "bg-rose-50 text-rose-700 border-rose-200"
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                    : discPct >= 50
+                                      ? "bg-amber-50 text-amber-700 border-amber-200"
+                                      : "bg-rose-50 text-rose-700 border-rose-200"
                                     }`}
                                 >
                                   {discPct}%
@@ -1858,10 +1858,10 @@ export default function AdminTargetsPage() {
                         <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all duration-500 ${Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100) >= 100
-                                ? "bg-emerald-500"
-                                : Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100) >= 50
-                                  ? "bg-amber-500"
-                                  : "bg-rose-500"
+                              ? "bg-emerald-500"
+                              : Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100) >= 50
+                                ? "bg-amber-500"
+                                : "bg-rose-500"
                               }`}
                             style={{
                               width: `${Math.min(100, Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100))}%`,
@@ -3727,289 +3727,256 @@ export default function AdminTargetsPage() {
       )}
 
       {/* VERIFICATIONS MODAL */}
-      {showVerificationModal && (
-        { showVerificationModal && (() => {
-          const qWords = verificationSearch.trim().toLowerCase().split(/\s+/).filter(Boolean);
-          const filteredQueue = (pendingVerifications ?? []).filter((act: any) => {
-            if (qWords.length === 0) return true;
-            const hay = `${act.employee?.firstName || ""} ${act.employee?.lastName || ""} ${act.employee?.employeeCode || ""} ${act.targetItem?.title || ""} ${act.title || ""} ${act.projectName || ""} ${act.clientName || ""}`.toLowerCase();
-            return qWords.every((w) => hay.includes(w));
-          });
-          const queuePageSize = 5;
-          const queueTotalPages = Math.max(1, Math.ceil(filteredQueue.length / queuePageSize));
-          const safeQueuePage = Math.min(verificationPage, queueTotalPages);
-          const paginatedQueue = filteredQueue.slice(
-            (safeQueuePage - 1) * queuePageSize,
-            safeQueuePage * queuePageSize
-          );
+          {
+            showVerificationModal && (() => {
+              const qWords = verificationSearch.trim().toLowerCase().split(/\s+/).filter(Boolean);
+              const filteredQueue = (pendingVerifications ?? []).filter((act: any) => {
+                if (qWords.length === 0) return true;
+                const hay = `${act.employee?.firstName || ""} ${act.employee?.lastName || ""} ${act.employee?.employeeCode || ""} ${act.targetItem?.title || ""} ${act.title || ""} ${act.projectName || ""} ${act.clientName || ""}`.toLowerCase();
+                return qWords.every((w) => hay.includes(w));
+              });
+              const queuePageSize = 5;
+              const queueTotalPages = Math.max(1, Math.ceil(filteredQueue.length / queuePageSize));
+              const safeQueuePage = Math.min(verificationPage, queueTotalPages);
+              const paginatedQueue = filteredQueue.slice(
+                (safeQueuePage - 1) * queuePageSize,
+                safeQueuePage * queuePageSize
+              );
 
-          return (
-            <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-xs"
-              onClick={() => setShowVerificationModal(false)}
-            >
-              <div
-                className="relative w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="shrink-0 flex items-center justify-between border-b border-neutral-100 p-4 sm:p-5 bg-white">
-                  <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-100 p-4 sm:p-5 bg-white">
-                    <div className="flex items-center gap-2">
-                      <FileCheck2 className="h-5 w-5 text-[#0284C7]" />
-                      <h3 className="font-bold text-neutral-900 text-base">
-                        Real-time Verification Queue ({pendingCount})
-                      </h3>
-                      <div>
-                        <h3 className="font-bold text-neutral-900 text-base">
-                          Verification Queue ({pendingCount})
-                        </h3>
-                        <p className="text-[11px] text-neutral-500">
-                          Review submitted deliverables, quantities, proof links, and notes
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => setShowVerificationModal(false)}
-                      className="text-neutral-400 hover:text-neutral-600 rounded-lg p-1"
-                    >
-                      <X className="h-5 w-5" />
-                    </button>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        placeholder="Search employee or deliverable..."
-                        value={verificationSearch}
-                        onChange={(e) => {
-                          setVerificationSearch(e.target.value);
-                          setVerificationPage(1);
-                        }}
-                        className="h-8 w-full sm:w-56 rounded-xl border-neutral-200 text-xs"
-                      />
-                      <button
-                        onClick={() => setShowVerificationModal(false)}
-                        className="text-neutral-400 hover:text-neutral-600 rounded-lg p-1 shrink-0"
+        return (
+                <div
+                  className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-xs"
+                  onClick={() => setShowVerificationModal(false)}
+                >
+                  <div
+                    className="relative w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                          <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-100 p-4 sm:p-5 bg-white">
+                            <div className="flex items-center gap-2">
+                              <FileCheck2 className="h-5 w-5 text-[#0284C7]" />
+                              <div>
+                                <h3 className="font-bold text-neutral-900 text-base">
+                                  Verification Queue ({pendingCount})
+                                </h3>
+                                <p className="text-[11px] text-neutral-500">
+                                  Review submitted deliverables, quantities, proof links, and notes
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Input
+                                placeholder="Search employee or deliverable..."
+                                value={verificationSearch}
+                                onChange={(e) => {
+                                  setVerificationSearch(e.target.value);
+                                  setVerificationPage(1);
+                                }}
+                                className="h-8 w-full sm:w-56 rounded-xl border-neutral-200 text-xs"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setShowVerificationModal(false)}
+                                className="text-neutral-400 hover:text-neutral-600 rounded-lg p-1 shrink-0"
+                              >
+                                <X className="h-5 w-5" />
+                              </button>
+                            </div>
+                          </div>
+
+                                                        <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+                                                          {paginatedQueue.length > 0 ? (
+                                                            <div className="space-y-2.5">
+                                                              {paginatedQueue.map((act: any) => (
+                      <div
+                        key={act.id}
+                        className="p-3.5 rounded-xl border border-neutral-200/80 bg-white hover:border-sky-300 transition-colors space-y-2.5"
                       >
-                        <X className="h-5 w-5" />
-                      </button>
-                    </div>
-                  </div>
+                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                          <div className="space-y-1.5 min-w-0 flex-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-bold text-xs text-neutral-900">
+                                {act.employee?.firstName} {act.employee?.lastName}
+                              </span>
+                              <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-mono text-neutral-600">
+                                {act.employee?.employeeCode}
+                              </span>
+                              <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-[#0284C7]">
+                                {act.activityType?.replace(/_/g, " ")}
+                              </span>
+                              {act.targetItem?.title && (
+                                <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
+                                  {act.targetItem.title}
+                                </span>
+                              )}
+                            </div>
 
-                  <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-                    {pendingVerifications && pendingVerifications.length > 0 ? (
-                      <div className="space-y-3">
-                        {pendingVerifications.map((act: any) => (
-                          <div className="flex-1 overflow-y-auto p-4 sm:p-5">
-                            {paginatedQueue.length > 0 ? (
-                              <div className="space-y-2.5">
-                                {paginatedQueue.map((act: any) => (
-                                  <div
-                                    key={act.id}
-                                    className="p-4 rounded-xl border border-neutral-200/80 bg-white hover:border-sky-300 transition-colors space-y-3"
-                                    className="p-3.5 rounded-xl border border-neutral-200/80 bg-white hover:border-sky-300 transition-colors space-y-2.5"
-                                  >
-                                    <div className="flex items-start justify-between gap-4">
-                                      <div className="space-y-1">
-                                        <div className="flex items-center gap-2">
-                                          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                                            <div className="space-y-1.5 min-w-0 flex-1">
-                                              <div className="flex items-center gap-2 flex-wrap">
-                                                <span className="font-bold text-xs text-neutral-900">
-                                                  {act.employee?.firstName} {act.employee?.lastName}
-                                                </span>
-                                                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-mono text-neutral-600">
-                                                  {act.employee?.employeeCode}
-                                                </span>
-                                                <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-[#0284C7]">
-                                                  {act.activityType}
-                                                  {act.activityType?.replace(/_/g, " ")}
-                                                </span>
-                                                {act.targetItem?.title && (
-                                                  <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
-                                                    {act.targetItem.title}
-                                                  </span>
-                                                )}
+                            <div className="text-xs text-neutral-800 font-semibold">
+                              {act.title || act.targetItem?.title || "Deliverable submission"}
+                            </div>
+
+                            <div className="text-[11px] text-neutral-600 flex items-center gap-x-3 gap-y-1 flex-wrap">
+                              <span className="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">
+                                Qty: {act.quantity ?? 1} {act.targetItem?.unit || "units"}
+                              </span>
+                              {Number(act.revenueAmount || 0) > 0 && (
+                                <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
+                                  Value: {formatCurrency(act.revenueAmount)}
+                                </span>
+                              )}
+                              <span>Date: {formatDate(act.activityDate)}</span>
+                              {act.projectName && <span>Project: <strong>{act.projectName}</strong></span>}
+                              {act.clientName && <span>Client: <strong>{act.clientName}</strong></span>}
+                              {(act.clientPhone || act.unitNumber) && (
+                                <span>Contact/Unit: <strong>{act.clientPhone || act.unitNumber}</strong></span>
+                              )}
+                              {act.proofUrl && (
+                                <a
+                                  href={act.proofUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-[#0284C7] font-bold hover:underline"
+                                >
+                                  View Proof ↗
+                                </a>
+                              )}
+                            </div>
+
+                            {act.notes && (
+                              <p className="text-[11px] text-neutral-500 bg-neutral-50 rounded-lg px-2.5 py-1.5 border border-neutral-100">
+                                <strong className="text-neutral-700">Notes:</strong> {act.notes}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <Button
+                              size="sm"
+                              disabled={verifyActivityMutation.isPending}
+                              onClick={() =>
+                                verifyActivityMutation.mutate({
+                                  activityId: act.id,
+                                  action: "APPROVE",
+                                })
+                              }
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold h-8 px-3 gap-1"
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                              Approve
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={verifyActivityMutation.isPending}
+                              onClick={() => setRejectingActivityId(act.id)}
+                              className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-xl text-xs font-bold h-8 px-3 gap-1"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                              Reject
+                            </Button>
+                          </div>
+                        </div>
+
+                                                  {rejectingActivityId === act.id && (
+                                                    <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-2 text-xs">
+                                                      <Label className="font-bold text-rose-900">Rejection Reason</Label>
+                                                      <Input
+                                                        placeholder="State reason for rejection..."
+                                                        value={rejectionReasonInput}
+                                                        onChange={(e) => setRejectionReasonInput(e.target.value)}
+                                                        className="h-8 rounded-lg bg-white border-rose-300 text-xs"
+                                                      />
+                                                      <div className="flex justify-end gap-2">
+                                                        <Button
+                                                          size="sm"
+                                                          variant="ghost"
+                                                          onClick={() => {
+                                                            setRejectingActivityId(null);
+                                                            setRejectionReasonInput("");
+                                                          }}
+                                                          className="h-7 text-xs"
+                                                        >
+                                                          Cancel
+                                                        </Button>
+                                                        <Button
+                                                          size="sm"
+                                                          onClick={() =>
+                                                            verifyActivityMutation.mutate({
+                                                              activityId: act.id,
+                                                              action: "REJECT",
+                                                              rejectionReason: rejectionReasonInput,
+                                                            })
+                                                          }
+                                                          className="bg-rose-600 hover:bg-rose-700 text-white h-7 text-xs font-bold rounded-lg"
+                                                        >
+                                                          Confirm Rejection
+                                                        </Button>
+                                                      </div>
+                                                    </div>
+                                                  )}
+                                                </div>
+                    ))}
                                               </div>
-                                              <p className="text-xs text-neutral-600 font-medium">
-
-                                                <div className="text-xs text-neutral-800 font-semibold">
-                                                  {act.title || act.targetItem?.title || "Deliverable submission"}
-                                              </p>
-                                              <div className="text-[11px] text-neutral-400 flex items-center gap-3">
-                                                <span>Date: {formatDate(act.activityDate)}</span>
-                                                {act.clientName && <span>Client: {act.clientName}</span>}
-                                                {act.projectName && <span>Project: {act.projectName}</span>}
-                                                {act.revenueAmount > 0 && (
-                                                  <strong className="text-emerald-700">
-                                                  </div>
-
-                                {/* Detailed Submitted Metadata Chips */}
-                                                <div className="text-[11px] text-neutral-600 flex items-center gap-x-3 gap-y-1 flex-wrap">
-                                                  <span className="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">
-                                                    Qty: {act.quantity ?? 1} {act.targetItem?.unit || "units"}
-                                                  </span>
-                                                  {Number(act.revenueAmount || 0) > 0 && (
-                                                    <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-                                                      Value: {formatCurrency(act.revenueAmount)}
-                                                    </strong>
-                                    </span>
-                                  )}
-                                                <span>Date: {formatDate(act.activityDate)}</span>
-                                                {act.projectName && <span>Project: <strong>{act.projectName}</strong></span>}
-                                                {act.clientName && <span>Client: <strong>{act.clientName}</strong></span>}
-                                                {(act.clientPhone || act.unitNumber) && (
-                                                  <span>Contact/Unit: <strong>{act.clientPhone || act.unitNumber}</strong></span>
-                                                )}
-                                                {act.proofUrl && (
-                                                  <a
-                                                    href={act.proofUrl}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="inline-flex items-center gap-1 text-[#0284C7] font-bold hover:underline"
-                                                  >
-                                                    View Proof ↗
-                                                  </a>
-                                                )}
-                                              </div>
-
-                                              {act.notes && (
-                                                <p className="text-[11px] text-neutral-500 bg-neutral-50 rounded-lg px-2.5 py-1.5 border border-neutral-100">
-                                                  <strong className="text-neutral-700">Notes:</strong> {act.notes}
+                                              ) : (
+                                              <div className="py-12 text-center space-y-2">
+                                                <CheckCircle2 className="h-10 w-10 text-emerald-500 mx-auto" />
+                                                <h4 className="font-bold text-neutral-800 text-sm">
+                                                  {verificationSearch.trim() ? "No Matching Submissions" : "All Caught Up!"}
+                                                </h4>
+                                                <p className="text-xs text-neutral-400">
+                                                  {verificationSearch.trim()
+                                                    ? "Try a different employee name or deliverable keyword."
+                                                    : "There are no pending deliverable submissions waiting for verification."}
                                                 </p>
-                                              )}
+                                              </div>
+                )}
                                             </div>
 
-                                            {/* Action Buttons */}
-                                            <div className="flex items-center gap-1.5 shrink-0">
-                                              <Button
-                                                size="sm"
-                                                disabled={verifyActivityMutation.isPending}
-                                                onClick={() =>
-                                                  verifyActivityMutation.mutate({
-                                                    activityId: act.id,
-                                                    action: "APPROVE",
-                                                  })
-                                                }
-                                                className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold h-8 px-3 gap-1"
-                                              >
-                                                <Check className="h-3.5 w-3.5" />
-                                                Approve
-                                              </Button>
-                                              <Button
-                                                size="sm"
-                                                variant="outline"
-                                                disabled={verifyActivityMutation.isPending}
-                                                onClick={() => setRejectingActivityId(act.id)}
-                                                className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-xl text-xs font-bold h-8 px-3 gap-1"
-                                              >
-                                                <X className="h-3.5 w-3.5" />
-                                                Reject
-                                              </Button>
-                                            </div>
-                                          </div>
-
-                                          {rejectingActivityId === act.id && (
-                                            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-2 text-xs">
-                                              <Label className="font-bold text-rose-900">Rejection Reason</Label>
-                                              <Input
-                                                placeholder="State reason for rejection..."
-                                                value={rejectionReasonInput}
-                                                onChange={(e) => setRejectionReasonInput(e.target.value)}
-                                                className="h-8 rounded-lg bg-white border-rose-300 text-xs"
-                                              />
-                                              <div className="flex justify-end gap-2">
+                                        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 p-4 border-t border-neutral-100 bg-neutral-50/70">
+                                          <div className="flex items-center gap-2 text-xs text-neutral-500">
+                                            <span>
+                                              Showing {filteredQueue.length === 0 ? 0 : (safeQueuePage - 1) * queuePageSize + 1}–{Math.min(safeQueuePage * queuePageSize, filteredQueue.length)} of {filteredQueue.length}
+                                            </span>
+                                            {queueTotalPages > 1 && (
+                                              <div className="flex items-center gap-1">
                                                 <Button
+                                                  type="button"
                                                   size="sm"
-                                                  variant="ghost"
-                                                  onClick={() => {
-                                                    setRejectingActivityId(null);
-                                                    setRejectionReasonInput("");
-                                                  }}
-                                                  className="h-7 text-xs"
+                                                  variant="outline"
+                                                  disabled={safeQueuePage <= 1}
+                                                  onClick={() => setVerificationPage((p) => Math.max(1, p - 1))}
+                                                  className="h-7 px-2.5 rounded-lg text-xs"
                                                 >
-                                                  Cancel
+                                                  Prev
                                                 </Button>
+                                                <span className="px-1.5 font-semibold text-neutral-700">
+                                                  {safeQueuePage}/{queueTotalPages}
+                                                </span>
                                                 <Button
+                                                  type="button"
                                                   size="sm"
-                                                  onClick={() =>
-                                                    verifyActivityMutation.mutate({
-                                                      activityId: act.id,
-                                                      action: "REJECT",
-                                                      rejectionReason: rejectionReasonInput,
-                                                    })
-                                                  }
-                                                  className="bg-rose-600 hover:bg-rose-700 text-white h-7 text-xs font-bold rounded-lg"
+                                                  variant="outline"
+                                                  disabled={safeQueuePage >= queueTotalPages}
+                                                  onClick={() => setVerificationPage((p) => Math.min(queueTotalPages, p + 1))}
+                                                  className="h-7 px-2.5 rounded-lg text-xs"
                                                 >
-                                                  Confirm Rejection
+                                                  Next
                                                 </Button>
                                               </div>
-                                            </div>
-                                          )}
+                                            )}
+                                          </div>
+                                          <Button
+                                            variant="outline"
+                                            onClick={() => setShowVerificationModal(false)}
+                                            className="rounded-xl text-xs font-bold"
+                                          >
+                                            Close Queue
+                                          </Button>
                                         </div>
-                        ))}
                                       </div>
-                                      ) : (
-                                      <div className="py-12 text-center space-y-2">
-                                        <CheckCircle2 className="h-10 w-10 text-emerald-500 mx-auto" />
-                                        <h4 className="font-bold text-neutral-800 text-sm">All Caught Up!</h4>
-                                        <h4 className="font-bold text-neutral-800 text-sm">
-                                          {verificationSearch.trim() ? "No Matching Submissions" : "All Caught Up!"}
-                                        </h4>
-                                        <p className="text-xs text-neutral-400">
-                                          There are no pending deliverable submissions waiting for verification.
-                                          {verificationSearch.trim()
-                                            ? "Try a different employee name or deliverable keyword."
-                                            : "There are no pending deliverable submissions waiting for verification."}
-                                        </p>
-                                      </div>
-                    )}
-                                    </div>
-
-                                    <div className="shrink-0 flex justify-end p-4 border-t border-neutral-100 bg-neutral-50/70">
-                                      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 p-4 border-t border-neutral-100 bg-neutral-50/70">
-                                        <div className="flex items-center gap-2 text-xs text-neutral-500">
-                                          <span>
-                                            Showing {filteredQueue.length === 0 ? 0 : (safeQueuePage - 1) * queuePageSize + 1}–{Math.min(safeQueuePage * queuePageSize, filteredQueue.length)} of {filteredQueue.length}
-                                          </span>
-                                          {queueTotalPages > 1 && (
-                                            <div className="flex items-center gap-1">
-                                              <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="outline"
-                                                disabled={safeQueuePage <= 1}
-                                                onClick={() => setVerificationPage((p) => Math.max(1, p - 1))}
-                                                className="h-7 px-2.5 rounded-lg text-xs"
-                                              >
-                                                Prev
-                                              </Button>
-                                              <span className="px-1.5 font-semibold text-neutral-700">
-                                                {safeQueuePage}/{queueTotalPages}
-                                              </span>
-                                              <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="outline"
-                                                disabled={safeQueuePage >= queueTotalPages}
-                                                onClick={() => setVerificationPage((p) => Math.min(queueTotalPages, p + 1))}
-                                                className="h-7 px-2.5 rounded-lg text-xs"
-                                              >
-                                                Next
-                                              </Button>
-                                            </div>
-                                          )}
-                                        </div>
-                                        <Button
-                                          variant="outline"
-                                          onClick={() => setShowVerificationModal(false)}
-                                          className="rounded-xl text-xs font-bold"
-                                        >
-                                          Close Queue
-                                        </Button>
-                                      </div>
-                                    </div>
-                                  </div>
-                                )}
+          </div>
                                 );
-            })()}
+      })()}
 
                                 {/* SYNC TO PAYROLL MODAL */}
                                 {showSyncModal && selectedTarget && (
