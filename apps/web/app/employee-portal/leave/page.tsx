@@ -112,14 +112,18 @@ export default function EmployeeLeavePage() {
         annualEntitlement: mySummary.annualEntitlement,
         used: mySummary.used,
         remaining: mySummary.remaining,
+        unpaidUsed: mySummary.unpaidUsed ?? 0,
+        unpaidThisMonth: mySummary.unpaidThisMonth ?? 0,
       };
     }
     const list = balances ?? [];
     const paidList = list.filter((b) => !isUnpaidLeaveType(b.leaveType.name));
+    const unpaidList = list.filter((b) => isUnpaidLeaveType(b.leaveType.name));
     const allotted = Math.round(paidList.reduce((acc, b) => acc + (b.allotted || 0), 0) * 10) / 10;
     const used = Math.round(paidList.reduce((acc, b) => acc + (b.used || 0), 0) * 10) / 10;
+    const unpaidUsed = Math.round(unpaidList.reduce((acc, b) => acc + (b.used || 0), 0) * 10) / 10;
     const remaining = Math.max(0, Math.round((allotted - used) * 10) / 10);
-    return { allotted, annualEntitlement: allotted, used, remaining };
+    return { allotted, annualEntitlement: allotted, used, remaining, unpaidUsed, unpaidThisMonth: 0 };
   }, [mySummary, balances]);
 
   // Collapse paid leave types into a single dynamic "Leave" option in the apply dropdown
@@ -245,16 +249,30 @@ export default function EmployeeLeavePage() {
           </p>
         </div>
 
-        {isOnProbation && (
-          <div
-            style={{ backgroundColor: "var(--card)", borderColor: "var(--line)", color: "var(--ink)" }}
-            className="min-w-[160px] shrink-0 rounded-[4px] border bg-[var(--card)] p-3.5"
-          >
+        <div
+          style={{ backgroundColor: "var(--card)", borderColor: "var(--line)", color: "var(--ink)" }}
+          className="min-w-[180px] shrink-0 rounded-[4px] border bg-[var(--card)] p-3.5"
+        >
+          <div className="flex items-center justify-between gap-1">
             <p className="text-[12px] font-[600] text-[var(--muted)]">Unpaid Leave (LOP)</p>
-            <p className="text-[16px] font-[700] text-[var(--accent)] my-2">Allowed</p>
-            <p className="text-[11px] text-[var(--muted)]">Available during probation</p>
+            {isOnProbation && (
+              <span className="rounded px-1.5 py-0.2 text-[9px] font-bold bg-[var(--active)] text-[var(--accent)]">
+                Allowed
+              </span>
+            )}
           </div>
-        )}
+          <p
+            className={cn(
+              "text-[30px] font-[700] leading-tight my-1",
+              unifiedLeaveSummary.unpaidUsed > 0 ? "text-rose-600 dark:text-rose-400" : "text-[var(--ink)]"
+            )}
+          >
+            {unifiedLeaveSummary.unpaidUsed}
+          </p>
+          <p className="text-[11px] text-[var(--muted)]">
+            This Month: {unifiedLeaveSummary.unpaidThisMonth}d • This Year: {unifiedLeaveSummary.unpaidUsed}d
+          </p>
+        </div>
       </div>
 
       {/* Monthly Leave Policy & Year-End Lapsed Record */}

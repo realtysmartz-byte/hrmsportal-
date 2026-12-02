@@ -342,6 +342,8 @@ export const leaveRouter = router({
     ]);
 
     let requestsUsed = 0;
+    let unpaidUsedYear = 0;
+    let unpaidUsedMonth = 0;
     for (const r of approvedRequests) {
       const lower = (r.leaveType?.name || "").toLowerCase();
       const isUnpaid =
@@ -349,12 +351,20 @@ export const leaveRouter = router({
         lower.includes("unpaid") ||
         lower.includes("loss of pay") ||
         lower.includes("lop");
+      const days = Number(r.numberOfDays || 0);
       if (!isUnpaid) {
-        requestsUsed += Number(r.numberOfDays || 0);
+        requestsUsed += days;
+      } else {
+        unpaidUsedYear += days;
+        const reqParts = getISTDateParts(new Date(r.startDate));
+        if (reqParts.year === year && reqParts.month === month) {
+          unpaidUsedMonth += days;
+        }
       }
     }
 
     let balanceUsed = 0;
+    let balanceUnpaidUsed = 0;
     for (const b of dbBalances) {
       const lower = (b.leaveType?.name || "").toLowerCase();
       const isUnpaid =
@@ -364,9 +374,13 @@ export const leaveRouter = router({
         lower.includes("lop");
       if (!isUnpaid) {
         balanceUsed += Number(b.used || 0);
+      } else {
+        balanceUnpaidUsed += Number(b.used || 0);
       }
     }
     const used = Math.round(Math.max(requestsUsed, balanceUsed) * 10) / 10;
+    const unpaidUsed = Math.round(Math.max(unpaidUsedYear, balanceUnpaidUsed) * 10) / 10;
+    const unpaidThisMonth = Math.round(unpaidUsedMonth * 10) / 10;
 
     // Dynamically sum annualQuota across all paid leave types configured in Leave Types settings
     let configuredAnnualQuota = 0;
@@ -398,6 +412,8 @@ export const leaveRouter = router({
       annualEntitlement,
       used,
       remaining,
+      unpaidUsed,
+      unpaidThisMonth,
     };
   }),
 

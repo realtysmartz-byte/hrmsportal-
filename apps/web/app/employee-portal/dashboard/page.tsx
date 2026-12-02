@@ -59,6 +59,11 @@ export default function EmployeeDashboardPage() {
     refetchOnWindowFocus: true,
   });
 
+  const { data: leaveSummary } = trpc.leave.mySummary.useQuery(undefined, {
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
+  });
+
   const now = new Date();
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1;
@@ -297,6 +302,44 @@ export default function EmployeeDashboardPage() {
                 Performance
               </Link>
             </div>
+
+            {/* 2.5 Leave & Unpaid Leave (LOP) Summary */}
+            {leaveSummary && (
+              <Link
+                href="/employee-portal/leave"
+                className="mb-[20px] grid grid-cols-2 divide-x divide-[var(--line)] rounded-[14px] border border-[var(--line)] bg-[var(--card)] p-3 shadow-2xs hover:border-[var(--accent)]/40 transition-all"
+              >
+                <div className="pr-3">
+                  <p className="text-[11px] font-semibold text-[var(--muted)]">Paid Leave Balance</p>
+                  <p className="text-[20px] font-extrabold text-[var(--ink)] leading-tight mt-0.5">
+                    {leaveSummary.isUnderProbation ? 0 : leaveSummary.remaining}
+                    <span className="text-[11px] font-medium text-[var(--muted)] ml-1">days</span>
+                  </p>
+                  <p className="text-[10px] text-[var(--muted)] mt-0.5">
+                    {leaveSummary.isUnderProbation
+                      ? "Probation (Locked)"
+                      : `Used: ${leaveSummary.used}d • Year: ${leaveSummary.annualEntitlement}d`}
+                  </p>
+                </div>
+                <div className="pl-3">
+                  <p className="text-[11px] font-semibold text-[var(--muted)]">Unpaid Leave (LOP)</p>
+                  <p
+                    className={cn(
+                      "text-[20px] font-extrabold leading-tight mt-0.5",
+                      leaveSummary.unpaidUsed > 0
+                        ? "text-rose-600 dark:text-rose-400"
+                        : "text-[var(--ink)]"
+                    )}
+                  >
+                    {leaveSummary.unpaidUsed}
+                    <span className="text-[11px] font-medium text-[var(--muted)] ml-1">days</span>
+                  </p>
+                  <p className="text-[10px] text-[var(--muted)] mt-0.5">
+                    This Month: {leaveSummary.unpaidThisMonth}d • Year: {leaveSummary.unpaidUsed}d
+                  </p>
+                </div>
+              </Link>
+            )}
 
             {/* 3. Birthdays Section: Stationary horizontally scrollable compact cards */}
             <div className="flex justify-between items-baseline mb-2.5">

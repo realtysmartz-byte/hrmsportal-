@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { Manrope } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import { LocationTracker } from "@/components/LocationTracker";
 import { AppSplash } from "@/components/AppSplash";
@@ -11,6 +12,13 @@ const display = localFont({
   weight: "100 900",
   style: "normal",
   variable: "--font-display",
+  display: "swap",
+});
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-manrope",
   display: "swap",
 });
 
@@ -51,11 +59,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={display.variable} suppressHydrationWarning>
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
+      <html lang="en" className={`${display.variable} ${manrope.variable}`} suppressHydrationWarning>
+        <head>
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `
               (function() {
                 try {
                   var m = window.matchMedia('(prefers-color-scheme: dark)');
@@ -79,17 +87,17 @@ export default function RootLayout({
                 } catch (e) {}
               })();
             `,
-          }}
-        />
-      </head>
-      <body suppressHydrationWarning>
-        <Providers>
-          <NativeAppBoot />
-          <AppSplash />
-          {children}
-          <LocationTracker />
-        </Providers>
-      </body>
-    </html>
-  );
+            }}
+          />
+        </head>
+        <body suppressHydrationWarning>
+          <Providers>
+            <NativeAppBoot />
+            <AppSplash />
+            {children}
+            <LocationTracker />
+          </Providers>
+        </body>
+      </html>
+      );
 }
