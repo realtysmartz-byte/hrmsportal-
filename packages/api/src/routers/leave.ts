@@ -322,7 +322,7 @@ export const leaveRouter = router({
 
     const yearStart = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0));
     const yearEnd = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999));
-    const [approvedRequests, dbBalances] = await Promise.all([
+    const [approvedRequests, dbBalances, orgLeaveTypes] = await Promise.all([
       ctx.prisma.leaveRequest.findMany({
         where: {
           employeeId: ctx.session.user.id,
@@ -334,6 +334,10 @@ export const leaveRouter = router({
       ctx.prisma.leaveBalance.findMany({
         where: { employeeId: ctx.session.user.id, year },
         include: { leaveType: { select: { name: true, annualQuota: true } } },
+      }),
+      ctx.prisma.leaveType.findMany({
+        where: { organizationId: orgId },
+        select: { name: true, annualQuota: true },
       }),
     ]);
 
@@ -364,14 +368,29 @@ export const leaveRouter = router({
     }
     const used = Math.round(Math.max(requestsUsed, balanceUsed) * 10) / 10;
 
-    const accrued = Math.round(1.5 * eligibleMonths * 10) / 10;
-    const annualEntitlement = Math.round(1.5 * totalEligibleMonthsInYear * 10) / 10;
+    // Dynamically sum annualQuota across all paid leave types configured in Leave Types settings
+    let configuredAnnualQuota = 0;
+    for (const lt of orgLeaveTypes) {
+      const lower = (lt.name || "").toLowerCase();
+      const isUnpaid =
+        (lt.annualQuota ?? 0) === 0 ||
+        lower.includes("unpaid") ||
+        lower.includes("loss of pay") ||
+        lower.includes("lop");
+      if (!isUnpaid) {
+        configuredAnnualQuota += Number(lt.annualQuota || 0);
+      }
+    }
+    const monthlyRate = Math.round((configuredAnnualQuota / 12) * 100) / 100;
+    const accrued = Math.round(monthlyRate * eligibleMonths * 10) / 10;
+    const annualEntitlement = Math.round(monthlyRate * totalEligibleMonthsInYear * 10) / 10;
     const remaining = Math.max(0, Math.round((accrued - used) * 10) / 10);
 
     return {
       year,
       month,
-      monthlyRate: probation.isUnderProbation ? 0 : 1.5,
+      monthlyRate: probation.isUnderProbation ? 0 : monthlyRate,
+      probationMonths: probation.probationMonths,
       isUnderProbation: probation.isUnderProbation,
       probationEndDate: probation.probationEndDate,
       eligibleMonths,
@@ -463,16 +482,17 @@ export const leaveRouter = router({
     }
 
     return balances.map((b) => {
+      const annualQuota = Number(b.leaveType?.annualQuota || 0);
       const lower = (b.leaveType?.name || "").toLowerCase();
-      let monthlyRate = 0;
-      let accruedAllotted = b.allotted;
-      if (lower.includes("sick")) {
-        monthlyRate = probation.isUnderProbation ? 0 : 1.0;
-        accruedAllotted = Math.round(1.0 * eligibleMonths * 10) / 10;
-      } else if (lower.includes("casual")) {
-        monthlyRate = probation.isUnderProbation ? 0 : 0.5;
-        accruedAllotted = Math.round(0.5 * eligibleMonths * 10) / 10;
-      }
+      const isUnpaid =
+        annualQuota === 0 ||
+        lower.includes("unpaid") ||
+        lower.includes("loss of pay") ||
+        lower.includes("lop");
+      const monthlyRate = isUnpaid || probation.isUnderProbation ? 0 : Math.round((annualQuota / 12) * 100) / 100;
+      const accruedAllotted = isUnpaid
+        ? 0
+        : Math.round((annualQuota / 12) * eligibleMonths * 10) / 10;
       const remaining = Math.max(0, Math.round((accruedAllotted - b.used) * 10) / 10);
       return {
         ...b,

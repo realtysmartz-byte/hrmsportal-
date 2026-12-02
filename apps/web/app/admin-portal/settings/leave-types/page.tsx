@@ -33,7 +33,7 @@ export default function LeaveTypesPage() {
   });
 
   const [name, setName] = useState("");
-  const [annualQuota, setAnnualQuota] = useState("12");
+  const [annualQuota, setAnnualQuota] = useState("18");
   const [carryForward, setCarryForward] = useState(false);
   const [requiresApproval, setRequiresApproval] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export default function LeaveTypesPage() {
   const createMutation = trpc.leave.createType.useMutation({
     onSuccess: () => {
       setName("");
-      setAnnualQuota("12");
+      setAnnualQuota("18");
       setCarryForward(false);
       setRequiresApproval(true);
       setError("");
@@ -160,7 +160,8 @@ export default function LeaveTypesPage() {
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
-              <TableHead>Quota</TableHead>
+              <TableHead>Annual Quota</TableHead>
+              <TableHead>Monthly Rate</TableHead>
               <TableHead>Carry forward</TableHead>
               <TableHead>Approval</TableHead>
               <TableHead className="w-40">Actions</TableHead>
@@ -169,7 +170,7 @@ export default function LeaveTypesPage() {
           <TableBody>
             {isLoading && (
               <TableRow>
-                <TableCell colSpan={5}>Loading...</TableCell>
+                <TableCell colSpan={6}>Loading...</TableCell>
               </TableRow>
             )}
             {data?.map((lt) => (
@@ -189,6 +190,8 @@ export default function LeaveTypesPage() {
                   {editingId === lt.id ? (
                     <Input
                       type="number"
+                      min={0}
+                      step="0.5"
                       defaultValue={lt.annualQuota}
                       id={`quota-${lt.id}`}
                       className="w-24"
@@ -196,6 +199,11 @@ export default function LeaveTypesPage() {
                   ) : (
                     lt.annualQuota
                   )}
+                </TableCell>
+                <TableCell className="text-xs text-neutral-500">
+                  {lt.annualQuota > 0
+                    ? `${Math.round((lt.annualQuota / 12) * 100) / 100} / mo`
+                    : "0 / mo"}
                 </TableCell>
                 <TableCell>{lt.carryForwardAllowed ? "Yes" : "No"}</TableCell>
                 <TableCell>{lt.requiresApproval ? "Yes" : "No"}</TableCell>

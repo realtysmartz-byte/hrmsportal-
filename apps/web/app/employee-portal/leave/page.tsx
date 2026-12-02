@@ -122,14 +122,21 @@ export default function EmployeeLeavePage() {
     return { allotted, annualEntitlement: allotted, used, remaining };
   }, [mySummary, balances]);
 
-  // Collapse Casual / Sick into a single "Leave (Paid)" option in the apply dropdown
+  // Collapse paid leave types into a single dynamic "Leave" option in the apply dropdown
   const displayLeaveTypes = useMemo(() => {
     const list = eligibleTypes;
     const paid = list.filter((t) => !isUnpaidLeaveType(t.name));
     const unpaid = list.filter((t) => isUnpaidLeaveType(t.name));
+    const totalPaidMonthly =
+      Math.round(
+        paid.reduce((sum, t) => sum + (Number(t.annualQuota || 0) / 12), 0) * 100
+      ) / 100;
     const options: Array<{ id: string; label: string }> = [];
     if (paid.length > 0) {
-      options.push({ id: paid[0].id, label: "Leave (1.5 / month)" });
+      options.push({
+        id: paid[0].id,
+        label: totalPaidMonthly > 0 ? `Leave (${totalPaidMonthly} / month)` : "Leave (Paid)",
+      });
     }
     for (const u of unpaid) {
       options.push({ id: u.id, label: u.name });
@@ -253,7 +260,8 @@ export default function EmployeeLeavePage() {
       {/* Monthly Leave Policy & Year-End Lapsed Record */}
       <div className="rounded-[4px] border border-[var(--line)] bg-[var(--soft)] px-3.5 py-2 text-[11px] text-[var(--muted)] flex flex-wrap items-center justify-between gap-2">
         <span>
-          <strong className="text-[var(--ink)]">Leave Policy:</strong> 1.5 leaves/month (starts after 6 months) • Only approved leaves deduct • Resets Jan 1.
+          <strong className="text-[var(--ink)]">Leave Policy:</strong>{" "}
+          {mySummary?.monthlyRate ? `${mySummary.monthlyRate} leaves/month` : "Paid leaves"} (starts after {mySummary?.probationMonths ?? probationStatus?.probationMonths ?? 6} months) • Only approved leaves deduct • Resets Jan 1.
         </span>
       </div>
 

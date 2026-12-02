@@ -33,6 +33,8 @@ export interface EmployeePayrollRow {
   half_days: number;
   absent_days: number;
   approved_leave_days: number;
+  unpaid_leave_days?: number;
+  unpaid_leave_deduction?: number;
   late_marks: number;
   weekly_off_days: number;
   holiday_days: number;
@@ -398,6 +400,7 @@ export async function calculateMonthlyPayroll(
     let halfDays = 0;
     let absentDays = 0;
     let approvedLeaveDays = 0;
+    let unpaidLeaveDays = 0;
     let lateMarks = 0;
     let weeklyOffDays = 0;
     let holidayDays = 0;
@@ -492,6 +495,7 @@ export async function calculateMonthlyPayroll(
           if (matchingLeave.isUnpaid) {
             if (matchingLeave.isHalfDay) {
               absentDays += 0.5;
+              unpaidLeaveDays += 0.5;
               if (!workedOtherHalfCounted && log) {
                 const hours = Number(log.totalHours || 0);
                 const workedHalf =
@@ -505,6 +509,7 @@ export async function calculateMonthlyPayroll(
               }
             } else {
               absentDays += 1.0;
+              unpaidLeaveDays += 1.0;
               hasFullDayLeave = true;
             }
           } else if (matchingLeave.isHalfDay) {
@@ -623,6 +628,8 @@ export async function calculateMonthlyPayroll(
         half_days: halfDays,
         absent_days: absentDays,
         approved_leave_days: approvedLeaveDays,
+        unpaid_leave_days: unpaidLeaveDays,
+        unpaid_leave_deduction: Math.round(unpaidLeaveDays * perDaySalary * 100) / 100,
         late_marks: lateMarks,
         weekly_off_days: weeklyOffDays,
         holiday_days: holidayDays,

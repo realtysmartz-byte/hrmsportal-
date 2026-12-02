@@ -1145,20 +1145,32 @@ export function AdminPayrollScreen() {
                     <td className="py-2.5 px-2 text-center">{r.present_days}</td>
                     <td className="py-2.5 px-2 text-center">{r.half_days}</td>
                     <td className="py-2.5 px-2 text-center">
-                      {r.approved_leave_days > 0 ? (
-                        <span className="font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded text-[11px] border border-emerald-200" title="Approved Paid Leaves">
-                          {r.approved_leave_days}
-                        </span>
-                      ) : (
-                        <span className="text-neutral-400">0</span>
-                      )}
+                      <div className="flex items-center justify-center gap-1 flex-wrap">
+                        {r.approved_leave_days > 0 ? (
+                          <span className="font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded text-[11px] border border-emerald-200" title="Approved Paid Leaves">
+                            {r.approved_leave_days}
+                          </span>
+                        ) : (
+                          (r.unpaid_leave_days ?? 0) === 0 && <span className="text-neutral-400">0</span>
+                        )}
+                        {(r.unpaid_leave_days ?? 0) > 0 && (
+                          <span className="font-semibold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded text-[10px] border border-rose-200" title="Approved Unpaid Leave (Loss of Pay)">
+                            {r.unpaid_leave_days} LOP
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-2.5 px-2 text-center">{r.absent_days}</td>
                     <td className="py-2.5 px-2 text-center">{r.late_marks}</td>
                     <td className="py-2.5 px-2 text-center font-bold text-neutral-900">{r.paid_days}</td>
                     <td className="py-2.5 px-3 text-right">₹{r.gross_payable.toFixed(2)}</td>
                     <td className="py-2.5 px-3 text-right text-rose-600">
-                      -₹{r.deductions.toFixed(2)}
+                      <div>-₹{r.deductions.toFixed(2)}</div>
+                      {(r.unpaid_leave_deduction ?? 0) > 0 && (
+                        <div className="text-[10px] font-semibold text-rose-700" title="Salary deducted for approved Unpaid Leave (LOP)">
+                          LOP: -₹{(r.unpaid_leave_deduction ?? 0).toFixed(2)}
+                        </div>
+                      )}
                     </td>
                     <td className="py-2.5 px-3 text-right font-bold text-neutral-900">
                       ₹{r.net_salary.toFixed(2)}

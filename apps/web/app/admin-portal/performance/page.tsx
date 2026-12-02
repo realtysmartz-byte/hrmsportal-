@@ -186,6 +186,8 @@ export default function AdminTargetsPage() {
   // Verification Rejection State
   const [rejectingActivityId, setRejectingActivityId] = useState<string | null>(null);
   const [rejectionReasonInput, setRejectionReasonInput] = useState("");
+  const [verificationSearch, setVerificationSearch] = useState("");
+  const [verificationPage, setVerificationPage] = useState(1);
 
   // Lock background screen scroll when any modal is open
   useBodyScrollLock(
@@ -823,10 +825,10 @@ export default function AdminTargetsPage() {
 
   // If selected employee is no longer in filtered list, reset selection
   useEffect(() => {
-      if (selectedEmployeeId && !filteredTargets.some((t) => t.employeeId === selectedEmployeeId)) {
-        setSelectedEmployeeId("");
-      }
-    }, [filteredTargets, selectedEmployeeId]);
+    if (selectedEmployeeId && !filteredTargets.some((t) => t.employeeId === selectedEmployeeId)) {
+      setSelectedEmployeeId("");
+    }
+  }, [filteredTargets, selectedEmployeeId]);
 
   const summary = targetsData?.summary ?? {
     totalTargetRevenue: 0,
@@ -1115,8 +1117,8 @@ export default function AdminTargetsPage() {
         <button
           onClick={() => setSelectedCompany("ALL")}
           className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${selectedCompany === "ALL"
-              ? "bg-indigo-600 text-white shadow-xs"
-              : "text-neutral-600 hover:bg-neutral-100"
+            ? "bg-indigo-600 text-white shadow-xs"
+            : "text-neutral-600 hover:bg-neutral-100"
             }`}
         >
           <Building2 className="h-3.5 w-3.5" />
@@ -1144,8 +1146,8 @@ export default function AdminTargetsPage() {
               key={company}
               onClick={() => setSelectedCompany(company)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${isSelected
-                  ? "bg-indigo-600 text-white shadow-xs"
-                  : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+                ? "bg-indigo-600 text-white shadow-xs"
+                : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
                 }`}
             >
               <IconComp className="h-3.5 w-3.5" />
@@ -1266,8 +1268,8 @@ export default function AdminTargetsPage() {
         <button
           onClick={() => setActiveTab("overview")}
           className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${activeTab === "overview"
-              ? "bg-indigo-600 text-white shadow-xs"
-              : "bg-white text-neutral-600 hover:bg-neutral-100 border border-neutral-200"
+            ? "bg-indigo-600 text-white shadow-xs"
+            : "bg-white text-neutral-600 hover:bg-neutral-100 border border-neutral-200"
             }`}
         >
           <Activity className="h-3.5 w-3.5" />
@@ -1277,8 +1279,8 @@ export default function AdminTargetsPage() {
         <button
           onClick={() => setActiveTab("companies")}
           className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${activeTab === "companies"
-              ? "bg-indigo-600 text-white shadow-xs"
-              : "bg-white text-neutral-600 hover:bg-neutral-100 border border-neutral-200"
+            ? "bg-indigo-600 text-white shadow-xs"
+            : "bg-white text-neutral-600 hover:bg-neutral-100 border border-neutral-200"
             }`}
         >
           <Building2 className="h-3.5 w-3.5" />
@@ -1288,8 +1290,8 @@ export default function AdminTargetsPage() {
         <button
           onClick={() => setActiveTab("teams")}
           className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${activeTab === "teams"
-              ? "bg-indigo-600 text-white shadow-xs"
-              : "bg-white text-neutral-600 hover:bg-neutral-100 border border-neutral-200"
+            ? "bg-indigo-600 text-white shadow-xs"
+            : "bg-white text-neutral-600 hover:bg-neutral-100 border border-neutral-200"
             }`}
         >
           <Users className="h-3.5 w-3.5" />
@@ -1307,8 +1309,8 @@ export default function AdminTargetsPage() {
         <button
           onClick={() => setActiveTab("all_targets")}
           className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${activeTab === "all_targets"
-              ? "bg-indigo-600 text-white shadow-xs"
-              : "bg-white text-neutral-600 hover:bg-neutral-100 border border-neutral-200"
+            ? "bg-indigo-600 text-white shadow-xs"
+            : "bg-white text-neutral-600 hover:bg-neutral-100 border border-neutral-200"
             }`}
         >
           <Target className="h-3.5 w-3.5" />
@@ -1324,8 +1326,8 @@ export default function AdminTargetsPage() {
         <button
           onClick={() => setActiveTab("mapping")}
           className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${activeTab === "mapping"
-              ? "bg-indigo-600 text-white shadow-xs"
-              : "bg-white text-neutral-600 hover:bg-neutral-100 border border-neutral-200"
+            ? "bg-indigo-600 text-white shadow-xs"
+            : "bg-white text-neutral-600 hover:bg-neutral-100 border border-neutral-200"
             }`}
         >
           <ArrowRightLeft className="h-3.5 w-3.5" />
@@ -1370,2378 +1372,2401 @@ export default function AdminTargetsPage() {
             )}
           </div>
 
-              {/* SECTION 2: PERFORMANCE RAG ANALYTICS PANEL */}
-              <Card className="rounded-2xl border-neutral-200/80 bg-white p-4 sm:p-5 shadow-xs space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          {/* SECTION 2: PERFORMANCE RAG ANALYTICS PANEL */}
+          <Card className="rounded-2xl border-neutral-200/80 bg-white p-4 sm:p-5 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+                  <BarChart2 className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-neutral-900 tracking-tight">
+                    Performance RAG Graph (All Periods)
+                  </h3>
+                  <p className="text-[11px] text-neutral-500">
+                    Real-time performance across all companies
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-[11px] font-bold flex-wrap">
+                <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                  <span className="h-2 w-2 rounded-full bg-rose-500 inline-block" />
+                  Red (&lt; 50%)
+                </span>
+                <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                  <span className="h-2 w-2 rounded-full bg-amber-500 inline-block" />
+                  Amber (50-99%)
+                </span>
+                <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500 inline-block" />
+                  Green (100%)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowRagOverview(!showRagOverview)}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-neutral-500 hover:text-neutral-800 bg-neutral-100 hover:bg-neutral-200 px-2 py-1 rounded-lg transition-colors ml-1"
+                >
+                  {showRagOverview ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                </button>
+              </div>
+            </div>
+
+            {/* 4-Company RAG Summary Cards with Icons & Status Indicators */}
+            {showRagOverview && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {TARGET_COMPANIES.map((company) => {
+                  const comp = targetsData?.companyBreakdown?.find((c) => c.companyName === company);
+                  const avg = Math.min(100, Math.round((comp?.avgScore ?? 0) * 10) / 10);
+                  const rag = getRagMeta(avg);
+
+                  let CompIcon = Building2;
+                  let iconColor = "text-rose-500 bg-rose-50";
+                  if (company === "Smartz Spaces") {
+                    CompIcon = Box;
+                    iconColor = "text-emerald-600 bg-emerald-50";
+                  } else if (company === "EngageXpert") {
+                    CompIcon = Send;
+                    iconColor = "text-indigo-600 bg-indigo-50";
+                  } else if (company === "BuySquad") {
+                    CompIcon = Briefcase;
+                    iconColor = "text-amber-600 bg-amber-50";
+                  }
+
+                  // Subtext calculation
+                  const diff = avg - 100;
+                  const diffStr = diff >= 0 ? `+${diff}%` : `${diff}%`;
+                  const statusText =
+                    avg >= 100
+                      ? "Target Achieved (100%)"
+                      : avg >= 80
+                        ? `On Track (${diffStr})`
+                        : avg >= 50
+                          ? `Below Target (${diffStr})`
+                          : `Needs Attention (${diffStr})`;
+
+                  return (
+                    <div
+                      key={company}
+                      className="p-3.5 rounded-2xl border border-neutral-200/90 bg-white shadow-2xs space-y-2.5 hover:border-indigo-300 transition-all flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between text-xs mb-2">
+                          <div className="flex items-center gap-2">
+                            <div className={`h-7 w-7 rounded-lg ${iconColor} flex items-center justify-center shrink-0`}>
+                              <CompIcon className="h-4 w-4" />
+                            </div>
+                            <span className="font-extrabold text-neutral-900 truncate">{company}</span>
+                          </div>
+                          <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black border ${rag.badgeClass}`}>
+                            {avg}%
+                          </span>
+                        </div>
+                        <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ${rag.barClass}`}
+                            style={{ width: `${Math.max(4, avg)}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between text-[11px] font-semibold text-neutral-500 pt-1 border-t border-neutral-100">
+                        <span className="truncate">{statusText}</span>
+                        <ArrowRight className="h-3 w-3 text-neutral-400 shrink-0" />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+
+          {/* SECTION 3: EMPLOYEE PERFORMANCE RANKING LEADERBOARD */}
+          <EmployeeLeaderboardTable
+            targets={filteredTargets}
+            selectedEmployeeId={selectedEmployeeId}
+            onSelectEmployee={(empId) => setSelectedEmployeeId(empId)}
+          />
+
+          {/* SECTION 4: UNIFIED EMPLOYEE FILTER TOOLBAR */}
+          <div className="rounded-2xl border border-neutral-200/80 bg-white p-3 sm:p-4 shadow-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 items-center">
+              {/* Search employee */}
+              <div className="relative col-span-2 sm:col-span-1 min-w-0">
+                <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-neutral-400" />
+                <Input
+                  placeholder="Search employee..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-8.5 h-9 rounded-xl border-neutral-200 text-xs focus:border-indigo-500 bg-neutral-50/50"
+                />
+              </div>
+
+              {/* Company Filter */}
+              <div className="relative min-w-0">
+                <select
+                  value={selectedCompany}
+                  onChange={(e) => setSelectedCompany(e.target.value)}
+                  className="w-full h-9 rounded-xl border border-neutral-200 bg-neutral-50/50 px-2.5 text-xs font-semibold text-neutral-700 outline-none truncate focus:border-indigo-500 focus:bg-white"
+                >
+                  <option value="ALL">All Companies</option>
+                  {TARGET_COMPANIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Year Filter */}
+              <div className="relative min-w-0">
+                <select
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(parseInt(e.target.value, 10))}
+                  className="w-full h-9 rounded-xl border border-neutral-200 bg-neutral-50/50 px-2.5 text-xs font-semibold text-neutral-700 outline-none truncate focus:border-indigo-500 focus:bg-white"
+                >
+                  {[currentYear - 1, currentYear, currentYear + 1].map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Month Filter */}
+              <div className="relative min-w-0">
+                <select
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  className="w-full h-9 rounded-xl border border-neutral-200 bg-neutral-50/50 px-2.5 text-xs font-semibold text-neutral-700 outline-none truncate focus:border-indigo-500 focus:bg-white"
+                >
+                  <option value="ALL">All Months</option>
+                  {MONTHS.map((m, idx) => (
+                    <option key={m} value={String(idx + 1)}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Department Filter */}
+              <div className="relative min-w-0">
+                <select
+                  value={selectedDept}
+                  onChange={(e) => setSelectedDept(e.target.value)}
+                  className="w-full h-9 rounded-xl border border-neutral-200 bg-neutral-50/50 px-2.5 text-xs font-semibold text-neutral-700 outline-none truncate focus:border-indigo-500 focus:bg-white"
+                >
+                  <option value="ALL">All Departments</option>
+                  {(departmentsData ?? []).map((d: any) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Employee Filter */}
+              <div className="relative min-w-0">
+                <select
+                  value={activeEmployeeTarget?.employeeId || ""}
+                  onChange={(e) => setSelectedEmployeeId(e.target.value)}
+                  className="w-full h-9 rounded-xl border border-indigo-300 bg-indigo-50/70 px-3 text-xs font-bold text-indigo-950 outline-none truncate shadow-2xs focus:border-indigo-600 focus:bg-white"
+                >
+                  <option value="">
+                    {filteredTargets.length === 0 ? "No targets found" : "Select Employee to View..."}
+                  </option>
+                  {filteredTargets.map((t) => (
+                    <option key={t.employeeId} value={t.employeeId}>
+                      {t.employee.firstName} {t.employee.lastName} ({t.companyName || "RS"}) - {t.scorecard.totalScore}%
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* SECTION 5: 2-COLUMN EMPLOYEE SCORECARD + TARGET-WISE ACHIEVEMENT DETAILS */}
+          {targetsLoading ? (
+            <Card className="p-12 text-center rounded-2xl bg-white border border-neutral-200 shadow-xs space-y-3">
+              <Loader2 className="h-8 w-8 text-indigo-600 animate-spin mx-auto" />
+              <p className="text-xs font-semibold text-neutral-600">Loading scorecard...</p>
+            </Card>
+          ) : activeEmployeeTarget ? (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {/* 1. EMPLOYEE SCORECARD CARD (LEFT) */}
+                <div className="rounded-2xl border border-neutral-200/80 bg-white shadow-xs overflow-hidden flex flex-col justify-between">
+                  {/* Card Header Wave */}
+                  <div className="bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-800 p-5 text-white flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/20 text-white font-black text-base shadow-sm ring-2 ring-white/30 backdrop-blur-xs">
+                        {activeEmployeeTarget.employee.firstName.charAt(0)}
+                        {activeEmployeeTarget.employee.lastName.charAt(0)}
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <h3 className="text-base font-black tracking-tight">
+                            {activeEmployeeTarget.employee.firstName} {activeEmployeeTarget.employee.lastName}
+                          </h3>
+                          <span className="h-4 w-4 rounded-full bg-white text-indigo-600 flex items-center justify-center text-[10px] font-black">
+                            ✓
+                          </span>
+                        </div>
+                        <div className="text-xs text-indigo-100 font-medium">
+                          {activeEmployeeTarget.employee.employeeCode || "EMP-1001"} | {activeEmployeeTarget.companyName || "Realty Smartz"}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold bg-white text-indigo-800 shadow-2xs">
+                        <Building2 className="h-3.5 w-3.5 text-indigo-600" />
+                        {activeEmployeeTarget.companyName || "Realty Smartz"}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedEmployeeId("")}
+                        className="px-2.5 py-1 rounded-xl text-xs font-bold bg-white/20 hover:bg-white/30 text-white border border-white/30 transition-all hover:scale-[1.02]"
+                        title="Close scorecard view"
+                      >
+                        ✕ Close
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Card Middle: Gauge + Designation/Dept boxes */}
+                  <div className="p-5 space-y-4 flex-1 flex flex-col justify-between">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                      {/* Circular Gauge */}
+                      <div className="flex flex-col items-center justify-center">
+                        <div className="relative flex h-36 w-36 items-center justify-center">
+                          <svg viewBox="0 0 160 160" className="h-full w-full -rotate-90">
+                            <circle cx="80" cy="80" r="62" fill="none" stroke="#f1f5f9" strokeWidth="12" />
+                            <circle
+                              cx="80"
+                              cy="80"
+                              r="62"
+                              fill="none"
+                              stroke={activeEmployeeTarget.scorecard.totalScore >= 100 ? "#10b981" : activeEmployeeTarget.scorecard.totalScore >= 50 ? "#6366f1" : "#f43f5e"}
+                              strokeWidth="12"
+                              strokeDasharray={`${(Math.min(100, Math.max(5, activeEmployeeTarget.scorecard.totalScore)) / 100) * (2 * Math.PI * 62)} ${2 * Math.PI * 62}`}
+                              strokeDashoffset="0"
+                              strokeLinecap="round"
+                              className="transition-all duration-700"
+                            />
+                          </svg>
+                          <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                            <span className="text-2xl font-black text-neutral-900 tracking-tight">
+                              {activeEmployeeTarget.scorecard.totalScore}%
+                            </span>
+                            {(() => {
+                              const sc = activeEmployeeTarget.scorecard.totalScore ?? 0;
+                              if (sc >= 100) {
+                                return (
+                                  <span className="text-[10px] font-bold text-emerald-600 flex items-center gap-0.5 mt-0.5">
+                                    Target Achieved <CheckCircle className="h-3 w-3 text-emerald-500 inline" />
+                                  </span>
+                                );
+                              }
+                              if (sc >= 50) {
+                                return (
+                                  <span className="text-[10px] font-bold text-indigo-600 flex items-center gap-0.5 mt-0.5">
+                                    On Track
+                                  </span>
+                                );
+                              }
+                              return (
+                                <span className="text-[10px] font-bold text-rose-600 flex items-center gap-0.5 mt-0.5">
+                                  {sc === 0 ? "Pending" : "Needs Attention"}
+                                </span>
+                              );
+                            })()}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Designation & Department Info Boxes */}
+                      <div className="space-y-2.5">
+                        <div className="p-3 rounded-xl border border-neutral-100 bg-neutral-50/70 flex items-center gap-3">
+                          <div className="h-8 w-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                            <Target className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                              Designation
+                            </div>
+                            <div className="text-xs font-bold text-neutral-800 truncate">
+                              {activeEmployeeTarget.employee.designation?.title || "Sales Executive"}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="p-3 rounded-xl border border-neutral-100 bg-neutral-50/70 flex items-center gap-3">
+                          <div className="h-8 w-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                            <Calendar className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                              Department
+                            </div>
+                            <div className="text-xs font-bold text-neutral-800 truncate">
+                              {activeEmployeeTarget.employee.department?.name || "Sales"}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Card Bottom: Current Target & Achieved stats */}
+                    {(() => {
+                      let targetRev = 0;
+                      let achievedRev = 0;
+                      (activeEmployeeTarget.items || []).forEach((it: any) => {
+                        if (it.unit === "INR") {
+                          targetRev += it.targetValue || 0;
+                          achievedRev += it.achievedValue || 0;
+                        }
+                      });
+                      if (achievedRev === 0 && activeEmployeeTarget.currentRevenue) {
+                        achievedRev = activeEmployeeTarget.currentRevenue || 0;
+                      }
+
+                      return (
+                        <div className="grid grid-cols-2 gap-3 pt-3 border-t border-neutral-100">
+                          <div className="p-3 rounded-xl border border-indigo-100 bg-indigo-50/40 flex items-center gap-2.5">
+                            <div className="h-7 w-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+                              <Target className="h-3.5 w-3.5" />
+                            </div>
+                            <div>
+                              <div className="text-[10px] font-bold uppercase text-neutral-400">
+                                Current Target
+                              </div>
+                              <div className="text-sm font-black text-neutral-900">
+                                {formatCurrency(targetRev)}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="p-3 rounded-xl border border-emerald-100 bg-emerald-50/40 flex items-center gap-2.5">
+                            <div className="h-7 w-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                              <CheckCircle className="h-3.5 w-3.5" />
+                            </div>
+                            <div>
+                              <div className="text-[10px] font-bold uppercase text-neutral-400">
+                                Achieved
+                              </div>
+                              <div className="text-sm font-black text-emerald-700">
+                                {formatCurrency(achievedRev)}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {/* Action Bar (Edit, Delete, Sync to Payroll) */}
+                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-neutral-100">
+                      <Button
+                        size="sm"
+                        onClick={() => openSyncModal(activeEmployeeTarget)}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl h-8 gap-1.5 shadow-2xs"
+                      >
+                        <Banknote className="h-3.5 w-3.5" />
+                        Sync to Payroll
+                      </Button>
+
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => openEditModal(activeEmployeeTarget)}
+                          className="text-xs rounded-xl h-8 px-3 text-neutral-700 hover:border-indigo-300 hover:bg-indigo-50/50"
+                        >
+                          <Edit2 className="h-3 w-3 mr-1" />
+                          Edit
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            if (confirm("Delete this target sheet completely?")) {
+                              deleteMutation.mutate({ id: activeEmployeeTarget.id });
+                            }
+                          }}
+                          className="text-xs rounded-xl h-8 px-2.5 text-rose-600 hover:bg-rose-50 border-rose-200"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. TARGET-WISE ACHIEVEMENT DETAILS (RIGHT) */}
+                <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-xs flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between border-b border-neutral-100 pb-3 mb-4">
+                      <div className="flex items-center gap-2">
+                        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+                          <BarChart2 className="h-4 w-4" />
+                        </div>
+                        <h3 className="text-sm font-bold text-neutral-900 tracking-tight">
+                          Target-wise Achievement Details
+                        </h3>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(activeEmployeeTarget)}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-xl transition-all"
+                      >
+                        <Edit2 className="h-3 w-3" />
+                        Customize Targets →
+                      </button>
+                    </div>
+
+                    {/* Progress Metric Rows */}
+                    <div className="space-y-4">
+                      {/* Attendance Discipline Row */}
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <div className="flex items-center gap-2">
+                            <div className="h-6 w-6 rounded-md bg-teal-50 text-teal-600 flex items-center justify-center">
+                              <Clock className="h-3.5 w-3.5" />
+                            </div>
+                            <span className="font-bold text-neutral-800">Attendance Discipline</span>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <span className="text-neutral-500 text-[11px]">
+                              Target: {activeEmployeeTarget.discipline?.expectedWorkingDays ?? 0} Days • Achieved: {activeEmployeeTarget.discipline?.earnedCredits ?? 0}
+                            </span>
+                            {(() => {
+                              const discPct = Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100);
+                              return (
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${discPct >= 100
+                                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                      : discPct >= 50
+                                        ? "bg-amber-50 text-amber-700 border-amber-200"
+                                        : "bg-rose-50 text-rose-700 border-rose-200"
+                                    }`}
+                                >
+                                  {discPct}%
+                                </span>
+                              );
+                            })()}
+                          </div>
+                        </div>
+                        <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ${Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100) >= 100
+                                ? "bg-emerald-500"
+                                : Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100) >= 50
+                                  ? "bg-amber-500"
+                                  : "bg-rose-500"
+                              }`}
+                            style={{
+                              width: `${Math.min(100, Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100))}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Items */}
+                      {(activeEmployeeTarget.items || []).map((it: any, i: number) => {
+                        const completion = Math.min(100, Math.round(it.itemCompletionRate || 0));
+                        let iconColor = "bg-indigo-50 text-indigo-600";
+                        let barColor = "bg-indigo-600";
+                        let badgeColor = "bg-indigo-50 text-indigo-700 border-indigo-200";
+
+                        if (completion >= 100) {
+                          iconColor = "bg-emerald-50 text-emerald-600";
+                          barColor = "bg-emerald-500";
+                          badgeColor = "bg-emerald-50 text-emerald-700 border-emerald-200";
+                        } else if (completion >= 80) {
+                          iconColor = "bg-blue-50 text-blue-600";
+                          barColor = "bg-blue-600";
+                          badgeColor = "bg-blue-50 text-blue-700 border-blue-200";
+                        } else if (completion >= 50) {
+                          iconColor = "bg-amber-50 text-amber-600";
+                          barColor = "bg-amber-500";
+                          badgeColor = "bg-amber-50 text-amber-700 border-amber-200";
+                        } else {
+                          iconColor = "bg-rose-50 text-rose-600";
+                          barColor = "bg-rose-500";
+                          badgeColor = "bg-rose-50 text-rose-700 border-rose-200";
+                        }
+
+                        return (
+                          <div key={it.id || i} className="space-y-1.5">
+                            <div className="flex items-center justify-between text-xs">
+                              <div className="flex items-center gap-2">
+                                <div className={`h-6 w-6 rounded-md ${iconColor} flex items-center justify-center`}>
+                                  <Target className="h-3.5 w-3.5" />
+                                </div>
+                                <span className="font-bold text-neutral-800 truncate max-w-[150px] sm:max-w-xs">
+                                  {it.title}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-3">
+                                <span className="text-neutral-500 text-[11px]">
+                                  Target: {it.unit === "INR" ? formatCurrency(it.targetValue) : `${it.targetValue} ${it.unit}`} • Achieved: {it.unit === "INR" ? formatCurrency(it.achievedValue) : `${it.achievedValue} ${it.unit}`}
+                                </span>
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeColor}`}>
+                                  {completion}%
+                                </span>
+                              </div>
+                            </div>
+                            <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
+                              <div
+                                className={`h-full rounded-full transition-all duration-500 ${barColor}`}
+                                style={{ width: `${Math.max(4, completion)}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-neutral-100 flex items-center justify-between text-[11px] text-neutral-400 mt-4">
+                    <span>Performance auto-computed on verified activity logs</span>
+                    <span className="font-bold text-indigo-600">Weight: 90% Deliverables + 10% Attendance</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* SECTION 6: DETAILED SCORECARD BREAKDOWN TABLE */}
+              <Card className="rounded-2xl border-neutral-200/80 bg-white shadow-xs overflow-hidden">
+                <div className="p-4 sm:p-5 border-b border-neutral-100 flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-2">
                     <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
                       <BarChart2 className="h-4 w-4" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-neutral-900 tracking-tight">
-                        Performance RAG Graph (All Periods)
+                      <h3 className="font-bold text-neutral-900 text-sm">
+                        Detailed Scorecard Breakdown
                       </h3>
                       <p className="text-[11px] text-neutral-500">
-                        Real-time performance across all companies
+                        Complete performance summary with targets and achievements
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 text-[11px] font-bold flex-wrap">
-                    <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
-                      <span className="h-2 w-2 rounded-full bg-rose-500 inline-block" />
-                      Red (&lt; 50%)
-                    </span>
-                    <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-                      <span className="h-2 w-2 rounded-full bg-amber-500 inline-block" />
-                      Amber (50-99%)
-                    </span>
-                    <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      <span className="h-2 w-2 rounded-full bg-emerald-500 inline-block" />
-                      Green (100%)
-                    </span>
+
+                  <div className="flex items-center gap-2 flex-wrap">
                     <button
                       type="button"
-                      onClick={() => setShowRagOverview(!showRagOverview)}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-neutral-500 hover:text-neutral-800 bg-neutral-100 hover:bg-neutral-200 px-2 py-1 rounded-lg transition-colors ml-1"
+                      onClick={() => openEditModal(activeEmployeeTarget)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-neutral-50 text-indigo-700 border border-indigo-200 text-xs font-bold shadow-2xs transition-all hover:scale-[1.01]"
                     >
-                      {showRagOverview ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                      <Edit2 className="h-3.5 w-3.5" />
+                      Change / Customize Targets
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => exportEmployeeScorecard(activeEmployeeTarget)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-bold shadow-2xs transition-all hover:scale-[1.01]"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Export Report
                     </button>
                   </div>
                 </div>
 
-                {/* 4-Company RAG Summary Cards with Icons & Status Indicators */}
-                {showRagOverview && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    {TARGET_COMPANIES.map((company) => {
-                      const comp = targetsData?.companyBreakdown?.find((c) => c.companyName === company);
-                      const avg = Math.min(100, Math.round((comp?.avgScore ?? 0) * 10) / 10);
-                      const rag = getRagMeta(avg);
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-neutral-50/80 border-b border-neutral-200 text-neutral-500 font-bold uppercase tracking-wider text-[10px]">
+                        <th className="py-3 px-4">METRIC</th>
+                        <th className="py-3 px-3">CATEGORY</th>
+                        <th className="py-3 px-4">TARGET</th>
+                        <th className="py-3 px-4">ACHIEVED</th>
+                        <th className="py-3 px-3 text-center">PERCENTAGE</th>
+                        <th className="py-3 px-4 text-center">STATUS</th>
+                        <th className="py-3 px-4 text-center">ACTION</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-neutral-100 font-medium">
+                      {/* Attendance Discipline Row */}
+                      <tr className="hover:bg-neutral-50/60 transition-colors">
+                        <td className="py-3.5 px-4">
+                          <strong className="text-neutral-900 block font-bold">Attendance Discipline</strong>
+                          <span className="text-[10px] text-neutral-400">Punctuality & Working Days</span>
+                        </td>
+                        <td className="py-3.5 px-3">
+                          <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-700">
+                            Attendance
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 font-semibold text-neutral-800">
+                          {activeEmployeeTarget.discipline?.expectedWorkingDays ?? 0} Days
+                        </td>
+                        <td className="py-3.5 px-4 font-bold text-neutral-900">
+                          {activeEmployeeTarget.discipline?.earnedCredits ?? 0} Days
+                        </td>
+                        {(() => {
+                          const discPct = Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100);
+                          const badgeCls =
+                            discPct >= 100
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : discPct >= 50
+                                ? "bg-amber-50 text-amber-700 border-amber-200"
+                                : "bg-rose-50 text-rose-700 border-rose-200";
+                          const statusLabel = discPct >= 100 ? "Achieved" : discPct >= 50 ? "On Track" : "Pending";
+                          return (
+                            <>
+                              <td className="py-3.5 px-3 text-center">
+                                <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black border ${badgeCls}`}>
+                                  {discPct}%
+                                </span>
+                              </td>
+                              <td className="py-3.5 px-4 text-center">
+                                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badgeCls}`}>
+                                  <span>{discPct >= 100 ? "✔" : discPct >= 50 ? "⏳" : "•"}</span>
+                                  {statusLabel}
+                                </span>
+                              </td>
+                            </>
+                          );
+                        })()}
+                        <td className="py-3.5 px-4 text-center">
+                          <span className="text-[10px] text-neutral-400 font-semibold italic">Standard (10%)</span>
+                        </td>
+                      </tr>
 
-                      let CompIcon = Building2;
-                      let iconColor = "text-rose-500 bg-rose-50";
-                      if (company === "Smartz Spaces") {
-                        CompIcon = Box;
-                        iconColor = "text-emerald-600 bg-emerald-50";
-                      } else if (company === "EngageXpert") {
-                        CompIcon = Send;
-                        iconColor = "text-indigo-600 bg-indigo-50";
-                      } else if (company === "BuySquad") {
-                        CompIcon = Briefcase;
-                        iconColor = "text-amber-600 bg-amber-50";
-                      }
+                      {/* Deliverables Rows */}
+                      {(activeEmployeeTarget.items || []).map((it: any) => {
+                        const completion = Math.min(100, Math.round(it.itemCompletionRate || 0));
+                        let statusPill = {
+                          label: "Achieved",
+                          classes: "bg-emerald-50 text-emerald-700 border-emerald-200",
+                          icon: "✔",
+                        };
+                        let pctClasses = "bg-emerald-50 text-emerald-700 border-emerald-200";
 
-                      // Subtext calculation
-                      const diff = avg - 100;
-                      const diffStr = diff >= 0 ? `+${diff}%` : `${diff}%`;
-                      const statusText =
-                        avg >= 100
-                          ? "Target Achieved (100%)"
-                          : avg >= 80
-                            ? `On Track (${diffStr})`
-                            : avg >= 50
-                              ? `Below Target (${diffStr})`
-                              : `Needs Attention (${diffStr})`;
-
-                      return (
-                        <div
-                          key={company}
-                          className="p-3.5 rounded-2xl border border-neutral-200/90 bg-white shadow-2xs space-y-2.5 hover:border-indigo-300 transition-all flex flex-col justify-between"
-                        >
-                          <div>
-                            <div className="flex items-center justify-between text-xs mb-2">
-                              <div className="flex items-center gap-2">
-                                <div className={`h-7 w-7 rounded-lg ${iconColor} flex items-center justify-center shrink-0`}>
-                                  <CompIcon className="h-4 w-4" />
-                                </div>
-                                <span className="font-extrabold text-neutral-900 truncate">{company}</span>
-                              </div>
-                              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black border ${rag.badgeClass}`}>
-                                {avg}%
-                              </span>
-                            </div>
-                            <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
-                              <div
-                                className={`h-full rounded-full transition-all duration-500 ${rag.barClass}`}
-                                style={{ width: `${Math.max(4, avg)}%` }}
-                              />
-                            </div>
-                          </div>
-
-                          <div className="flex items-center justify-between text-[11px] font-semibold text-neutral-500 pt-1 border-t border-neutral-100">
-                            <span className="truncate">{statusText}</span>
-                            <ArrowRight className="h-3 w-3 text-neutral-400 shrink-0" />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </Card>
-
-            {/* SECTION 3: EMPLOYEE PERFORMANCE RANKING LEADERBOARD */}
-            <EmployeeLeaderboardTable
-              targets={filteredTargets}
-              selectedEmployeeId={selectedEmployeeId}
-              onSelectEmployee={(empId) => setSelectedEmployeeId(empId)}
-            />
-
-            {/* SECTION 4: UNIFIED EMPLOYEE FILTER TOOLBAR */}
-            <div className="rounded-2xl border border-neutral-200/80 bg-white p-3 sm:p-4 shadow-xs">
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 items-center">
-                {/* Search employee */}
-                <div className="relative col-span-2 sm:col-span-1 min-w-0">
-                  <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-neutral-400" />
-                  <Input
-                    placeholder="Search employee..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-8.5 h-9 rounded-xl border-neutral-200 text-xs focus:border-indigo-500 bg-neutral-50/50"
-                  />
-                </div>
-
-                {/* Company Filter */}
-                <div className="relative min-w-0">
-                  <select
-                    value={selectedCompany}
-                    onChange={(e) => setSelectedCompany(e.target.value)}
-                    className="w-full h-9 rounded-xl border border-neutral-200 bg-neutral-50/50 px-2.5 text-xs font-semibold text-neutral-700 outline-none truncate focus:border-indigo-500 focus:bg-white"
-                  >
-                    <option value="ALL">All Companies</option>
-                    {TARGET_COMPANIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Year Filter */}
-                <div className="relative min-w-0">
-                  <select
-                    value={selectedYear}
-                    onChange={(e) => setSelectedYear(parseInt(e.target.value, 10))}
-                    className="w-full h-9 rounded-xl border border-neutral-200 bg-neutral-50/50 px-2.5 text-xs font-semibold text-neutral-700 outline-none truncate focus:border-indigo-500 focus:bg-white"
-                  >
-                    {[currentYear - 1, currentYear, currentYear + 1].map((y) => (
-                      <option key={y} value={y}>
-                        {y}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Month Filter */}
-                <div className="relative min-w-0">
-                  <select
-                    value={selectedMonth}
-                    onChange={(e) => setSelectedMonth(e.target.value)}
-                    className="w-full h-9 rounded-xl border border-neutral-200 bg-neutral-50/50 px-2.5 text-xs font-semibold text-neutral-700 outline-none truncate focus:border-indigo-500 focus:bg-white"
-                  >
-                    <option value="ALL">All Months</option>
-                    {MONTHS.map((m, idx) => (
-                      <option key={m} value={String(idx + 1)}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Department Filter */}
-                <div className="relative min-w-0">
-                  <select
-                    value={selectedDept}
-                    onChange={(e) => setSelectedDept(e.target.value)}
-                    className="w-full h-9 rounded-xl border border-neutral-200 bg-neutral-50/50 px-2.5 text-xs font-semibold text-neutral-700 outline-none truncate focus:border-indigo-500 focus:bg-white"
-                  >
-                    <option value="ALL">All Departments</option>
-                    {(departmentsData ?? []).map((d: any) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Employee Filter */}
-                <div className="relative min-w-0">
-                  <select
-                    value={activeEmployeeTarget?.employeeId || ""}
-                    onChange={(e) => setSelectedEmployeeId(e.target.value)}
-                    className="w-full h-9 rounded-xl border border-indigo-300 bg-indigo-50/70 px-3 text-xs font-bold text-indigo-950 outline-none truncate shadow-2xs focus:border-indigo-600 focus:bg-white"
-                  >
-                    <option value="">
-                      {filteredTargets.length === 0 ? "No targets found" : "Select Employee to View..."}
-                    </option>
-                    {filteredTargets.map((t) => (
-                      <option key={t.employeeId} value={t.employeeId}>
-                        {t.employee.firstName} {t.employee.lastName} ({t.companyName || "RS"}) - {t.scorecard.totalScore}%
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {/* SECTION 5: 2-COLUMN EMPLOYEE SCORECARD + TARGET-WISE ACHIEVEMENT DETAILS */}
-            {targetsLoading ? (
-              <Card className="p-12 text-center rounded-2xl bg-white border border-neutral-200 shadow-xs space-y-3">
-                <Loader2 className="h-8 w-8 text-indigo-600 animate-spin mx-auto" />
-                <p className="text-xs font-semibold text-neutral-600">Loading scorecard...</p>
-              </Card>
-            ) : activeEmployeeTarget ? (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  {/* 1. EMPLOYEE SCORECARD CARD (LEFT) */}
-                  <div className="rounded-2xl border border-neutral-200/80 bg-white shadow-xs overflow-hidden flex flex-col justify-between">
-                    {/* Card Header Wave */}
-                    <div className="bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-800 p-5 text-white flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/20 text-white font-black text-base shadow-sm ring-2 ring-white/30 backdrop-blur-xs">
-                          {activeEmployeeTarget.employee.firstName.charAt(0)}
-                          {activeEmployeeTarget.employee.lastName.charAt(0)}
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <h3 className="text-base font-black tracking-tight">
-                              {activeEmployeeTarget.employee.firstName} {activeEmployeeTarget.employee.lastName}
-                            </h3>
-                            <span className="h-4 w-4 rounded-full bg-white text-indigo-600 flex items-center justify-center text-[10px] font-black">
-                              ✓
-                            </span>
-                          </div>
-                          <div className="text-xs text-indigo-100 font-medium">
-                            {activeEmployeeTarget.employee.employeeCode || "EMP-1001"} | {activeEmployeeTarget.companyName || "Realty Smartz"}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold bg-white text-indigo-800 shadow-2xs">
-                          <Building2 className="h-3.5 w-3.5 text-indigo-600" />
-                          {activeEmployeeTarget.companyName || "Realty Smartz"}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedEmployeeId("")}
-                          className="px-2.5 py-1 rounded-xl text-xs font-bold bg-white/20 hover:bg-white/30 text-white border border-white/30 transition-all hover:scale-[1.02]"
-                          title="Close scorecard view"
-                        >
-                          ✕ Close
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Card Middle: Gauge + Designation/Dept boxes */}
-                    <div className="p-5 space-y-4 flex-1 flex flex-col justify-between">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-                        {/* Circular Gauge */}
-                        <div className="flex flex-col items-center justify-center">
-                          <div className="relative flex h-36 w-36 items-center justify-center">
-                            <svg viewBox="0 0 160 160" className="h-full w-full -rotate-90">
-                              <circle cx="80" cy="80" r="62" fill="none" stroke="#f1f5f9" strokeWidth="12" />
-                              <circle
-                                cx="80"
-                                cy="80"
-                                r="62"
-                                fill="none"
-                                stroke={activeEmployeeTarget.scorecard.totalScore >= 100 ? "#10b981" : activeEmployeeTarget.scorecard.totalScore >= 50 ? "#6366f1" : "#f43f5e"}
-                                strokeWidth="12"
-                                strokeDasharray={`${(Math.min(100, Math.max(5, activeEmployeeTarget.scorecard.totalScore)) / 100) * (2 * Math.PI * 62)} ${2 * Math.PI * 62}`}
-                                strokeDashoffset="0"
-                                strokeLinecap="round"
-                                className="transition-all duration-700"
-                              />
-                            </svg>
-                            <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-                              <span className="text-2xl font-black text-neutral-900 tracking-tight">
-                                {activeEmployeeTarget.scorecard.totalScore}%
-                              </span>
-                              {(() => {
-                                const sc = activeEmployeeTarget.scorecard.totalScore ?? 0;
-                                if (sc >= 100) {
-                                  return (
-                                    <span className="text-[10px] font-bold text-emerald-600 flex items-center gap-0.5 mt-0.5">
-                                      Target Achieved <CheckCircle className="h-3 w-3 text-emerald-500 inline" />
-                                    </span>
-                                  );
-                                }
-                                if (sc >= 50) {
-                                  return (
-                                    <span className="text-[10px] font-bold text-indigo-600 flex items-center gap-0.5 mt-0.5">
-                                      On Track
-                                    </span>
-                                  );
-                                }
-                                return (
-                                  <span className="text-[10px] font-bold text-rose-600 flex items-center gap-0.5 mt-0.5">
-                                    {sc === 0 ? "Pending" : "Needs Attention"}
-                                  </span>
-                                );
-                              })()}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Designation & Department Info Boxes */}
-                        <div className="space-y-2.5">
-                          <div className="p-3 rounded-xl border border-neutral-100 bg-neutral-50/70 flex items-center gap-3">
-                            <div className="h-8 w-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                              <Target className="h-4 w-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-                                Designation
-                              </div>
-                              <div className="text-xs font-bold text-neutral-800 truncate">
-                                {activeEmployeeTarget.employee.designation?.title || "Sales Executive"}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="p-3 rounded-xl border border-neutral-100 bg-neutral-50/70 flex items-center gap-3">
-                            <div className="h-8 w-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                              <Calendar className="h-4 w-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-                                Department
-                              </div>
-                              <div className="text-xs font-bold text-neutral-800 truncate">
-                                {activeEmployeeTarget.employee.department?.name || "Sales"}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Card Bottom: Current Target & Achieved stats */}
-                      {(() => {
-                        let targetRev = 0;
-                        let achievedRev = 0;
-                        (activeEmployeeTarget.items || []).forEach((it: any) => {
-                          if (it.unit === "INR") {
-                            targetRev += it.targetValue || 0;
-                            achievedRev += it.achievedValue || 0;
-                          }
-                        });
-                        if (achievedRev === 0 && activeEmployeeTarget.currentRevenue) {
-                          achievedRev = activeEmployeeTarget.currentRevenue || 0;
+                        if (completion >= 100) {
+                          statusPill = { label: "Achieved", classes: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: "✔" };
+                          pctClasses = "bg-emerald-50 text-emerald-700 border-emerald-200";
+                        } else if (completion >= 80) {
+                          statusPill = { label: "On Track", classes: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: "✔" };
+                          pctClasses = "bg-blue-50 text-blue-700 border-blue-200";
+                        } else if (completion >= 50) {
+                          statusPill = { label: "Pending", classes: "bg-amber-50 text-amber-700 border-amber-200", icon: "⏳" };
+                          pctClasses = "bg-amber-50 text-amber-700 border-amber-200";
+                        } else {
+                          statusPill = { label: "Pending", classes: "bg-amber-50 text-amber-700 border-amber-200", icon: "⏳" };
+                          pctClasses = "bg-rose-50 text-rose-700 border-rose-200";
                         }
 
                         return (
-                          <div className="grid grid-cols-2 gap-3 pt-3 border-t border-neutral-100">
-                            <div className="p-3 rounded-xl border border-indigo-100 bg-indigo-50/40 flex items-center gap-2.5">
-                              <div className="h-7 w-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
-                                <Target className="h-3.5 w-3.5" />
-                              </div>
-                              <div>
-                                <div className="text-[10px] font-bold uppercase text-neutral-400">
-                                  Current Target
-                                </div>
-                                <div className="text-sm font-black text-neutral-900">
-                                  {formatCurrency(targetRev)}
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="p-3 rounded-xl border border-emerald-100 bg-emerald-50/40 flex items-center gap-2.5">
-                              <div className="h-7 w-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                                <CheckCircle className="h-3.5 w-3.5" />
-                              </div>
-                              <div>
-                                <div className="text-[10px] font-bold uppercase text-neutral-400">
-                                  Achieved
-                                </div>
-                                <div className="text-sm font-black text-emerald-700">
-                                  {formatCurrency(achievedRev)}
-                                </div>
-                              </div>
-                            </div>
-                          </div>
+                          <tr key={it.id} className="hover:bg-neutral-50/60 transition-colors">
+                            <td className="py-3.5 px-4">
+                              <strong className="text-neutral-900 block font-bold">{it.title}</strong>
+                              {it.notes && <span className="text-[10px] text-neutral-400 block">{it.notes}</span>}
+                            </td>
+                            <td className="py-3.5 px-3">
+                              <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-700">
+                                {it.category || "General"}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-4 font-semibold text-neutral-800">
+                              {it.unit === "INR" ? formatCurrency(it.targetValue) : `${it.targetValue} ${it.unit}`}
+                            </td>
+                            <td className="py-3.5 px-4 font-bold text-neutral-900">
+                              {it.unit === "INR" ? formatCurrency(it.achievedValue) : `${it.achievedValue} ${it.unit}`}
+                            </td>
+                            <td className="py-3.5 px-3 text-center">
+                              <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black border ${pctClasses}`}>
+                                {completion}%
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-4 text-center">
+                              <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusPill.classes}`}>
+                                <span>{statusPill.icon}</span>
+                                {statusPill.label}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-4 text-center">
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(activeEmployeeTarget)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] border border-indigo-200 transition-colors"
+                                title="Edit target metric, value, unit or weight"
+                              >
+                                <Edit2 className="h-3 w-3" />
+                                Edit
+                              </button>
+                            </td>
+                          </tr>
                         );
-                      })()}
-
-                      {/* Action Bar (Edit, Delete, Sync to Payroll) */}
-                      <div className="flex items-center justify-between gap-2 pt-3 border-t border-neutral-100">
-                        <Button
-                          size="sm"
-                          onClick={() => openSyncModal(activeEmployeeTarget)}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl h-8 gap-1.5 shadow-2xs"
-                        >
-                          <Banknote className="h-3.5 w-3.5" />
-                          Sync to Payroll
-                        </Button>
-
-                        <div className="flex items-center gap-1.5">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => openEditModal(activeEmployeeTarget)}
-                            className="text-xs rounded-xl h-8 px-3 text-neutral-700 hover:border-indigo-300 hover:bg-indigo-50/50"
-                          >
-                            <Edit2 className="h-3 w-3 mr-1" />
-                            Edit
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              if (confirm("Delete this target sheet completely?")) {
-                                deleteMutation.mutate({ id: activeEmployeeTarget.id });
-                              }
-                            }}
-                            className="text-xs rounded-xl h-8 px-2.5 text-rose-600 hover:bg-rose-50 border-rose-200"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 2. TARGET-WISE ACHIEVEMENT DETAILS (RIGHT) */}
-                  <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-xs flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between border-b border-neutral-100 pb-3 mb-4">
-                        <div className="flex items-center gap-2">
-                          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-                            <BarChart2 className="h-4 w-4" />
-                          </div>
-                          <h3 className="text-sm font-bold text-neutral-900 tracking-tight">
-                            Target-wise Achievement Details
-                          </h3>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(activeEmployeeTarget)}
-                          className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-xl transition-all"
-                        >
-                          <Edit2 className="h-3 w-3" />
-                          Customize Targets →
-                        </button>
-                      </div>
-
-                      {/* Progress Metric Rows */}
-                      <div className="space-y-4">
-                        {/* Attendance Discipline Row */}
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between text-xs">
-                            <div className="flex items-center gap-2">
-                              <div className="h-6 w-6 rounded-md bg-teal-50 text-teal-600 flex items-center justify-center">
-                                <Clock className="h-3.5 w-3.5" />
-                              </div>
-                              <span className="font-bold text-neutral-800">Attendance Discipline</span>
-                            </div>
-                            <div className="flex items-center gap-3">
-                              <span className="text-neutral-500 text-[11px]">
-                                Target: {activeEmployeeTarget.discipline?.expectedWorkingDays ?? 0} Days • Achieved: {activeEmployeeTarget.discipline?.earnedCredits ?? 0}
-                              </span>
-                              {(() => {
-                                const discPct = Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100);
-                                return (
-                                  <span
-                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                                      discPct >= 100
-                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                        : discPct >= 50
-                                        ? "bg-amber-50 text-amber-700 border-amber-200"
-                                        : "bg-rose-50 text-rose-700 border-rose-200"
-                                    }`}
-                                  >
-                                    {discPct}%
-                                  </span>
-                                );
-                              })()}
-                            </div>
-                          </div>
-                          <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
-                            <div
-                              className={`h-full rounded-full transition-all duration-500 ${
-                                Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100) >= 100
-                                  ? "bg-emerald-500"
-                                  : Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100) >= 50
-                                  ? "bg-amber-500"
-                                  : "bg-rose-500"
-                              }`}
-                              style={{
-                                width: `${Math.min(100, Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100))}%`,
-                              }}
-                            />
-                          </div>
-                        </div>
-
-                        {/* Items */}
-                        {(activeEmployeeTarget.items || []).map((it: any, i: number) => {
-                          const completion = Math.min(100, Math.round(it.itemCompletionRate || 0));
-                          let iconColor = "bg-indigo-50 text-indigo-600";
-                          let barColor = "bg-indigo-600";
-                          let badgeColor = "bg-indigo-50 text-indigo-700 border-indigo-200";
-
-                          if (completion >= 100) {
-                            iconColor = "bg-emerald-50 text-emerald-600";
-                            barColor = "bg-emerald-500";
-                            badgeColor = "bg-emerald-50 text-emerald-700 border-emerald-200";
-                          } else if (completion >= 80) {
-                            iconColor = "bg-blue-50 text-blue-600";
-                            barColor = "bg-blue-600";
-                            badgeColor = "bg-blue-50 text-blue-700 border-blue-200";
-                          } else if (completion >= 50) {
-                            iconColor = "bg-amber-50 text-amber-600";
-                            barColor = "bg-amber-500";
-                            badgeColor = "bg-amber-50 text-amber-700 border-amber-200";
-                          } else {
-                            iconColor = "bg-rose-50 text-rose-600";
-                            barColor = "bg-rose-500";
-                            badgeColor = "bg-rose-50 text-rose-700 border-rose-200";
-                          }
-
-                          return (
-                            <div key={it.id || i} className="space-y-1.5">
-                              <div className="flex items-center justify-between text-xs">
-                                <div className="flex items-center gap-2">
-                                  <div className={`h-6 w-6 rounded-md ${iconColor} flex items-center justify-center`}>
-                                    <Target className="h-3.5 w-3.5" />
-                                  </div>
-                                  <span className="font-bold text-neutral-800 truncate max-w-[150px] sm:max-w-xs">
-                                    {it.title}
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-3">
-                                  <span className="text-neutral-500 text-[11px]">
-                                    Target: {it.unit === "INR" ? formatCurrency(it.targetValue) : `${it.targetValue} ${it.unit}`} • Achieved: {it.unit === "INR" ? formatCurrency(it.achievedValue) : `${it.achievedValue} ${it.unit}`}
-                                  </span>
-                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeColor}`}>
-                                    {completion}%
-                                  </span>
-                                </div>
-                              </div>
-                              <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
-                                <div
-                                  className={`h-full rounded-full transition-all duration-500 ${barColor}`}
-                                  style={{ width: `${Math.max(4, completion)}%` }}
-                                />
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="pt-3 border-t border-neutral-100 flex items-center justify-between text-[11px] text-neutral-400 mt-4">
-                      <span>Performance auto-computed on verified activity logs</span>
-                      <span className="font-bold text-indigo-600">Weight: 90% Deliverables + 10% Attendance</span>
-                    </div>
-                  </div>
+                      })}
+                    </tbody>
+                  </table>
                 </div>
-
-                {/* SECTION 6: DETAILED SCORECARD BREAKDOWN TABLE */}
-                <Card className="rounded-2xl border-neutral-200/80 bg-white shadow-xs overflow-hidden">
-                  <div className="p-4 sm:p-5 border-b border-neutral-100 flex items-center justify-between gap-2 flex-wrap">
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-                        <BarChart2 className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-neutral-900 text-sm">
-                          Detailed Scorecard Breakdown
-                        </h3>
-                        <p className="text-[11px] text-neutral-500">
-                          Complete performance summary with targets and achievements
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(activeEmployeeTarget)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-neutral-50 text-indigo-700 border border-indigo-200 text-xs font-bold shadow-2xs transition-all hover:scale-[1.01]"
-                      >
-                        <Edit2 className="h-3.5 w-3.5" />
-                        Change / Customize Targets
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => exportEmployeeScorecard(activeEmployeeTarget)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-bold shadow-2xs transition-all hover:scale-[1.01]"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        Export Report
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs">
-                      <thead>
-                        <tr className="bg-neutral-50/80 border-b border-neutral-200 text-neutral-500 font-bold uppercase tracking-wider text-[10px]">
-                          <th className="py-3 px-4">METRIC</th>
-                          <th className="py-3 px-3">CATEGORY</th>
-                          <th className="py-3 px-4">TARGET</th>
-                          <th className="py-3 px-4">ACHIEVED</th>
-                          <th className="py-3 px-3 text-center">PERCENTAGE</th>
-                          <th className="py-3 px-4 text-center">STATUS</th>
-                          <th className="py-3 px-4 text-center">ACTION</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-neutral-100 font-medium">
-                        {/* Attendance Discipline Row */}
-                        <tr className="hover:bg-neutral-50/60 transition-colors">
-                          <td className="py-3.5 px-4">
-                            <strong className="text-neutral-900 block font-bold">Attendance Discipline</strong>
-                            <span className="text-[10px] text-neutral-400">Punctuality & Working Days</span>
-                          </td>
-                          <td className="py-3.5 px-3">
-                            <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-700">
-                              Attendance
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-4 font-semibold text-neutral-800">
-                            {activeEmployeeTarget.discipline?.expectedWorkingDays ?? 0} Days
-                          </td>
-                          <td className="py-3.5 px-4 font-bold text-neutral-900">
-                            {activeEmployeeTarget.discipline?.earnedCredits ?? 0} Days
-                          </td>
-                          {(() => {
-                            const discPct = Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100);
-                            const badgeCls =
-                              discPct >= 100
-                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                : discPct >= 50
-                                ? "bg-amber-50 text-amber-700 border-amber-200"
-                                : "bg-rose-50 text-rose-700 border-rose-200";
-                            const statusLabel = discPct >= 100 ? "Achieved" : discPct >= 50 ? "On Track" : "Pending";
-                            return (
-                              <>
-                                <td className="py-3.5 px-3 text-center">
-                                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black border ${badgeCls}`}>
-                                    {discPct}%
-                                  </span>
-                                </td>
-                                <td className="py-3.5 px-4 text-center">
-                                  <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badgeCls}`}>
-                                    <span>{discPct >= 100 ? "✔" : discPct >= 50 ? "⏳" : "•"}</span>
-                                    {statusLabel}
-                                  </span>
-                                </td>
-                              </>
-                            );
-                          })()}
-                          <td className="py-3.5 px-4 text-center">
-                            <span className="text-[10px] text-neutral-400 font-semibold italic">Standard (10%)</span>
-                          </td>
-                        </tr>
-
-                        {/* Deliverables Rows */}
-                        {(activeEmployeeTarget.items || []).map((it: any) => {
-                          const completion = Math.min(100, Math.round(it.itemCompletionRate || 0));
-                          let statusPill = {
-                            label: "Achieved",
-                            classes: "bg-emerald-50 text-emerald-700 border-emerald-200",
-                            icon: "✔",
-                          };
-                          let pctClasses = "bg-emerald-50 text-emerald-700 border-emerald-200";
-
-                          if (completion >= 100) {
-                            statusPill = { label: "Achieved", classes: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: "✔" };
-                            pctClasses = "bg-emerald-50 text-emerald-700 border-emerald-200";
-                          } else if (completion >= 80) {
-                            statusPill = { label: "On Track", classes: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: "✔" };
-                            pctClasses = "bg-blue-50 text-blue-700 border-blue-200";
-                          } else if (completion >= 50) {
-                            statusPill = { label: "Pending", classes: "bg-amber-50 text-amber-700 border-amber-200", icon: "⏳" };
-                            pctClasses = "bg-amber-50 text-amber-700 border-amber-200";
-                          } else {
-                            statusPill = { label: "Pending", classes: "bg-amber-50 text-amber-700 border-amber-200", icon: "⏳" };
-                            pctClasses = "bg-rose-50 text-rose-700 border-rose-200";
-                          }
-
-                          return (
-                            <tr key={it.id} className="hover:bg-neutral-50/60 transition-colors">
-                              <td className="py-3.5 px-4">
-                                <strong className="text-neutral-900 block font-bold">{it.title}</strong>
-                                {it.notes && <span className="text-[10px] text-neutral-400 block">{it.notes}</span>}
-                              </td>
-                              <td className="py-3.5 px-3">
-                                <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-700">
-                                  {it.category || "General"}
-                                </span>
-                              </td>
-                              <td className="py-3.5 px-4 font-semibold text-neutral-800">
-                                {it.unit === "INR" ? formatCurrency(it.targetValue) : `${it.targetValue} ${it.unit}`}
-                              </td>
-                              <td className="py-3.5 px-4 font-bold text-neutral-900">
-                                {it.unit === "INR" ? formatCurrency(it.achievedValue) : `${it.achievedValue} ${it.unit}`}
-                              </td>
-                              <td className="py-3.5 px-3 text-center">
-                                <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black border ${pctClasses}`}>
-                                  {completion}%
-                                </span>
-                              </td>
-                              <td className="py-3.5 px-4 text-center">
-                                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusPill.classes}`}>
-                                  <span>{statusPill.icon}</span>
-                                  {statusPill.label}
-                                </span>
-                              </td>
-                              <td className="py-3.5 px-4 text-center">
-                                <button
-                                  type="button"
-                                  onClick={() => openEditModal(activeEmployeeTarget)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] border border-indigo-200 transition-colors"
-                                  title="Edit target metric, value, unit or weight"
-                                >
-                                  <Edit2 className="h-3 w-3" />
-                                  Edit
-                                </button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </Card>
-              </div>
-            ) : filteredTargets.length === 0 ? (
-              <Card className="rounded-2xl border-neutral-200 p-12 text-center bg-white shadow-xs">
-                <Target className="h-10 w-10 text-neutral-300 mx-auto mb-2" />
-                <h3 className="font-bold text-neutral-800">No Target Sheets Found</h3>
-                <p className="text-xs text-neutral-500 mt-1">Assign a target sheet to start tracking performance.</p>
-                <Button onClick={() => openCreateModal()} className="mt-4 bg-[#0284C7] text-white rounded-xl text-xs font-bold">
-                  Assign First Target
-                </Button>
               </Card>
-            ) : null}
+            </div>
+          ) : filteredTargets.length === 0 ? (
+            <Card className="rounded-2xl border-neutral-200 p-12 text-center bg-white shadow-xs">
+              <Target className="h-10 w-10 text-neutral-300 mx-auto mb-2" />
+              <h3 className="font-bold text-neutral-800">No Target Sheets Found</h3>
+              <p className="text-xs text-neutral-500 mt-1">Assign a target sheet to start tracking performance.</p>
+              <Button onClick={() => openCreateModal()} className="mt-4 bg-[#0284C7] text-white rounded-xl text-xs font-bold">
+                Assign First Target
+              </Button>
+            </Card>
+          ) : null}
+        </div>
+      )}
+
+      {/* TAB 2: COMPANY-WISE CALCULATIONS (4 COMPANIES) */}
+      {activeTab === "companies" && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-neutral-900">
+                Company-Wise Performance & Calculations
+              </h2>
+              <p className="text-xs text-neutral-500">
+                Aggregated deliverables, gross revenue, site visits, and team metrics across all 4 companies.
+              </p>
+            </div>
           </div>
-        )}
 
-            {/* TAB 2: COMPANY-WISE CALCULATIONS (4 COMPANIES) */}
-            {activeTab === "companies" && (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-base font-bold text-neutral-900">
-                      Company-Wise Performance & Calculations
-                    </h2>
-                    <p className="text-xs text-neutral-500">
-                      Aggregated deliverables, gross revenue, site visits, and team metrics across all 4 companies.
-                    </p>
-                  </div>
-                </div>
+          {/* Visual 4-Company Comparative Bar & Gauge Graph */}
+          <CompanyComparisonGraph
+            companies={TARGET_COMPANIES.map((company) => {
+              const comp = targetsData?.companyBreakdown?.find((c) => c.companyName === company);
+              const activeCount = (rosterData?.activeEmployees ?? [])
+                .filter((e: any) => !isExemptFromPerformanceTargets(e))
+                .filter(
+                  (e: any) => (e.companyName || "Realty Smartz") === company
+                ).length;
+              return {
+                name: company,
+                activeCount,
+                totalTargetRev: comp?.targetRevenue || 0,
+                totalAchievedRev: comp?.achievedRevenue || 0,
+                totalTargetBookings: comp?.targetBookings || 0,
+                totalAchievedBookings: comp?.achievedBookings || 0,
+                avgScore: comp?.avgScore || 0,
+              };
+            })}
+          />
 
-                {/* Visual 4-Company Comparative Bar & Gauge Graph */}
-                <CompanyComparisonGraph
-                  companies={TARGET_COMPANIES.map((company) => {
-                    const comp = targetsData?.companyBreakdown?.find((c) => c.companyName === company);
-                    const activeCount = (rosterData?.activeEmployees ?? [])
-                      .filter((e: any) => !isExemptFromPerformanceTargets(e))
-                      .filter(
-                        (e: any) => (e.companyName || "Realty Smartz") === company
-                      ).length;
-                    return {
-                      name: company,
-                      activeCount,
-                      totalTargetRev: comp?.targetRevenue || 0,
-                      totalAchievedRev: comp?.achievedRevenue || 0,
-                      totalTargetBookings: comp?.targetBookings || 0,
-                      totalAchievedBookings: comp?.achievedBookings || 0,
-                      avgScore: comp?.avgScore || 0,
-                    };
-                  })}
-                />
+          {/* 4 Company Cards Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {TARGET_COMPANIES.map((company) => {
+              const compData = targetsData?.companyBreakdown?.find((c) => c.companyName === company) || {
+                companyName: company,
+                targetsCount: 0,
+                targetRevenue: 0,
+                achievedRevenue: 0,
+                targetVisits: 0,
+                achievedVisits: 0,
+                targetBookings: 0,
+                achievedBookings: 0,
+                targetCalls: 0,
+                achievedCalls: 0,
+                targetLeads: 0,
+                achievedLeads: 0,
+                avgScore: 0,
+                revenueProgressPct: 0,
+              };
 
-                {/* 4 Company Cards Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {TARGET_COMPANIES.map((company) => {
-                    const compData = targetsData?.companyBreakdown?.find((c) => c.companyName === company) || {
-                      companyName: company,
-                      targetsCount: 0,
-                      targetRevenue: 0,
-                      achievedRevenue: 0,
-                      targetVisits: 0,
-                      achievedVisits: 0,
-                      targetBookings: 0,
-                      achievedBookings: 0,
-                      targetCalls: 0,
-                      achievedCalls: 0,
-                      targetLeads: 0,
-                      achievedLeads: 0,
-                      avgScore: 0,
-                      revenueProgressPct: 0,
-                    };
-
-                    return (
-                      <Card
-                        key={company}
-                        className="rounded-2xl border border-neutral-200/90 bg-white p-5 shadow-xs hover:border-sky-300 transition-all flex flex-col justify-between"
-                      >
-                        <div className="space-y-3">
-                          {/* Header */}
-                          <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
-                            <div className="flex items-center gap-3">
-                              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-100 text-[#0284C7] font-black text-sm">
-                                {company.substring(0, 2).toUpperCase()}
-                              </div>
-                              <div>
-                                <h3 className="font-bold text-neutral-900 text-sm">{company}</h3>
-                                <span className="text-[11px] text-neutral-400 font-medium">
-                                  {compData.targetsCount} Active Target Sheets
-                                </span>
-                              </div>
-                            </div>
-
-                            <div className="text-right">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
-                                Avg Score
-                              </span>
-                              <span className="text-lg font-black text-[#0284C7]">
-                                {compData.avgScore}%
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Revenue Progress */}
-                          <div className="space-y-1.5 p-3 rounded-xl bg-neutral-50/80 border border-neutral-100">
-                            <div className="flex items-center justify-between text-xs">
-                              <span className="text-neutral-500 font-semibold">Revenue Target vs Achieved</span>
-                              <strong className="text-emerald-700 font-bold">
-                                {formatCurrency(compData.achievedRevenue)} / {formatCurrency(compData.targetRevenue)}
-                              </strong>
-                            </div>
-                            <div className="h-2 w-full rounded-full bg-neutral-200 overflow-hidden">
-                              <div
-                                className="h-full rounded-full bg-emerald-600 transition-all duration-500"
-                                style={{ width: `${compData.revenueProgressPct}%` }}
-                              />
-                            </div>
-                            <div className="flex justify-between text-[10px] text-neutral-400 font-medium pt-0.5">
-                              <span>Revenue Progress</span>
-                              <span className="font-bold text-emerald-800">{compData.revenueProgressPct}% Closed</span>
-                            </div>
-                          </div>
-
-                          {/* Metrics 4-Box Grid */}
-                          <div className="grid grid-cols-2 gap-2 text-xs">
-                            <div className="p-2.5 rounded-xl border border-neutral-100 bg-white">
-                              <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">
-                                Site Visits
-                              </span>
-                              <div className="flex items-baseline gap-1 mt-0.5">
-                                <strong className="text-sm font-bold text-neutral-900">{compData.achievedVisits}</strong>
-                                <span className="text-[11px] text-neutral-400 font-medium">/ {compData.targetVisits}</span>
-                              </div>
-                            </div>
-
-                            <div className="p-2.5 rounded-xl border border-neutral-100 bg-white">
-                              <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">
-                                Closed Bookings
-                              </span>
-                              <div className="flex items-baseline gap-1 mt-0.5">
-                                <strong className="text-sm font-bold text-neutral-900">{compData.achievedBookings}</strong>
-                                <span className="text-[11px] text-neutral-400 font-medium">/ {compData.targetBookings}</span>
-                              </div>
-                            </div>
-
-                            <div className="p-2.5 rounded-xl border border-neutral-100 bg-white">
-                              <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">
-                                Outbound Calls
-                              </span>
-                              <div className="flex items-baseline gap-1 mt-0.5">
-                                <strong className="text-sm font-bold text-sky-800">{compData.achievedCalls}</strong>
-                                <span className="text-[11px] text-neutral-400 font-medium">/ {compData.targetCalls || "—"}</span>
-                              </div>
-                            </div>
-
-                            <div className="p-2.5 rounded-xl border border-neutral-100 bg-white">
-                              <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">
-                                Qualified Leads
-                              </span>
-                              <div className="flex items-baseline gap-1 mt-0.5">
-                                <strong className="text-sm font-bold text-sky-800">{compData.achievedLeads}</strong>
-                                <span className="text-[11px] text-neutral-400 font-medium">/ {compData.targetLeads || "—"}</span>
-                              </div>
-                            </div>
-                          </div>
+              return (
+                <Card
+                  key={company}
+                  className="rounded-2xl border border-neutral-200/90 bg-white p-5 shadow-xs hover:border-sky-300 transition-all flex flex-col justify-between"
+                >
+                  <div className="space-y-3">
+                    {/* Header */}
+                    <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-100 text-[#0284C7] font-black text-sm">
+                          {company.substring(0, 2).toUpperCase()}
                         </div>
-
-                        {/* Card Actions */}
-                        <div className="mt-4 pt-3 border-t border-neutral-100 flex items-center justify-between">
-                          <button
-                            onClick={() => {
-                              setSelectedCompany(company);
-                              setActiveTab("all_targets");
-                            }}
-                            className="text-xs font-bold text-[#0284C7] hover:underline flex items-center gap-1"
-                          >
-                            View All {company} Targets
-                            <ChevronRight className="h-3.5 w-3.5" />
-                          </button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => openCreateModal(undefined, company)}
-                            className="rounded-xl text-[11px] font-bold h-7 gap-1"
-                          >
-                            <Plus className="h-3 w-3" />
-                            Add Target
-                          </Button>
-                        </div>
-                      </Card>
-                    );
-                  })}
-                </div>
-
-                {/* Comparative Matrix Table */}
-                <Card className="rounded-2xl border-neutral-200/80 bg-white shadow-xs overflow-hidden">
-                  <div className="p-4 border-b border-neutral-100">
-                    <h3 className="font-bold text-neutral-900 text-sm">
-                      4-Company Performance Comparison
-                    </h3>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs">
-                      <thead>
-                        <tr className="bg-neutral-50/80 border-b border-neutral-200 text-neutral-500 font-bold uppercase tracking-wider text-[11px]">
-                          <th className="py-3 px-4">Company Entity</th>
-                          <th className="py-3 px-4">Active Staff</th>
-                          <th className="py-3 px-4">Target Revenue</th>
-                          <th className="py-3 px-4">Achieved Revenue</th>
-                          <th className="py-3 px-4 text-center">Revenue %</th>
-                          <th className="py-3 px-4 text-center">Visits</th>
-                          <th className="py-3 px-4 text-center">Bookings</th>
-                          <th className="py-3 px-4 text-center">Avg Score</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-neutral-100">
-                        {TARGET_COMPANIES.map((company) => {
-                          const comp = targetsData?.companyBreakdown?.find((c) => c.companyName === company);
-                          return (
-                            <tr key={company} className="hover:bg-neutral-50/70 transition-colors">
-                              <td className="py-3.5 px-4 font-bold text-neutral-900 flex items-center gap-2">
-                                <span className="h-2 w-2 rounded-full bg-[#0284C7]" />
-                                {company}
-                              </td>
-                              <td className="py-3.5 px-4 font-semibold text-neutral-700">
-                                {comp?.targetsCount ?? 0} members
-                              </td>
-                              <td className="py-3.5 px-4 font-semibold text-neutral-700">
-                                {formatCurrency(comp?.targetRevenue ?? 0)}
-                              </td>
-                              <td className="py-3.5 px-4 font-bold text-emerald-700">
-                                {formatCurrency(comp?.achievedRevenue ?? 0)}
-                              </td>
-                              <td className="py-3.5 px-4 text-center font-bold text-neutral-900">
-                                {comp?.revenueProgressPct ?? 0}%
-                              </td>
-                              <td className="py-3.5 px-4 text-center font-semibold text-neutral-700">
-                                {comp?.achievedVisits ?? 0} / {comp?.targetVisits ?? 0}
-                              </td>
-                              <td className="py-3.5 px-4 text-center font-semibold text-neutral-700">
-                                {comp?.achievedBookings ?? 0} / {comp?.targetBookings ?? 0}
-                              </td>
-                              <td className="py-3.5 px-4 text-center font-bold text-[#0284C7]">
-                                {comp?.avgScore ?? 0}%
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </Card>
-              </div>
-            )}
-
-            {/* TAB 3: TEAM LEADERS & TEAMS */}
-            {activeTab === "teams" && (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <div>
-                    <h2 className="text-base font-bold text-neutral-900">
-                      Organization Hierarchy &amp; Team Targets
-                    </h2>
-                    <p className="text-xs text-neutral-500">
-                      Full reporting tree, Team Leader rolled-up targets, and quick reporting updates (Active staff only).
-                    </p>
-                  </div>
-                </div>
-
-                {/* FULL MULTI-LEVEL ORG HIERARCHY TREE */}
-                {(() => {
-                  const allActiveStaff = (rosterData?.activeEmployees ?? []).filter(
-                    (e: any) => !isExemptFromPerformanceTargets(e)
-                  );
-                  const activeStaff = allActiveStaff.filter(
-                    (e: any) => selectedCompany === "ALL" || (e.companyName || "Realty Smartz") === selectedCompany
-                  );
-                  const allActiveIdSet = new Set(allActiveStaff.map((e: any) => e.id));
-                  const targetMap = new Map<string, any>();
-                  (targetsData?.targets ?? []).forEach((t: any) => {
-                    if (!targetMap.has(t.employeeId)) targetMap.set(t.employeeId, t);
-                  });
-                  const childrenMap = new Map<string, any[]>();
-                  const roots: any[] = [];
-                  allActiveStaff.forEach((emp: any) => {
-                    if (emp.managerId && allActiveIdSet.has(emp.managerId)) {
-                      const arr = childrenMap.get(emp.managerId) || [];
-                      arr.push(emp);
-                      childrenMap.set(emp.managerId, arr);
-                    } else {
-                      roots.push(emp);
-                    }
-                  });
-                  const managersWithReports = roots.filter((r) => (childrenMap.get(r.id) || []).length > 0);
-                  const unassignedRoots = roots.filter((r) => (childrenMap.get(r.id) || []).length === 0);
-
-                  const calcSubtreeStats = (nodeId: string, seen = new Set<string>()): { count: number; targetRev: number; achievedRev: number; visits: number; targetVisits: number; bookings: number; targetBookings: number } => {
-                    if (seen.has(nodeId)) return { count: 0, targetRev: 0, achievedRev: 0, visits: 0, targetVisits: 0, bookings: 0, targetBookings: 0 };
-                    seen.add(nodeId);
-                    const t = targetMap.get(nodeId);
-                    let res = {
-                      count: 1,
-                      targetRev: t?.targetRevenue || 0,
-                      achievedRev: t?.currentRevenue || 0,
-                      visits: t?.currentVisits || 0,
-                      targetVisits: t?.targetVisits || 0,
-                      bookings: t?.currentBookings || 0,
-                      targetBookings: t?.targetBookings || 0,
-                    };
-                    for (const child of childrenMap.get(nodeId) || []) {
-                      const sub = calcSubtreeStats(child.id, seen);
-                      res.count += sub.count;
-                      res.targetRev += sub.targetRev;
-                      res.achievedRev += sub.achievedRev;
-                      res.visits += sub.visits;
-                      res.targetVisits += sub.targetVisits;
-                      res.bookings += sub.bookings;
-                      res.targetBookings += sub.targetBookings;
-                    }
-                    return res;
-                  };
-
-                  const renderHierarchyNode = (emp: any, depth = 0, ancestry = new Set<string>()): any => {
-                    if (ancestry.has(emp.id)) return null;
-                    const nextAncestry = new Set(ancestry);
-                    nextAncestry.add(emp.id);
-                    const kids = childrenMap.get(emp.id) || [];
-                    const empTarget = targetMap.get(emp.id);
-                    const empScore = empTarget?.scorecard?.totalScore ?? 0;
-                    const rag = getRagMeta(empScore);
-                    const teamStats = kids.length > 0 ? calcSubtreeStats(emp.id) : null;
-
-                    return (
-                      <div key={emp.id} className={depth > 0 ? "ml-4 sm:ml-6 pl-3 border-l-2 border-sky-200 space-y-2" : "space-y-2"}>
-                        <div className="p-2.5 rounded-xl border border-neutral-200 bg-white flex flex-col lg:flex-row lg:items-center justify-between gap-2 text-xs">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span className={`h-7 w-7 rounded-lg flex items-center justify-center font-bold text-white shrink-0 ${kids.length > 0 ? "bg-[#0284C7]" : "bg-neutral-500"}`}>
-                              {emp.firstName?.charAt(0)}
-                            </span>
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="font-bold text-neutral-900">
-                                  {emp.firstName} {emp.lastName}
-                                </span>
-                                <span className="text-[10px] font-mono text-neutral-500">({emp.employeeCode || "RS"})</span>
-                                <span className="px-2 py-0.2 rounded-full bg-neutral-100 text-neutral-700 text-[10px] font-semibold">
-                                  {emp.designation?.title || "Staff"}
-                                </span>
-                                {kids.length > 0 && (
-                                  <span className="px-2 py-0.2 rounded-full bg-sky-100 text-[#0284C7] text-[10px] font-bold">
-                                    Team: {teamStats ? teamStats.count - 1 : kids.length}
-                                  </span>
-                                )}
-                              </div>
-                              <div className="text-[11px] text-neutral-500 flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5">
-                                <span>{emp.companyName || "Realty Smartz"}</span>
-                                {empTarget ? (
-                                  <>
-                                    <span>Visits: <strong>{empTarget.currentVisits}/{empTarget.targetVisits}</strong></span>
-                                    <span>Bookings: <strong>{empTarget.currentBookings}/{empTarget.targetBookings}</strong></span>
-                                    <span>Rev: <strong>{formatCurrency(empTarget.currentRevenue)}</strong></span>
-                                  </>
-                                ) : (
-                                  <span className="italic text-neutral-400">No personal target</span>
-                                )}
-                                {teamStats && (
-                                  <span className="text-[#0284C7] font-semibold">
-                                    Team Sum → Bookings: {teamStats.bookings}/{teamStats.targetBookings} • Rev: {formatCurrency(teamStats.achievedRev)}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                            <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${rag.badgeClass}`}>
-                              {empScore}%
-                            </span>
-                            <select
-                              value={emp.managerId || ""}
-                              disabled={setManagerMutation.isPending}
-                              onChange={(e) =>
-                                setManagerMutation.mutate({
-                                  employeeId: emp.id,
-                                  managerId: e.target.value || null,
-                                })
-                              }
-                              className="h-7 rounded-lg border border-neutral-200 bg-neutral-50 px-2 text-[11px] font-semibold text-neutral-700 max-w-[165px]"
-                              title="Assign Reporting Team Leader"
-                            >
-                              <option value="">No Manager (Top)</option>
-                              {(rosterData?.activeEmployees ?? [])
-                                .filter((m: any) => !isExemptFromPerformanceTargets(m))
-                                .filter((m: any) => m.id !== emp.id)
-                                .map((m: any) => (
-                                  <option key={m.id} value={m.id}>
-                                    TL: {m.firstName} {m.lastName}
-                                  </option>
-                                ))}
-                            </select>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => openCreateModal(emp.id, emp.companyName as TargetCompany)}
-                              className="h-7 px-2 text-[10px] rounded-lg font-bold border-sky-200 text-[#0284C7]"
-                            >
-                              {empTarget ? "Update Target" : "+ Target"}
-                            </Button>
-                          </div>
-                        </div>
-                        {kids.length > 0 && depth < 5 && (
-                          <div className="space-y-2">
-                            {kids.map((child: any) => renderHierarchyNode(child, depth + 1, nextAncestry))}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  };
-
-                  return (
-                    <Card className="rounded-2xl border border-sky-100 bg-sky-50/20 p-4 shadow-xs space-y-4">
-                      <div className="flex items-center justify-between flex-wrap gap-2 border-b border-sky-100 pb-2.5">
                         <div>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="text-sm font-bold text-neutral-900">Organization Hierarchy &amp; Reporting Tree</h3>
-                            <span className="px-2.5 py-0.5 rounded-full bg-sky-100 text-[#0284C7] text-[10px] font-extrabold uppercase tracking-wide">
-                              Amit Sir / Chhavi Mittal
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-neutral-500 mt-0.5">
-                            Structured reporting lines: HR Department (Unnati) • Sales TLs (Ayush, Sapna, Soma, Pihu, Pankaj) • Telesales (Mansi)
-                          </p>
+                          <h3 className="font-bold text-neutral-900 text-sm">{company}</h3>
+                          <span className="text-[11px] text-neutral-400 font-medium">
+                            {compData.targetsCount} Active Target Sheets
+                          </span>
                         </div>
-                        <span className="text-xs font-bold text-[#0284C7]">
-                          {activeStaff.length} Active Staff
+                      </div>
+
+                      <div className="text-right">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
+                          Avg Score
+                        </span>
+                        <span className="text-lg font-black text-[#0284C7]">
+                          {compData.avgScore}%
                         </span>
                       </div>
+                    </div>
 
-                      <div className="space-y-3">
-                        {managersWithReports.map((root: any) => renderHierarchyNode(root, 0))}
+                    {/* Revenue Progress */}
+                    <div className="space-y-1.5 p-3 rounded-xl bg-neutral-50/80 border border-neutral-100">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-neutral-500 font-semibold">Revenue Target vs Achieved</span>
+                        <strong className="text-emerald-700 font-bold">
+                          {formatCurrency(compData.achievedRevenue)} / {formatCurrency(compData.targetRevenue)}
+                        </strong>
+                      </div>
+                      <div className="h-2 w-full rounded-full bg-neutral-200 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-emerald-600 transition-all duration-500"
+                          style={{ width: `${compData.revenueProgressPct}%` }}
+                        />
+                      </div>
+                      <div className="flex justify-between text-[10px] text-neutral-400 font-medium pt-0.5">
+                        <span>Revenue Progress</span>
+                        <span className="font-bold text-emerald-800">{compData.revenueProgressPct}% Closed</span>
+                      </div>
+                    </div>
+
+                    {/* Metrics 4-Box Grid */}
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="p-2.5 rounded-xl border border-neutral-100 bg-white">
+                        <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">
+                          Site Visits
+                        </span>
+                        <div className="flex items-baseline gap-1 mt-0.5">
+                          <strong className="text-sm font-bold text-neutral-900">{compData.achievedVisits}</strong>
+                          <span className="text-[11px] text-neutral-400 font-medium">/ {compData.targetVisits}</span>
+                        </div>
                       </div>
 
-                      {unassignedRoots.length > 0 && (
-                        <div className="pt-3 border-t border-sky-100 space-y-2">
-                          <div className="text-xs font-bold text-neutral-700">
-                            Independent / Unassigned Active Staff ({unassignedRoots.length})
-                          </div>
-                          <div className="space-y-2">
-                            {unassignedRoots.map((emp: any) => renderHierarchyNode(emp, 0))}
-                          </div>
+                      <div className="p-2.5 rounded-xl border border-neutral-100 bg-white">
+                        <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">
+                          Closed Bookings
+                        </span>
+                        <div className="flex items-baseline gap-1 mt-0.5">
+                          <strong className="text-sm font-bold text-neutral-900">{compData.achievedBookings}</strong>
+                          <span className="text-[11px] text-neutral-400 font-medium">/ {compData.targetBookings}</span>
                         </div>
-                      )}
-                    </Card>
-                  );
-                })()}
+                      </div>
 
-                {(() => {
-                  const visibleTLs = (targetsData?.teamLeaders ?? []).filter(
-                    (tl: any) => selectedCompany === "ALL" || (tl.companyName || "Realty Smartz") === selectedCompany
-                  );
-                  return visibleTLs.length > 0 ? (
-                    <div className="space-y-4">
-                      {visibleTLs.map((tl: any) => (
-                        <Card
-                          key={tl.id}
-                          className="rounded-2xl border border-neutral-200/90 bg-white p-5 shadow-xs space-y-4"
-                        >
-                          {/* TL Header & Aggregate Stats */}
-                          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-neutral-100 pb-4">
-                            <div className="flex items-start gap-3">
-                              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0284C7] text-white font-extrabold text-base shadow-xs">
-                                {tl.name.charAt(0)}
-                              </div>
-                              <div>
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <h3 className="font-bold text-neutral-900 text-base">{tl.name}</h3>
-                                  <span className="rounded-full bg-sky-100 text-[#0284C7] px-2.5 py-0.5 text-[11px] font-bold">
-                                    {tl.designation || "Team Leader"}
-                                  </span>
-                                  <span className="rounded-full bg-neutral-100 text-neutral-700 px-2.5 py-0.5 text-[11px] font-semibold">
-                                    {tl.companyName || "Realty Smartz"}
-                                  </span>
-                                  <span className="rounded-full bg-neutral-100 text-neutral-600 px-2 py-0.5 text-[11px] font-mono">
-                                    {tl.employeeCode || "RS"}
-                                  </span>
-                                </div>
-                                <p className="text-xs text-neutral-500 mt-0.5">
-                                  Direct Reports: <strong>{tl.memberCount} members</strong> • Department: {tl.department}
-                                  {tl.managerName ? ` • Reports to: ${tl.managerName}` : ""}
-                                </p>
-                              </div>
-                            </div>
+                      <div className="p-2.5 rounded-xl border border-neutral-100 bg-white">
+                        <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">
+                          Outbound Calls
+                        </span>
+                        <div className="flex items-baseline gap-1 mt-0.5">
+                          <strong className="text-sm font-bold text-sky-800">{compData.achievedCalls}</strong>
+                          <span className="text-[11px] text-neutral-400 font-medium">/ {compData.targetCalls || "—"}</span>
+                        </div>
+                      </div>
 
-                            {/* Team Summary Numbers */}
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                              <div className="p-2 rounded-xl bg-neutral-50 border border-neutral-200/70 text-center">
-                                <span className="text-[10px] text-neutral-400 font-bold uppercase block">Team Revenue</span>
-                                <strong className="text-emerald-700 font-bold">
-                                  {formatCurrency(tl.teamStats.teamAchievedRevenue)}
-                                </strong>
-                              </div>
-                              <div className="p-2 rounded-xl bg-neutral-50 border border-neutral-200/70 text-center">
-                                <span className="text-[10px] text-neutral-400 font-bold uppercase block">Team Bookings</span>
-                                <strong className="text-neutral-900 font-bold">
-                                  {tl.teamStats.teamAchievedBookings} / {tl.teamStats.teamTargetBookings}
-                                </strong>
-                              </div>
-                              <div className="p-2 rounded-xl bg-neutral-50 border border-neutral-200/70 text-center">
-                                <span className="text-[10px] text-neutral-400 font-bold uppercase block">Team Visits</span>
-                                <strong className="text-neutral-900 font-bold">
-                                  {tl.teamStats.teamAchievedVisits} / {tl.teamStats.teamTargetVisits}
-                                </strong>
-                              </div>
-                              <div className="p-2 rounded-xl bg-sky-50 border border-sky-100 text-center">
-                                <span className="text-[10px] text-sky-600 font-bold uppercase block">Team Score</span>
-                                <strong className="text-[#0284C7] font-black text-sm">
-                                  {tl.teamStats.teamAvgScore}%
-                                </strong>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Team Members List */}
-                          <div>
-                            <h4 className="text-xs font-bold text-neutral-700 uppercase tracking-wider mb-2">
-                              Reporting Members & Individual Target Progress
-                            </h4>
-
-                            {tl.members && tl.members.length > 0 ? (
-                              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                                {tl.members.map((member: any) => (
-                                  <div
-                                    key={member.id}
-                                    className="p-3 rounded-xl border border-neutral-200/80 bg-white hover:border-sky-300 transition-all flex flex-col justify-between"
-                                  >
-                                    <div className="space-y-1">
-                                      <div className="flex items-center justify-between">
-                                        <span className="font-bold text-xs text-neutral-900 truncate">
-                                          {member.name}
-                                        </span>
-                                        <span className="font-mono text-[10px] text-neutral-400">
-                                          {member.employeeCode}
-                                        </span>
-                                      </div>
-                                      <span className="text-[11px] text-neutral-500 block truncate">
-                                        {member.designation}
-                                      </span>
-
-                                      {member.hasTarget ? (
-                                        <div className="pt-2 space-y-1">
-                                          <div className="flex justify-between text-[11px]">
-                                            <span className="text-neutral-500">Revenue:</span>
-                                            <strong className="text-emerald-700">
-                                              {formatCurrency(member.achievedRevenue)} / {formatCurrency(member.targetRevenue)}
-                                            </strong>
-                                          </div>
-                                          <div className="flex justify-between text-[11px]">
-                                            <span className="text-neutral-500">Score:</span>
-                                            <strong className="text-[#0284C7] font-bold">
-                                              {member.score}%
-                                            </strong>
-                                          </div>
-                                        </div>
-                                      ) : (
-                                        <div className="pt-2">
-                                          <span className="text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded font-medium inline-block">
-                                            No Target Assigned
-                                          </span>
-                                        </div>
-                                      )}
-                                    </div>
-
-                                    <div className="mt-3 pt-2 border-t border-neutral-100 flex justify-end">
-                                      <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() => openCreateModal(member.id, tl.companyName)}
-                                        className="h-6 text-[10px] font-bold rounded-lg px-2"
-                                      >
-                                        {member.hasTarget ? "Update Target" : "+ Assign Target"}
-                                      </Button>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            ) : (
-                              <p className="text-xs text-neutral-400 italic">
-                                No team members directly reporting under this team leader yet.
-                              </p>
-                            )}
-                          </div>
-                        </Card>
-                      ))}
+                      <div className="p-2.5 rounded-xl border border-neutral-100 bg-white">
+                        <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">
+                          Qualified Leads
+                        </span>
+                        <div className="flex items-baseline gap-1 mt-0.5">
+                          <strong className="text-sm font-bold text-sky-800">{compData.achievedLeads}</strong>
+                          <span className="text-[11px] text-neutral-400 font-medium">/ {compData.targetLeads || "—"}</span>
+                        </div>
+                      </div>
                     </div>
-                  ) : (
-                    <Card className="p-12 text-center rounded-2xl bg-white border border-neutral-200">
-                      <Users className="h-10 w-10 text-neutral-300 mx-auto mb-2" />
-                      <h3 className="font-bold text-neutral-800">No Team Leaders Identified</h3>
-                      <p className="text-xs text-neutral-500 mt-1">
-                        Assign manager roles or &quot;Team Leader&quot; designations to see hierarchical team aggregations.
-                      </p>
-                    </Card>
-                  );
-                })()}
-              </div>
-            )}
+                  </div>
 
-            {/* TAB 4: ALL TARGETS (EMPLOYEE-WISE) */}
-            {activeTab === "all_targets" && (
-              <div className="space-y-4">
-                <Card className="rounded-2xl border-neutral-200/80 bg-white p-3.5 shadow-xs">
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                    <div className="relative flex-1 max-w-sm">
-                      <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-neutral-400" />
-                      <Input
-                        placeholder="Search by name, ID, or company..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-8 h-9 rounded-xl border-neutral-200 text-xs focus:border-[#0284C7]"
-                      />
+                  {/* Card Actions */}
+                  <div className="mt-4 pt-3 border-t border-neutral-100 flex items-center justify-between">
+                    <button
+                      onClick={() => {
+                        setSelectedCompany(company);
+                        setActiveTab("all_targets");
+                      }}
+                      className="text-xs font-bold text-[#0284C7] hover:underline flex items-center gap-1"
+                    >
+                      View All {company} Targets
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => openCreateModal(undefined, company)}
+                      className="rounded-xl text-[11px] font-bold h-7 gap-1"
+                    >
+                      <Plus className="h-3 w-3" />
+                      Add Target
+                    </Button>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+
+          {/* Comparative Matrix Table */}
+          <Card className="rounded-2xl border-neutral-200/80 bg-white shadow-xs overflow-hidden">
+            <div className="p-4 border-b border-neutral-100">
+              <h3 className="font-bold text-neutral-900 text-sm">
+                4-Company Performance Comparison
+              </h3>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-neutral-50/80 border-b border-neutral-200 text-neutral-500 font-bold uppercase tracking-wider text-[11px]">
+                    <th className="py-3 px-4">Company Entity</th>
+                    <th className="py-3 px-4">Active Staff</th>
+                    <th className="py-3 px-4">Target Revenue</th>
+                    <th className="py-3 px-4">Achieved Revenue</th>
+                    <th className="py-3 px-4 text-center">Revenue %</th>
+                    <th className="py-3 px-4 text-center">Visits</th>
+                    <th className="py-3 px-4 text-center">Bookings</th>
+                    <th className="py-3 px-4 text-center">Avg Score</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100">
+                  {TARGET_COMPANIES.map((company) => {
+                    const comp = targetsData?.companyBreakdown?.find((c) => c.companyName === company);
+                    return (
+                      <tr key={company} className="hover:bg-neutral-50/70 transition-colors">
+                        <td className="py-3.5 px-4 font-bold text-neutral-900 flex items-center gap-2">
+                          <span className="h-2 w-2 rounded-full bg-[#0284C7]" />
+                          {company}
+                        </td>
+                        <td className="py-3.5 px-4 font-semibold text-neutral-700">
+                          {comp?.targetsCount ?? 0} members
+                        </td>
+                        <td className="py-3.5 px-4 font-semibold text-neutral-700">
+                          {formatCurrency(comp?.targetRevenue ?? 0)}
+                        </td>
+                        <td className="py-3.5 px-4 font-bold text-emerald-700">
+                          {formatCurrency(comp?.achievedRevenue ?? 0)}
+                        </td>
+                        <td className="py-3.5 px-4 text-center font-bold text-neutral-900">
+                          {comp?.revenueProgressPct ?? 0}%
+                        </td>
+                        <td className="py-3.5 px-4 text-center font-semibold text-neutral-700">
+                          {comp?.achievedVisits ?? 0} / {comp?.targetVisits ?? 0}
+                        </td>
+                        <td className="py-3.5 px-4 text-center font-semibold text-neutral-700">
+                          {comp?.achievedBookings ?? 0} / {comp?.targetBookings ?? 0}
+                        </td>
+                        <td className="py-3.5 px-4 text-center font-bold text-[#0284C7]">
+                          {comp?.avgScore ?? 0}%
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* TAB 3: TEAM LEADERS & TEAMS */}
+      {activeTab === "teams" && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h2 className="text-base font-bold text-neutral-900">
+                Organization Hierarchy &amp; Team Targets
+              </h2>
+              <p className="text-xs text-neutral-500">
+                Full reporting tree, Team Leader rolled-up targets, and quick reporting updates (Active staff only).
+              </p>
+            </div>
+          </div>
+
+          {/* FULL MULTI-LEVEL ORG HIERARCHY TREE */}
+          {(() => {
+            const allActiveStaff = (rosterData?.activeEmployees ?? []).filter(
+              (e: any) => !isExemptFromPerformanceTargets(e)
+            );
+            const activeStaff = allActiveStaff.filter(
+              (e: any) => selectedCompany === "ALL" || (e.companyName || "Realty Smartz") === selectedCompany
+            );
+            const allActiveIdSet = new Set(allActiveStaff.map((e: any) => e.id));
+            const targetMap = new Map<string, any>();
+            (targetsData?.targets ?? []).forEach((t: any) => {
+              if (!targetMap.has(t.employeeId)) targetMap.set(t.employeeId, t);
+            });
+            const childrenMap = new Map<string, any[]>();
+            const roots: any[] = [];
+            allActiveStaff.forEach((emp: any) => {
+              if (emp.managerId && allActiveIdSet.has(emp.managerId)) {
+                const arr = childrenMap.get(emp.managerId) || [];
+                arr.push(emp);
+                childrenMap.set(emp.managerId, arr);
+              } else {
+                roots.push(emp);
+              }
+            });
+            const managersWithReports = roots.filter((r) => (childrenMap.get(r.id) || []).length > 0);
+            const unassignedRoots = roots.filter((r) => (childrenMap.get(r.id) || []).length === 0);
+
+            const calcSubtreeStats = (nodeId: string, seen = new Set<string>()): { count: number; targetRev: number; achievedRev: number; visits: number; targetVisits: number; bookings: number; targetBookings: number } => {
+              if (seen.has(nodeId)) return { count: 0, targetRev: 0, achievedRev: 0, visits: 0, targetVisits: 0, bookings: 0, targetBookings: 0 };
+              seen.add(nodeId);
+              const t = targetMap.get(nodeId);
+              let res = {
+                count: 1,
+                targetRev: t?.targetRevenue || 0,
+                achievedRev: t?.currentRevenue || 0,
+                visits: t?.currentVisits || 0,
+                targetVisits: t?.targetVisits || 0,
+                bookings: t?.currentBookings || 0,
+                targetBookings: t?.targetBookings || 0,
+              };
+              for (const child of childrenMap.get(nodeId) || []) {
+                const sub = calcSubtreeStats(child.id, seen);
+                res.count += sub.count;
+                res.targetRev += sub.targetRev;
+                res.achievedRev += sub.achievedRev;
+                res.visits += sub.visits;
+                res.targetVisits += sub.targetVisits;
+                res.bookings += sub.bookings;
+                res.targetBookings += sub.targetBookings;
+              }
+              return res;
+            };
+
+            const renderHierarchyNode = (emp: any, depth = 0, ancestry = new Set<string>()): any => {
+              if (ancestry.has(emp.id)) return null;
+              const nextAncestry = new Set(ancestry);
+              nextAncestry.add(emp.id);
+              const kids = childrenMap.get(emp.id) || [];
+              const empTarget = targetMap.get(emp.id);
+              const empScore = empTarget?.scorecard?.totalScore ?? 0;
+              const rag = getRagMeta(empScore);
+              const teamStats = kids.length > 0 ? calcSubtreeStats(emp.id) : null;
+
+              return (
+                <div key={emp.id} className={depth > 0 ? "ml-4 sm:ml-6 pl-3 border-l-2 border-sky-200 space-y-2" : "space-y-2"}>
+                  <div className="p-2.5 rounded-xl border border-neutral-200 bg-white flex flex-col lg:flex-row lg:items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className={`h-7 w-7 rounded-lg flex items-center justify-center font-bold text-white shrink-0 ${kids.length > 0 ? "bg-[#0284C7]" : "bg-neutral-500"}`}>
+                        {emp.firstName?.charAt(0)}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-bold text-neutral-900">
+                            {emp.firstName} {emp.lastName}
+                          </span>
+                          <span className="text-[10px] font-mono text-neutral-500">({emp.employeeCode || "RS"})</span>
+                          <span className="px-2 py-0.2 rounded-full bg-neutral-100 text-neutral-700 text-[10px] font-semibold">
+                            {emp.designation?.title || "Staff"}
+                          </span>
+                          {kids.length > 0 && (
+                            <span className="px-2 py-0.2 rounded-full bg-sky-100 text-[#0284C7] text-[10px] font-bold">
+                              Team: {teamStats ? teamStats.count - 1 : kids.length}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-neutral-500 flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5">
+                          <span>{emp.companyName || "Realty Smartz"}</span>
+                          {empTarget ? (
+                            <>
+                              <span>Visits: <strong>{empTarget.currentVisits}/{empTarget.targetVisits}</strong></span>
+                              <span>Bookings: <strong>{empTarget.currentBookings}/{empTarget.targetBookings}</strong></span>
+                              <span>Rev: <strong>{formatCurrency(empTarget.currentRevenue)}</strong></span>
+                            </>
+                          ) : (
+                            <span className="italic text-neutral-400">No personal target</span>
+                          )}
+                          {teamStats && (
+                            <span className="text-[#0284C7] font-semibold">
+                              Team Sum → Bookings: {teamStats.bookings}/{teamStats.targetBookings} • Rev: {formatCurrency(teamStats.achievedRev)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${rag.badgeClass}`}>
+                        {empScore}%
+                      </span>
+                      <select
+                        value={emp.managerId || ""}
+                        disabled={setManagerMutation.isPending}
+                        onChange={(e) =>
+                          setManagerMutation.mutate({
+                            employeeId: emp.id,
+                            managerId: e.target.value || null,
+                          })
+                        }
+                        className="h-7 rounded-lg border border-neutral-200 bg-neutral-50 px-2 text-[11px] font-semibold text-neutral-700 max-w-[165px]"
+                        title="Assign Reporting Team Leader"
+                      >
+                        <option value="">No Manager (Top)</option>
+                        {(rosterData?.activeEmployees ?? [])
+                          .filter((m: any) => !isExemptFromPerformanceTargets(m))
+                          .filter((m: any) => m.id !== emp.id)
+                          .map((m: any) => (
+                            <option key={m.id} value={m.id}>
+                              TL: {m.firstName} {m.lastName}
+                            </option>
+                          ))}
+                      </select>
                       <Button
                         size="sm"
-                        onClick={() => openCreateModal()}
-                        className="bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl text-xs font-bold gap-1.5"
+                        variant="outline"
+                        onClick={() => openCreateModal(emp.id, emp.companyName as TargetCompany)}
+                        className="h-7 px-2 text-[10px] rounded-lg font-bold border-sky-200 text-[#0284C7]"
                       >
-                        <Plus className="h-3.5 w-3.5" />
-                        New Target Sheet
+                        {empTarget ? "Update Target" : "+ Target"}
                       </Button>
                     </div>
                   </div>
-                </Card>
+                  {kids.length > 0 && depth < 5 && (
+                    <div className="space-y-2">
+                      {kids.map((child: any) => renderHierarchyNode(child, depth + 1, nextAncestry))}
+                    </div>
+                  )}
+                </div>
+              );
+            };
 
-                <Card className="rounded-2xl border-neutral-200/80 bg-white shadow-xs overflow-hidden">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs">
-                      <thead>
-                        <tr className="bg-neutral-50/80 border-b border-neutral-200 text-neutral-500 font-bold uppercase tracking-wider text-[11px]">
-                          <th className="py-3 px-4">Employee</th>
-                          <th className="py-3 px-3">Company</th>
-                          <th className="py-3 px-3">Target Title & Period</th>
-                          <th className="py-3 px-4">Target Revenue</th>
-                          <th className="py-3 px-4">Achieved</th>
-                          <th className="py-3 px-3 text-center">Score</th>
-                          <th className="py-3 px-3 text-center">Status</th>
-                          <th className="py-3 px-4 text-right">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-neutral-100">
-                        {filteredTargets.length === 0 ? (
-                          <tr>
-                            <td colSpan={8} className="py-12 text-center text-neutral-400 text-xs">
-                              No targets found matching your filters.
+            return (
+              <Card className="rounded-2xl border border-sky-100 bg-sky-50/20 p-4 shadow-xs space-y-4">
+                <div className="flex items-center justify-between flex-wrap gap-2 border-b border-sky-100 pb-2.5">
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="text-sm font-bold text-neutral-900">Organization Hierarchy &amp; Reporting Tree</h3>
+                      <span className="px-2.5 py-0.5 rounded-full bg-sky-100 text-[#0284C7] text-[10px] font-extrabold uppercase tracking-wide">
+                        Amit Sir / Chhavi Mittal
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-neutral-500 mt-0.5">
+                      Structured reporting lines: HR Department (Unnati) • Sales TLs (Ayush, Sapna, Soma, Pihu, Pankaj) • Telesales (Mansi)
+                    </p>
+                  </div>
+                  <span className="text-xs font-bold text-[#0284C7]">
+                    {activeStaff.length} Active Staff
+                  </span>
+                </div>
+
+                <div className="space-y-3">
+                  {managersWithReports.map((root: any) => renderHierarchyNode(root, 0))}
+                </div>
+
+                {unassignedRoots.length > 0 && (
+                  <div className="pt-3 border-t border-sky-100 space-y-2">
+                    <div className="text-xs font-bold text-neutral-700">
+                      Independent / Unassigned Active Staff ({unassignedRoots.length})
+                    </div>
+                    <div className="space-y-2">
+                      {unassignedRoots.map((emp: any) => renderHierarchyNode(emp, 0))}
+                    </div>
+                  </div>
+                )}
+              </Card>
+            );
+          })()}
+
+          {(() => {
+            const visibleTLs = (targetsData?.teamLeaders ?? []).filter(
+              (tl: any) => selectedCompany === "ALL" || (tl.companyName || "Realty Smartz") === selectedCompany
+            );
+            return visibleTLs.length > 0 ? (
+              <div className="space-y-4">
+                {visibleTLs.map((tl: any) => (
+                  <Card
+                    key={tl.id}
+                    className="rounded-2xl border border-neutral-200/90 bg-white p-5 shadow-xs space-y-4"
+                  >
+                    {/* TL Header & Aggregate Stats */}
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-neutral-100 pb-4">
+                      <div className="flex items-start gap-3">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0284C7] text-white font-extrabold text-base shadow-xs">
+                          {tl.name.charAt(0)}
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="font-bold text-neutral-900 text-base">{tl.name}</h3>
+                            <span className="rounded-full bg-sky-100 text-[#0284C7] px-2.5 py-0.5 text-[11px] font-bold">
+                              {tl.designation || "Team Leader"}
+                            </span>
+                            <span className="rounded-full bg-neutral-100 text-neutral-700 px-2.5 py-0.5 text-[11px] font-semibold">
+                              {tl.companyName || "Realty Smartz"}
+                            </span>
+                            <span className="rounded-full bg-neutral-100 text-neutral-600 px-2 py-0.5 text-[11px] font-mono">
+                              {tl.employeeCode || "RS"}
+                            </span>
+                          </div>
+                          <p className="text-xs text-neutral-500 mt-0.5">
+                            Direct Reports: <strong>{tl.memberCount} members</strong> • Department: {tl.department}
+                            {tl.managerName ? ` • Reports to: ${tl.managerName}` : ""}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Team Summary Numbers */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                        <div className="p-2 rounded-xl bg-neutral-50 border border-neutral-200/70 text-center">
+                          <span className="text-[10px] text-neutral-400 font-bold uppercase block">Team Revenue</span>
+                          <strong className="text-emerald-700 font-bold">
+                            {formatCurrency(tl.teamStats.teamAchievedRevenue)}
+                          </strong>
+                        </div>
+                        <div className="p-2 rounded-xl bg-neutral-50 border border-neutral-200/70 text-center">
+                          <span className="text-[10px] text-neutral-400 font-bold uppercase block">Team Bookings</span>
+                          <strong className="text-neutral-900 font-bold">
+                            {tl.teamStats.teamAchievedBookings} / {tl.teamStats.teamTargetBookings}
+                          </strong>
+                        </div>
+                        <div className="p-2 rounded-xl bg-neutral-50 border border-neutral-200/70 text-center">
+                          <span className="text-[10px] text-neutral-400 font-bold uppercase block">Team Visits</span>
+                          <strong className="text-neutral-900 font-bold">
+                            {tl.teamStats.teamAchievedVisits} / {tl.teamStats.teamTargetVisits}
+                          </strong>
+                        </div>
+                        <div className="p-2 rounded-xl bg-sky-50 border border-sky-100 text-center">
+                          <span className="text-[10px] text-sky-600 font-bold uppercase block">Team Score</span>
+                          <strong className="text-[#0284C7] font-black text-sm">
+                            {tl.teamStats.teamAvgScore}%
+                          </strong>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Team Members List */}
+                    <div>
+                      <h4 className="text-xs font-bold text-neutral-700 uppercase tracking-wider mb-2">
+                        Reporting Members & Individual Target Progress
+                      </h4>
+
+                      {tl.members && tl.members.length > 0 ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                          {tl.members.map((member: any) => (
+                            <div
+                              key={member.id}
+                              className="p-3 rounded-xl border border-neutral-200/80 bg-white hover:border-sky-300 transition-all flex flex-col justify-between"
+                            >
+                              <div className="space-y-1">
+                                <div className="flex items-center justify-between">
+                                  <span className="font-bold text-xs text-neutral-900 truncate">
+                                    {member.name}
+                                  </span>
+                                  <span className="font-mono text-[10px] text-neutral-400">
+                                    {member.employeeCode}
+                                  </span>
+                                </div>
+                                <span className="text-[11px] text-neutral-500 block truncate">
+                                  {member.designation}
+                                </span>
+
+                                {member.hasTarget ? (
+                                  <div className="pt-2 space-y-1">
+                                    <div className="flex justify-between text-[11px]">
+                                      <span className="text-neutral-500">Revenue:</span>
+                                      <strong className="text-emerald-700">
+                                        {formatCurrency(member.achievedRevenue)} / {formatCurrency(member.targetRevenue)}
+                                      </strong>
+                                    </div>
+                                    <div className="flex justify-between text-[11px]">
+                                      <span className="text-neutral-500">Score:</span>
+                                      <strong className="text-[#0284C7] font-bold">
+                                        {member.score}%
+                                      </strong>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="pt-2">
+                                    <span className="text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded font-medium inline-block">
+                                      No Target Assigned
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="mt-3 pt-2 border-t border-neutral-100 flex justify-end">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => openCreateModal(member.id, tl.companyName)}
+                                  className="h-6 text-[10px] font-bold rounded-lg px-2"
+                                >
+                                  {member.hasTarget ? "Update Target" : "+ Assign Target"}
+                                </Button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-neutral-400 italic">
+                          No team members directly reporting under this team leader yet.
+                        </p>
+                      )}
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <Card className="p-12 text-center rounded-2xl bg-white border border-neutral-200">
+                <Users className="h-10 w-10 text-neutral-300 mx-auto mb-2" />
+                <h3 className="font-bold text-neutral-800">No Team Leaders Identified</h3>
+                <p className="text-xs text-neutral-500 mt-1">
+                  Assign manager roles or &quot;Team Leader&quot; designations to see hierarchical team aggregations.
+                </p>
+              </Card>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* TAB 4: ALL TARGETS (EMPLOYEE-WISE) */}
+      {activeTab === "all_targets" && (
+        <div className="space-y-4">
+          <Card className="rounded-2xl border-neutral-200/80 bg-white p-3.5 shadow-xs">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <div className="relative flex-1 max-w-sm">
+                <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-neutral-400" />
+                <Input
+                  placeholder="Search by name, ID, or company..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-8 h-9 rounded-xl border-neutral-200 text-xs focus:border-[#0284C7]"
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  onClick={() => openCreateModal()}
+                  className="bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl text-xs font-bold gap-1.5"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  New Target Sheet
+                </Button>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="rounded-2xl border-neutral-200/80 bg-white shadow-xs overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-neutral-50/80 border-b border-neutral-200 text-neutral-500 font-bold uppercase tracking-wider text-[11px]">
+                    <th className="py-3 px-4">Employee</th>
+                    <th className="py-3 px-3">Company</th>
+                    <th className="py-3 px-3">Target Title & Period</th>
+                    <th className="py-3 px-4">Target Revenue</th>
+                    <th className="py-3 px-4">Achieved</th>
+                    <th className="py-3 px-3 text-center">Score</th>
+                    <th className="py-3 px-3 text-center">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100">
+                  {filteredTargets.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="py-12 text-center text-neutral-400 text-xs">
+                        No targets found matching your filters.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredTargets
+                      .slice(
+                        (allTargetsPage - 1) * allTargetsPageSize,
+                        allTargetsPage * allTargetsPageSize
+                      )
+                      .map((t) => {
+                        const score = t.scorecard?.totalScore ?? 0;
+                        return (
+                          <tr key={t.id} className="hover:bg-neutral-50/80 transition-colors">
+                            <td className="py-3 px-4">
+                              <div className="flex items-center gap-2.5">
+                                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-100 text-[#0284C7] font-bold text-xs">
+                                  {t.employee.firstName.charAt(0)}
+                                </div>
+                                <div>
+                                  <strong className="font-bold text-neutral-900 block">
+                                    {t.employee.firstName} {t.employee.lastName}
+                                  </strong>
+                                  <span className="text-[10px] text-neutral-400 font-mono">
+                                    {t.employee.employeeCode || "RS"} • {t.employee.designation?.title || "Staff"}
+                                  </span>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-3 px-3">
+                              <span className="rounded-md bg-sky-50 text-[#0284C7] border border-sky-200 px-2 py-0.5 text-[10px] font-bold">
+                                {t.companyName || "Realty Smartz"}
+                              </span>
+                            </td>
+                            <td className="py-3 px-3">
+                              <span className="font-semibold text-neutral-800 block truncate max-w-[180px]">
+                                {t.title}
+                              </span>
+                              <span className="text-[10px] text-neutral-400">
+                                {formatDate(t.startDate)} – {formatDate(t.endDate)}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 font-semibold text-neutral-700">
+                              {formatCurrency(t.targetRevenue || 0)}
+                            </td>
+                            <td className="py-3 px-4 font-bold text-emerald-700">
+                              {formatCurrency(t.currentRevenue || 0)}
+                            </td>
+                            <td className="py-3 px-3 text-center">
+                              <span className="font-black text-sm text-[#0284C7]">
+                                {score}%
+                              </span>
+                            </td>
+                            <td className="py-3 px-3 text-center">
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${score >= 80
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : score >= 50
+                                    ? "bg-blue-100 text-blue-800"
+                                    : "bg-amber-100 text-amber-800"
+                                  }`}
+                              >
+                                {score >= 80 ? "Exceeding" : score >= 50 ? "On Track" : "In Progress"}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 text-right">
+                              <div className="flex items-center justify-end gap-1">
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => {
+                                    setSelectedEmployeeId(t.employeeId);
+                                    setActiveTab("overview");
+                                  }}
+                                  className="h-7 px-2 text-[11px] text-[#0284C7] hover:bg-sky-50"
+                                  title="View Scorecard"
+                                >
+                                  View
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => openEditModal(t)}
+                                  className="h-7 px-2 text-[11px] text-neutral-700 hover:bg-neutral-100"
+                                  title="Edit Target Sheet"
+                                >
+                                  <Edit2 className="h-3 w-3" />
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => {
+                                    if (confirm("Delete target sheet completely?")) {
+                                      deleteMutation.mutate({ id: t.id });
+                                    }
+                                  }}
+                                  className="h-7 px-2 text-[11px] text-rose-600 hover:bg-rose-50"
+                                  title="Delete Target Sheet"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </Button>
+                              </div>
                             </td>
                           </tr>
-                        ) : (
-                          filteredTargets
-                            .slice(
-                              (allTargetsPage - 1) * allTargetsPageSize,
-                              allTargetsPage * allTargetsPageSize
-                            )
-                            .map((t) => {
-                                const score = t.scorecard?.totalScore ?? 0;
-                                return (
-                                  <tr key={t.id} className="hover:bg-neutral-50/80 transition-colors">
-                                    <td className="py-3 px-4">
-                                      <div className="flex items-center gap-2.5">
-                                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-100 text-[#0284C7] font-bold text-xs">
-                                          {t.employee.firstName.charAt(0)}
-                                        </div>
-                                        <div>
-                                          <strong className="font-bold text-neutral-900 block">
-                                            {t.employee.firstName} {t.employee.lastName}
-                                          </strong>
-                                          <span className="text-[10px] text-neutral-400 font-mono">
-                                            {t.employee.employeeCode || "RS"} • {t.employee.designation?.title || "Staff"}
-                                          </span>
-                                        </div>
-                                      </div>
-                                    </td>
-                                    <td className="py-3 px-3">
-                                      <span className="rounded-md bg-sky-50 text-[#0284C7] border border-sky-200 px-2 py-0.5 text-[10px] font-bold">
-                                        {t.companyName || "Realty Smartz"}
-                                      </span>
-                                    </td>
-                                    <td className="py-3 px-3">
-                                      <span className="font-semibold text-neutral-800 block truncate max-w-[180px]">
-                                        {t.title}
-                                      </span>
-                                      <span className="text-[10px] text-neutral-400">
-                                        {formatDate(t.startDate)} – {formatDate(t.endDate)}
-                                      </span>
-                                    </td>
-                                    <td className="py-3 px-4 font-semibold text-neutral-700">
-                                      {formatCurrency(t.targetRevenue || 0)}
-                                    </td>
-                                    <td className="py-3 px-4 font-bold text-emerald-700">
-                                      {formatCurrency(t.currentRevenue || 0)}
-                                    </td>
-                                    <td className="py-3 px-3 text-center">
-                                      <span className="font-black text-sm text-[#0284C7]">
-                                        {score}%
-                                      </span>
-                                    </td>
-                                    <td className="py-3 px-3 text-center">
-                                      <span
-                                        className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${score >= 80
-                                          ? "bg-emerald-100 text-emerald-800"
-                                          : score >= 50
-                                            ? "bg-blue-100 text-blue-800"
-                                            : "bg-amber-100 text-amber-800"
-                                          }`}
-                                      >
-                                        {score >= 80 ? "Exceeding" : score >= 50 ? "On Track" : "In Progress"}
-                                      </span>
-                                    </td>
-                                    <td className="py-3 px-4 text-right">
-                                      <div className="flex items-center justify-end gap-1">
-                                        <Button
-                                          size="sm"
-                                          variant="ghost"
-                                          onClick={() => {
-                                            setSelectedEmployeeId(t.employeeId);
-                                            setActiveTab("overview");
-                                          }}
-                                          className="h-7 px-2 text-[11px] text-[#0284C7] hover:bg-sky-50"
-                                          title="View Scorecard"
-                                        >
-                                          View
-                                        </Button>
-                                        <Button
-                                          size="sm"
-                                          variant="ghost"
-                                          onClick={() => openEditModal(t)}
-                                          className="h-7 px-2 text-[11px] text-neutral-700 hover:bg-neutral-100"
-                                          title="Edit Target Sheet"
-                                        >
-                                          <Edit2 className="h-3 w-3" />
-                                        </Button>
-                                        <Button
-                                          size="sm"
-                                          variant="ghost"
-                                          onClick={() => {
-                                            if (confirm("Delete target sheet completely?")) {
-                                              deleteMutation.mutate({ id: t.id });
-                                            }
-                                          }}
-                                          className="h-7 px-2 text-[11px] text-rose-600 hover:bg-rose-50"
-                                          title="Delete Target Sheet"
-                                        >
-                                          <Trash2 className="h-3 w-3" />
-                                        </Button>
-                                      </div>
-                                    </td>
-                                  </tr>
-                                );
-                              })
+                        );
+                      })
                   )}
-                      </tbody>
-                    </table>
-                  </div>
+                </tbody>
+              </table>
+            </div>
 
-                  {filteredTargets.length > 0 && (
-                    <TablePagination
-                      page={allTargetsPage}
-                      pageSize={allTargetsPageSize}
-                      totalCount={filteredTargets.length}
-                      pageSizeOptions={[10, 25, 50, 100]}
-                      onPageChange={setAllTargetsPage}
-                      onPageSizeChange={setAllTargetsPageSize}
-                      itemLabel="target sheets"
-                    />
-                  )}
-                </Card>
-              </div>
+            {filteredTargets.length > 0 && (
+              <TablePagination
+                page={allTargetsPage}
+                pageSize={allTargetsPageSize}
+                totalCount={filteredTargets.length}
+                pageSizeOptions={[10, 25, 50, 100]}
+                onPageChange={setAllTargetsPage}
+                onPageSizeChange={setAllTargetsPageSize}
+                itemLabel="target sheets"
+              />
             )}
+          </Card>
+        </div>
+      )}
 
-            {/* TAB 5: ENTITY MAPPING & TEAM LEADER TRANSFER */}
-            {activeTab === "mapping" && (
-              <div className="space-y-4">
-                {mappingFeedback && (
-                  <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-900 flex items-center justify-between">
-                    <span>{mappingFeedback}</span>
-                    <button onClick={() => setMappingFeedback("")} className="text-sky-700 hover:text-sky-900">
-                      <X className="h-4 w-4" />
-                    </button>
+      {/* TAB 5: ENTITY MAPPING & TEAM LEADER TRANSFER */}
+      {activeTab === "mapping" && (
+        <div className="space-y-4">
+          {mappingFeedback && (
+            <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-900 flex items-center justify-between">
+              <span>{mappingFeedback}</span>
+              <button onClick={() => setMappingFeedback("")} className="text-sky-700 hover:text-sky-900">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            {/* Manual Employee-to-Company Entity Mapping */}
+            <Card className="lg:col-span-7 rounded-2xl border-neutral-200/90 bg-white p-5 shadow-xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral-100 pb-3">
+                <div>
+                  <h2 className="text-sm font-bold text-neutral-900">
+                    Company Entity Mapping (Active Staff)
+                  </h2>
+                  <p className="text-xs text-neutral-500">
+                    Select employees and assign them to a company entity.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={mappingCompany}
+                    onChange={(e) => setMappingCompany(e.target.value as TargetCompany)}
+                    className="h-9 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-bold text-neutral-800 outline-none"
+                  >
+                    {TARGET_COMPANIES.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                  <Button
+                    size="sm"
+                    disabled={selectedMappingIds.length === 0 || assignCompanyMutation.isPending}
+                    onClick={() =>
+                      assignCompanyMutation.mutate({
+                        companyName: mappingCompany,
+                        employeeIds: selectedMappingIds,
+                      })
+                    }
+                    className="bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl text-xs font-bold"
+                  >
+                    {assignCompanyMutation.isPending
+                      ? "Saving..."
+                      : `Assign (${selectedMappingIds.length})`}
+                  </Button>
+                </div>
+              </div>
+
+              <div className="relative">
+                <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-neutral-400" />
+                <Input
+                  placeholder="Search active employees..."
+                  value={mappingSearch}
+                  onChange={(e) => setMappingSearch(e.target.value)}
+                  className="pl-8 h-9 rounded-xl border-neutral-200 text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {/* Left: Add Employees NOT yet in selected mappingCompany */}
+                <div className="space-y-1.5">
+                  <div className="text-xs font-bold text-neutral-700">
+                    Add to {mappingCompany} (From Other Companies)
+                  </div>
+                  <div className="max-h-80 overflow-y-auto divide-y divide-neutral-100 border border-neutral-200 rounded-xl">
+                    {(rosterData?.activeEmployees ?? [])
+                      .filter((emp: any) => !isExemptFromPerformanceTargets(emp))
+                      .filter((emp: any) => (emp.companyName || "Realty Smartz") !== mappingCompany)
+                      .filter((emp: any) => {
+                        if (!mappingSearch.trim()) return true;
+                        const q = mappingSearch.toLowerCase();
+                        return `${emp.firstName} ${emp.lastName} ${emp.employeeCode || ""}`.toLowerCase().includes(q);
+                      })
+                      .map((emp: any) => {
+                        const checked = selectedMappingIds.includes(emp.id);
+                        return (
+                          <label
+                            key={emp.id}
+                            className="flex items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-sky-50/40 cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setSelectedMappingIds((prev) => [...prev, emp.id]);
+                                  } else {
+                                    setSelectedMappingIds((prev) => prev.filter((id) => id !== emp.id));
+                                  }
+                                }}
+                                className="h-4 w-4 rounded border-neutral-300 accent-[#0284C7]"
+                              />
+                              <div className="min-w-0">
+                                <div className="font-bold text-neutral-900 truncate">
+                                  {emp.firstName} {emp.lastName}
+                                </div>
+                                <div className="text-[11px] text-neutral-500 truncate">
+                                  {emp.employeeCode || "RS"} • {emp.designation?.title || "Staff"}
+                                </div>
+                              </div>
+                            </div>
+                            <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-600">
+                              {emp.companyName || "Realty Smartz"}
+                            </span>
+                          </label>
+                        );
+                      })}
+                  </div>
+                </div>
+
+                {/* Right: Currently Assigned to selected mappingCompany */}
+                <div className="space-y-1.5">
+                  <div className="text-xs font-bold text-[#0284C7]">
+                    Assigned to {mappingCompany} (
+                    {(rosterData?.activeEmployees ?? [])
+                      .filter((emp: any) => !isExemptFromPerformanceTargets(emp))
+                      .filter(
+                        (emp: any) => (emp.companyName || "Realty Smartz") === mappingCompany
+                      ).length}
+                    )
+                  </div>
+                  <div className="max-h-80 overflow-y-auto divide-y divide-neutral-100 border border-sky-200 bg-sky-50/20 rounded-xl">
+                    {(rosterData?.activeEmployees ?? [])
+                      .filter((emp: any) => !isExemptFromPerformanceTargets(emp))
+                      .filter((emp: any) => (emp.companyName || "Realty Smartz") === mappingCompany)
+                      .filter((emp: any) => {
+                        if (!mappingSearch.trim()) return true;
+                        const q = mappingSearch.toLowerCase();
+                        return `${emp.firstName} ${emp.lastName} ${emp.employeeCode || ""}`.toLowerCase().includes(q);
+                      })
+                      .map((emp: any) => (
+                        <div
+                          key={emp.id}
+                          className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-bold text-neutral-900 truncate">
+                              {emp.firstName} {emp.lastName}
+                            </div>
+                            <div className="text-[11px] text-neutral-500 truncate">
+                              {emp.employeeCode || "RS"} • {emp.designation?.title || "Staff"}
+                            </div>
+                          </div>
+                          <span className="shrink-0 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-[#0284C7]">
+                            {mappingCompany}
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              </div>
+            </Card>
+
+            {/* Team Leader Transfer Card */}
+            <Card className="lg:col-span-5 rounded-2xl border-neutral-200/90 bg-white p-5 shadow-xs space-y-4">
+              <div className="border-b border-neutral-100 pb-3">
+                <h2 className="text-sm font-bold text-neutral-900">
+                  Team Leader Transfer
+                </h2>
+                <p className="text-xs text-neutral-500">
+                  Move active team members from a departing or existing Team Leader to a new Team Leader.
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-bold text-neutral-700">From Team Leader</Label>
+                  <select
+                    value={transferFromId}
+                    onChange={(e) => setTransferFromId(e.target.value)}
+                    className="w-full h-9 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-800 outline-none"
+                  >
+                    <option value="">-- Select Active Team Leader --</option>
+                    {(rosterData?.activeEmployees ?? [])
+                      .filter((emp: any) => !isExemptFromPerformanceTargets(emp))
+                      .filter((emp: any) => (emp.directReports?.length ?? 0) > 0)
+                      .map((emp: any) => (
+                        <option key={emp.id} value={emp.id}>
+                          {emp.firstName} {emp.lastName} ({emp.directReports?.length ?? 0} members) - {emp.designation?.title || "Team Leader"}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-bold text-neutral-700">To New Team Leader (Active)</Label>
+                  <select
+                    value={transferToId}
+                    onChange={(e) => setTransferToId(e.target.value)}
+                    className="w-full h-9 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-800 outline-none"
+                  >
+                    <option value="">-- Select New Active TL --</option>
+                    {(rosterData?.activeEmployees ?? [])
+                      .filter((emp: any) => !isExemptFromPerformanceTargets(emp))
+                      .map((emp: any) => (
+                        <option key={emp.id} value={emp.id}>
+                          {emp.firstName} {emp.lastName} ({emp.employeeCode || "RS"} • {emp.designation?.title || "Staff"})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+
+                <Button
+                  type="button"
+                  disabled={!transferFromId || !transferToId || transferFromId === transferToId || transferTlMutation.isPending}
+                  onClick={() =>
+                    transferTlMutation.mutate({
+                      fromManagerId: transferFromId,
+                      toManagerId: transferToId,
+                    })
+                  }
+                  className="w-full bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl text-xs font-bold gap-1.5"
+                >
+                  <ArrowRightLeft className="h-3.5 w-3.5" />
+                  {transferTlMutation.isPending ? "Transferring..." : "Transfer Team & History"}
+                </Button>
+              </div>
+            </Card>
+          </div>
+        </div>
+      )}
+
+      {/* CREATE TARGET MODAL */}
+      {showCreateModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-xs"
+          onClick={() => setShowCreateModal(false)}
+        >
+          <div
+            className="relative w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="shrink-0 flex items-center justify-between border-b border-neutral-100 p-4 sm:p-5 bg-white">
+              <div className="flex items-center gap-2">
+                <Target className="h-5 w-5 text-[#0284C7]" />
+                <h3 className="font-bold text-neutral-900 text-base">
+                  Assign Performance Target Sheet
+                </h3>
+              </div>
+              <button
+                onClick={() => setShowCreateModal(false)}
+                className="text-neutral-400 hover:text-neutral-600 rounded-lg p-1"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateSubmit} className="flex-1 flex flex-col min-h-0 overflow-hidden">
+              <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+                {formError && (
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-semibold">
+                    {formError}
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                  {/* Manual Employee-to-Company Entity Mapping */}
-                  <Card className="lg:col-span-7 rounded-2xl border-neutral-200/90 bg-white p-5 shadow-xs space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral-100 pb-3">
-                      <div>
-                        <h2 className="text-sm font-bold text-neutral-900">
-                          Company Entity Mapping (Active Staff)
-                        </h2>
-                        <p className="text-xs text-neutral-500">
-                          Select employees and assign them to a company entity.
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <select
-                          value={mappingCompany}
-                          onChange={(e) => setMappingCompany(e.target.value as TargetCompany)}
-                          className="h-9 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-bold text-neutral-800 outline-none"
-                        >
-                          {TARGET_COMPANIES.map((c) => (
-                            <option key={c} value={c}>{c}</option>
-                          ))}
-                        </select>
-                        <Button
-                          size="sm"
-                          disabled={selectedMappingIds.length === 0 || assignCompanyMutation.isPending}
-                          onClick={() =>
-                            assignCompanyMutation.mutate({
-                              companyName: mappingCompany,
-                              employeeIds: selectedMappingIds,
-                            })
+                {/* Company & Employee Selection */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-bold text-neutral-700">Company Entity *</Label>
+                    <select
+                      value={formCompany}
+                      onChange={(e) => {
+                        const nextCompany = e.target.value as TargetCompany;
+                        setFormCompany(nextCompany);
+                        setFormEmployeeId("");
+                      }}
+                      className="w-full h-9 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-800 outline-none focus:border-[#0284C7]"
+                    >
+                      {TARGET_COMPANIES.map((c) => {
+                        const count = (rosterData?.activeEmployees ?? []).filter(
+                          (emp: any) =>
+                            (emp.companyName || "Realty Smartz") === c &&
+                            !isExemptFromPerformanceTargets(emp) &&
+                            !assignedEmployeeIds.has(emp.id)
+                        ).length;
+                        return (
+                          <option key={c} value={c}>
+                            {c} ({count} available)
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-bold text-neutral-700">
+                      Select Active Employee ({formCompany}) *
+                    </Label>
+                    {(() => {
+                      const companyEmployees = (rosterData?.activeEmployees ?? [])
+                        .filter(
+                          (emp: any) => (emp.companyName || "Realty Smartz") === formCompany
+                        )
+                        .filter((emp: any) => !isExemptFromPerformanceTargets(emp))
+                        .filter((emp: any) => !assignedEmployeeIds.has(emp.id));
+                      return (
+                        <>
+                          <select
+                            value={formEmployeeId}
+                            onChange={(e) => handleEmployeeSelect(e.target.value)}
+                            required
+                            className="w-full h-9 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-800 outline-none focus:border-[#0284C7]"
+                          >
+                            <option value="">
+                              {companyEmployees.length === 0
+                                ? `-- All employees in ${formCompany} assigned --`
+                                : `-- Choose Employee (${companyEmployees.length}) --`}
+                            </option>
+                            {companyEmployees.map((emp: any) => (
+                              <option key={emp.id} value={emp.id}>
+                                {emp.firstName} {emp.lastName} ({emp.employeeCode || "RS"}) - {emp.designation?.title || emp.department?.name || "Staff"}
+                              </option>
+                            ))}
+                          </select>
+                          {companyEmployees.length === 0 && (
+                            <p className="text-[11px] text-amber-700">
+                              No unassigned active employees left in {formCompany} for {MONTHS[formMonth - 1]} {formYear}.
+                            </p>
+                          )}
+                        </>
+                      );
+                    })()}
+                  </div>
+                </div>
+
+                {/* Role Deliverables Preset Selector */}
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-bold text-neutral-700">Role Deliverables Preset</Label>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {[
+                      { key: "SALES", label: "Sales (20/30/40)" },
+                      { key: "TELESALES", label: "Telesales (30/40/20)" },
+                      { key: "TEAM_LEADER_SALES", label: "TL Sales (40/50)" },
+                      { key: "TEAM_LEADER_PRESALES", label: "TL Presales (30/60)" },
+                      { key: "DIRECT_SALES", label: "Direct Sales - Chhavi (40/50)" },
+                      { key: "HR", label: "HR" },
+                      { key: "IT", label: "IT" },
+                    ].map((preset) => (
+                      <button
+                        key={preset.key}
+                        type="button"
+                        onClick={() => applyPreset(preset.key as any)}
+                        className={`px-3 py-1 rounded-xl text-xs font-bold transition-all border ${formRolePreset === preset.key
+                          ? "bg-[#0284C7] text-white border-[#0284C7] shadow-xs"
+                          : "bg-neutral-50 text-neutral-600 border-neutral-200 hover:bg-neutral-100"
+                          }`}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Target Title & Period Type */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="sm:col-span-2 space-y-1.5">
+                    <Label className="text-xs font-semibold text-neutral-700">Target Sheet Title *</Label>
+                    <Input
+                      placeholder="e.g. November 2026 Sales Target Sheet"
+                      value={formTitle}
+                      onChange={(e) => setFormTitle(e.target.value)}
+                      required
+                      className="rounded-xl border-neutral-200 text-xs"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-neutral-700">Summary Period *</Label>
+                    <select
+                      value={formPeriodType}
+                      onChange={(e) => setFormPeriodType(e.target.value as any)}
+                      className="w-full h-9 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-800 outline-none focus:border-[#0284C7]"
+                    >
+                      <option value="WEEKLY">Weekly</option>
+                      <option value="MONTHLY">Monthly</option>
+                      <option value="QUARTERLY">Quarterly</option>
+                      <option value="YEARLY">Yearly</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Start & End Dates */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs font-semibold text-neutral-700">Start Date</Label>
+                      <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">
+                        Period: {MONTHS[formMonth - 1]} {formYear}
+                      </span>
+                    </div>
+                    <Input
+                      type="date"
+                      min={todayStr}
+                      value={formStartDate}
+                      onChange={(e) => {
+                        const nextStart = e.target.value;
+                        setFormStartDate(nextStart);
+                        if (nextStart) {
+                          const [yStr, mStr] = nextStart.split("-");
+                          const yNum = Number(yStr);
+                          const mNum = Number(mStr);
+                          if (yNum && mNum >= 1 && mNum <= 12) {
+                            setFormYear(yNum);
+                            setFormMonth(mNum);
+                            setFormTitle((prev) => {
+                              if (!prev || prev.includes("Target Sheet - ")) {
+                                const empPart = prev.includes("Target Sheet - ")
+                                  ? prev.split("Target Sheet - ")[1]
+                                  : "Team Member";
+                                return `${MONTHS[mNum - 1]} ${yNum} Target Sheet - ${empPart}`;
+                              }
+                              return prev;
+                            });
                           }
-                          className="bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl text-xs font-bold"
-                        >
-                          {assignCompanyMutation.isPending
-                            ? "Saving..."
-                            : `Assign (${selectedMappingIds.length})`}
-                        </Button>
-                      </div>
-                    </div>
-
-                    <div className="relative">
-                      <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-neutral-400" />
-                      <Input
-                        placeholder="Search active employees..."
-                        value={mappingSearch}
-                        onChange={(e) => setMappingSearch(e.target.value)}
-                        className="pl-8 h-9 rounded-xl border-neutral-200 text-xs"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {/* Left: Add Employees NOT yet in selected mappingCompany */}
-                      <div className="space-y-1.5">
-                        <div className="text-xs font-bold text-neutral-700">
-                          Add to {mappingCompany} (From Other Companies)
-                        </div>
-                        <div className="max-h-80 overflow-y-auto divide-y divide-neutral-100 border border-neutral-200 rounded-xl">
-                          {(rosterData?.activeEmployees ?? [])
-                            .filter((emp: any) => !isExemptFromPerformanceTargets(emp))
-                            .filter((emp: any) => (emp.companyName || "Realty Smartz") !== mappingCompany)
-                            .filter((emp: any) => {
-                              if (!mappingSearch.trim()) return true;
-                              const q = mappingSearch.toLowerCase();
-                              return `${emp.firstName} ${emp.lastName} ${emp.employeeCode || ""}`.toLowerCase().includes(q);
-                            })
-                            .map((emp: any) => {
-                              const checked = selectedMappingIds.includes(emp.id);
-                              return (
-                                <label
-                                  key={emp.id}
-                                  className="flex items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-sky-50/40 cursor-pointer"
-                                >
-                                  <div className="flex items-center gap-2 min-w-0">
-                                    <input
-                                      type="checkbox"
-                                      checked={checked}
-                                      onChange={(e) => {
-                                        if (e.target.checked) {
-                                          setSelectedMappingIds((prev) => [...prev, emp.id]);
-                                        } else {
-                                          setSelectedMappingIds((prev) => prev.filter((id) => id !== emp.id));
-                                        }
-                                      }}
-                                      className="h-4 w-4 rounded border-neutral-300 accent-[#0284C7]"
-                                    />
-                                    <div className="min-w-0">
-                                      <div className="font-bold text-neutral-900 truncate">
-                                        {emp.firstName} {emp.lastName}
-                                      </div>
-                                      <div className="text-[11px] text-neutral-500 truncate">
-                                        {emp.employeeCode || "RS"} • {emp.designation?.title || "Staff"}
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-600">
-                                    {emp.companyName || "Realty Smartz"}
-                                  </span>
-                                </label>
-                              );
-                            })}
-                        </div>
-                      </div>
-
-                      {/* Right: Currently Assigned to selected mappingCompany */}
-                      <div className="space-y-1.5">
-                        <div className="text-xs font-bold text-[#0284C7]">
-                          Assigned to {mappingCompany} (
-                          {(rosterData?.activeEmployees ?? [])
-                            .filter((emp: any) => !isExemptFromPerformanceTargets(emp))
-                            .filter(
-                              (emp: any) => (emp.companyName || "Realty Smartz") === mappingCompany
-                            ).length}
-                          )
-                        </div>
-                        <div className="max-h-80 overflow-y-auto divide-y divide-neutral-100 border border-sky-200 bg-sky-50/20 rounded-xl">
-                          {(rosterData?.activeEmployees ?? [])
-                            .filter((emp: any) => !isExemptFromPerformanceTargets(emp))
-                            .filter((emp: any) => (emp.companyName || "Realty Smartz") === mappingCompany)
-                            .filter((emp: any) => {
-                              if (!mappingSearch.trim()) return true;
-                              const q = mappingSearch.toLowerCase();
-                              return `${emp.firstName} ${emp.lastName} ${emp.employeeCode || ""}`.toLowerCase().includes(q);
-                            })
-                            .map((emp: any) => (
-                              <div
-                                key={emp.id}
-                                className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
-                              >
-                                <div className="min-w-0">
-                                  <div className="font-bold text-neutral-900 truncate">
-                                    {emp.firstName} {emp.lastName}
-                                  </div>
-                                  <div className="text-[11px] text-neutral-500 truncate">
-                                    {emp.employeeCode || "RS"} • {emp.designation?.title || "Staff"}
-                                  </div>
-                                </div>
-                                <span className="shrink-0 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-[#0284C7]">
-                                  {mappingCompany}
-                                </span>
-                              </div>
-                            ))}
-                        </div>
-                      </div>
-                    </div>
-                  </Card>
-
-                  {/* Team Leader Transfer Card */}
-                  <Card className="lg:col-span-5 rounded-2xl border-neutral-200/90 bg-white p-5 shadow-xs space-y-4">
-                    <div className="border-b border-neutral-100 pb-3">
-                      <h2 className="text-sm font-bold text-neutral-900">
-                        Team Leader Transfer
-                      </h2>
-                      <p className="text-xs text-neutral-500">
-                        Move active team members from a departing or existing Team Leader to a new Team Leader.
-                      </p>
-                    </div>
-
-                    <div className="space-y-3">
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-bold text-neutral-700">From Team Leader</Label>
-                        <select
-                          value={transferFromId}
-                          onChange={(e) => setTransferFromId(e.target.value)}
-                          className="w-full h-9 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-800 outline-none"
-                        >
-                          <option value="">-- Select Active Team Leader --</option>
-                          {(rosterData?.activeEmployees ?? [])
-                            .filter((emp: any) => !isExemptFromPerformanceTargets(emp))
-                            .filter((emp: any) => (emp.directReports?.length ?? 0) > 0)
-                            .map((emp: any) => (
-                              <option key={emp.id} value={emp.id}>
-                                {emp.firstName} {emp.lastName} ({emp.directReports?.length ?? 0} members) - {emp.designation?.title || "Team Leader"}
-                              </option>
-                            ))}
-                        </select>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-bold text-neutral-700">To New Team Leader (Active)</Label>
-                        <select
-                          value={transferToId}
-                          onChange={(e) => setTransferToId(e.target.value)}
-                          className="w-full h-9 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-800 outline-none"
-                        >
-                          <option value="">-- Select New Active TL --</option>
-                          {(rosterData?.activeEmployees ?? [])
-                            .filter((emp: any) => !isExemptFromPerformanceTargets(emp))
-                            .map((emp: any) => (
-                              <option key={emp.id} value={emp.id}>
-                                {emp.firstName} {emp.lastName} ({emp.employeeCode || "RS"} • {emp.designation?.title || "Staff"})
-                              </option>
-                            ))}
-                        </select>
-                      </div>
-
-                      <Button
-                        type="button"
-                        disabled={!transferFromId || !transferToId || transferFromId === transferToId || transferTlMutation.isPending}
-                        onClick={() =>
-                          transferTlMutation.mutate({
-                            fromManagerId: transferFromId,
-                            toManagerId: transferToId,
-                          })
                         }
-                        className="w-full bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl text-xs font-bold gap-1.5"
-                      >
-                        <ArrowRightLeft className="h-3.5 w-3.5" />
-                        {transferTlMutation.isPending ? "Transferring..." : "Transfer Team & History"}
-                      </Button>
-                    </div>
-                  </Card>
+                        if (nextStart && formEndDate && formEndDate < nextStart) {
+                          setFormEndDate(nextStart);
+                        }
+                      }}
+                      required
+                      className="rounded-xl border-neutral-200 text-xs"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-neutral-700">End Date</Label>
+                    <Input
+                      type="date"
+                      min={formStartDate && formStartDate >= todayStr ? formStartDate : todayStr}
+                      value={formEndDate}
+                      onChange={(e) => setFormEndDate(e.target.value)}
+                      required
+                      className="rounded-xl border-neutral-200 text-xs"
+                    />
+                  </div>
                 </div>
-              </div>
-            )}
 
-            {/* CREATE TARGET MODAL */}
-            {showCreateModal && (
-              <div
-                className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-xs"
-                onClick={() => setShowCreateModal(false)}
-              >
-                <div
-                  className="relative w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {/* Modal Header */}
-                  <div className="shrink-0 flex items-center justify-between border-b border-neutral-100 p-4 sm:p-5 bg-white">
-                    <div className="flex items-center gap-2">
-                      <Target className="h-5 w-5 text-[#0284C7]" />
-                      <h3 className="font-bold text-neutral-900 text-base">
-                        Assign Performance Target Sheet
-                      </h3>
+                {/* Scorecard Deliverables List */}
+                <div className="space-y-3 pt-2 border-t border-neutral-100">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h4 className="text-xs font-bold text-neutral-800">
+                        Deliverable KPIs & Weightage ({formTotalItemsWeight}% assigned + 10% Attendance)
+                      </h4>
+                      <p className="text-[11px] text-neutral-400">Total weight must equal exactly 100%</p>
                     </div>
-                    <button
-                      onClick={() => setShowCreateModal(false)}
-                      className="text-neutral-400 hover:text-neutral-600 rounded-lg p-1"
+                    <span
+                      className={`text-xs font-bold px-2 py-0.5 rounded-full ${formTotalScorecardWeight === 100
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-rose-100 text-rose-800"
+                        }`}
                     >
-                      <X className="h-5 w-5" />
-                    </button>
+                      Total: {formTotalScorecardWeight}%
+                    </span>
                   </div>
 
-                  <form onSubmit={handleCreateSubmit} className="flex-1 flex flex-col min-h-0 overflow-hidden">
-                    <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
-                      {formError && (
-                        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-semibold">
-                          {formError}
-                        </div>
-                      )}
-
-                      {/* Company & Employee Selection */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-bold text-neutral-700">Company Entity *</Label>
-                          <select
-                            value={formCompany}
+                  <div className="space-y-2">
+                    {formItems.map((item, idx) => (
+                      <div key={idx} className="p-3 rounded-xl border border-neutral-200 bg-neutral-50/50 space-y-2 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <Input
+                            placeholder="KPI Title"
+                            value={item.title}
                             onChange={(e) => {
-                              const nextCompany = e.target.value as TargetCompany;
-                              setFormCompany(nextCompany);
-                              setFormEmployeeId("");
+                              const updated = [...formItems];
+                              updated[idx].title = e.target.value;
+                              setFormItems(updated);
                             }}
-                            className="w-full h-9 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-800 outline-none focus:border-[#0284C7]"
-                          >
-                            {TARGET_COMPANIES.map((c) => {
-                              const count = (rosterData?.activeEmployees ?? []).filter(
-                                (emp: any) =>
-                                  (emp.companyName || "Realty Smartz") === c &&
-                                  !isExemptFromPerformanceTargets(emp) &&
-                                  !assignedEmployeeIds.has(emp.id)
-                              ).length;
-                              return (
-                                <option key={c} value={c}>
-                                  {c} ({count} available)
-                                </option>
-                              );
-                            })}
-                          </select>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-bold text-neutral-700">
-                            Select Active Employee ({formCompany}) *
-                          </Label>
-                          {(() => {
-                            const companyEmployees = (rosterData?.activeEmployees ?? [])
-                              .filter(
-                                (emp: any) => (emp.companyName || "Realty Smartz") === formCompany
-                              )
-                              .filter((emp: any) => !isExemptFromPerformanceTargets(emp))
-                              .filter((emp: any) => !assignedEmployeeIds.has(emp.id));
-                            return (
-                              <>
-                                <select
-                                  value={formEmployeeId}
-                                  onChange={(e) => handleEmployeeSelect(e.target.value)}
-                                  required
-                                  className="w-full h-9 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-800 outline-none focus:border-[#0284C7]"
-                                >
-                                  <option value="">
-                                    {companyEmployees.length === 0
-                                      ? `-- All employees in ${formCompany} assigned --`
-                                      : `-- Choose Employee (${companyEmployees.length}) --`}
-                                  </option>
-                                  {companyEmployees.map((emp: any) => (
-                                    <option key={emp.id} value={emp.id}>
-                                      {emp.firstName} {emp.lastName} ({emp.employeeCode || "RS"}) - {emp.designation?.title || emp.department?.name || "Staff"}
-                                    </option>
-                                  ))}
-                                </select>
-                                {companyEmployees.length === 0 && (
-                                  <p className="text-[11px] text-amber-700">
-                                    No unassigned active employees left in {formCompany} for {MONTHS[formMonth - 1]} {formYear}.
-                                  </p>
-                                )}
-                              </>
-                            );
-                          })()}
-                        </div>
-                      </div>
-
-                      {/* Role Deliverables Preset Selector */}
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-bold text-neutral-700">Role Deliverables Preset</Label>
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {[
-                            { key: "SALES", label: "Sales (20/30/40)" },
-                            { key: "TELESALES", label: "Telesales (30/40/20)" },
-                            { key: "TEAM_LEADER_SALES", label: "TL Sales (40/50)" },
-                            { key: "TEAM_LEADER_PRESALES", label: "TL Presales (30/60)" },
-                            { key: "DIRECT_SALES", label: "Direct Sales - Chhavi (40/50)" },
-                            { key: "HR", label: "HR" },
-                            { key: "IT", label: "IT" },
-                          ].map((preset) => (
-                            <button
-                              key={preset.key}
-                              type="button"
-                              onClick={() => applyPreset(preset.key as any)}
-                              className={`px-3 py-1 rounded-xl text-xs font-bold transition-all border ${formRolePreset === preset.key
-                                ? "bg-[#0284C7] text-white border-[#0284C7] shadow-xs"
-                                : "bg-neutral-50 text-neutral-600 border-neutral-200 hover:bg-neutral-100"
-                                }`}
-                            >
-                              {preset.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Target Title & Period Type */}
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div className="sm:col-span-2 space-y-1.5">
-                          <Label className="text-xs font-semibold text-neutral-700">Target Sheet Title *</Label>
-                          <Input
-                            placeholder="e.g. November 2026 Sales Target Sheet"
-                            value={formTitle}
-                            onChange={(e) => setFormTitle(e.target.value)}
-                            required
-                            className="rounded-xl border-neutral-200 text-xs"
+                            className="h-8 rounded-lg border-neutral-200 text-xs font-semibold flex-1"
                           />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-semibold text-neutral-700">Summary Period *</Label>
-                          <select
-                            value={formPeriodType}
-                            onChange={(e) => setFormPeriodType(e.target.value as any)}
-                            className="w-full h-9 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-800 outline-none focus:border-[#0284C7]"
-                          >
-                            <option value="WEEKLY">Weekly</option>
-                            <option value="MONTHLY">Monthly</option>
-                            <option value="QUARTERLY">Quarterly</option>
-                            <option value="YEARLY">Yearly</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      {/* Start & End Dates */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between">
-                            <Label className="text-xs font-semibold text-neutral-700">Start Date</Label>
-                            <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">
-                              Period: {MONTHS[formMonth - 1]} {formYear}
-                            </span>
-                          </div>
-                          <Input
-                            type="date"
-                            min={todayStr}
-                            value={formStartDate}
-                            onChange={(e) => {
-                              const nextStart = e.target.value;
-                              setFormStartDate(nextStart);
-                              if (nextStart) {
-                                const [yStr, mStr] = nextStart.split("-");
-                                const yNum = Number(yStr);
-                                const mNum = Number(mStr);
-                                if (yNum && mNum >= 1 && mNum <= 12) {
-                                  setFormYear(yNum);
-                                  setFormMonth(mNum);
-                                  setFormTitle((prev) => {
-                                    if (!prev || prev.includes("Target Sheet - ")) {
-                                      const empPart = prev.includes("Target Sheet - ")
-                                        ? prev.split("Target Sheet - ")[1]
-                                        : "Team Member";
-                                      return `${MONTHS[mNum - 1]} ${yNum} Target Sheet - ${empPart}`;
-                                    }
-                                    return prev;
-                                  });
-                                }
-                              }
-                              if (nextStart && formEndDate && formEndDate < nextStart) {
-                                setFormEndDate(nextStart);
-                              }
-                            }}
-                            required
-                            className="rounded-xl border-neutral-200 text-xs"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-semibold text-neutral-700">End Date</Label>
-                          <Input
-                            type="date"
-                            min={formStartDate && formStartDate >= todayStr ? formStartDate : todayStr}
-                            value={formEndDate}
-                            onChange={(e) => setFormEndDate(e.target.value)}
-                            required
-                            className="rounded-xl border-neutral-200 text-xs"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Scorecard Deliverables List */}
-                      <div className="space-y-3 pt-2 border-t border-neutral-100">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <h4 className="text-xs font-bold text-neutral-800">
-                              Deliverable KPIs & Weightage ({formTotalItemsWeight}% assigned + 10% Attendance)
-                            </h4>
-                            <p className="text-[11px] text-neutral-400">Total weight must equal exactly 100%</p>
-                          </div>
-                          <span
-                            className={`text-xs font-bold px-2 py-0.5 rounded-full ${formTotalScorecardWeight === 100
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-rose-100 text-rose-800"
-                              }`}
-                          >
-                            Total: {formTotalScorecardWeight}%
-                          </span>
-                        </div>
-
-                        <div className="space-y-2">
-                          {formItems.map((item, idx) => (
-                            <div key={idx} className="p-3 rounded-xl border border-neutral-200 bg-neutral-50/50 space-y-2 text-xs">
-                              <div className="flex items-center justify-between gap-2">
-                                <Input
-                                  placeholder="KPI Title"
-                                  value={item.title}
-                                  onChange={(e) => {
-                                    const updated = [...formItems];
-                                    updated[idx].title = e.target.value;
-                                    setFormItems(updated);
-                                  }}
-                                  className="h-8 rounded-lg border-neutral-200 text-xs font-semibold flex-1"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const updated = formItems.filter((_, i) => i !== idx);
-                                    setFormItems(updated);
-                                  }}
-                                  className="text-neutral-400 hover:text-rose-600 p-1"
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </button>
-                              </div>
-
-                              <div className="grid grid-cols-3 gap-2">
-                                <div>
-                                  <Label className="text-[10px] text-neutral-500 font-bold">Target Value</Label>
-                                  <Input
-                                    type="number"
-                                    min="0"
-                                    placeholder="Enter target"
-                                    value={item.targetValue}
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      const updated = [...formItems];
-                                      updated[idx].targetValue = val === "" ? "" : parseFloat(val);
-                                      setFormItems(updated);
-                                    }}
-                                    className="h-8 rounded-lg border-neutral-200 text-xs"
-                                  />
-                                </div>
-
-                                <div>
-                                  <Label className="text-[10px] text-neutral-500 font-bold">Unit</Label>
-                                  <Input
-                                    value={item.unit}
-                                    onChange={(e) => {
-                                      const updated = [...formItems];
-                                      updated[idx].unit = e.target.value;
-                                      setFormItems(updated);
-                                    }}
-                                    className="h-8 rounded-lg border-neutral-200 text-xs"
-                                  />
-                                </div>
-
-                                <div>
-                                  <Label className="text-[10px] text-neutral-500 font-bold">Weight (%)</Label>
-                                  <Input
-                                    type="number"
-                                    min="0"
-                                    max="100"
-                                    placeholder="%"
-                                    value={item.weightPercent}
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      const updated = [...formItems];
-                                      updated[idx].weightPercent = val === "" ? "" : parseFloat(val);
-                                      setFormItems(updated);
-                                    }}
-                                    className="h-8 rounded-lg border-neutral-200 text-xs"
-                                  />
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-
-                          <Button
+                          <button
                             type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() =>
-                              setFormItems([
-                                ...formItems,
-                                {
-                                  title: "New Deliverable",
-                                  category: "SALES",
-                                  targetValue: "",
-                                  unit: "Tasks",
-                                  weightPercent: "",
-                                },
-                              ])
-                            }
-                            className="w-full text-xs font-bold rounded-xl h-8 border-dashed border-neutral-300 text-neutral-600 hover:bg-neutral-100"
+                            onClick={() => {
+                              const updated = formItems.filter((_, i) => i !== idx);
+                              setFormItems(updated);
+                            }}
+                            className="text-neutral-400 hover:text-rose-600 p-1"
                           >
-                            <Plus className="h-3.5 w-3.5 mr-1" />
-                            Add Another Deliverable
-                          </Button>
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2">
+                          <div>
+                            <Label className="text-[10px] text-neutral-500 font-bold">Target Value</Label>
+                            <Input
+                              type="number"
+                              min="0"
+                              placeholder="Enter target"
+                              value={item.targetValue}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                const updated = [...formItems];
+                                updated[idx].targetValue = val === "" ? "" : parseFloat(val);
+                                setFormItems(updated);
+                              }}
+                              className="h-8 rounded-lg border-neutral-200 text-xs"
+                            />
+                          </div>
+
+                          <div>
+                            <Label className="text-[10px] text-neutral-500 font-bold">Unit</Label>
+                            <Input
+                              value={item.unit}
+                              onChange={(e) => {
+                                const updated = [...formItems];
+                                updated[idx].unit = e.target.value;
+                                setFormItems(updated);
+                              }}
+                              className="h-8 rounded-lg border-neutral-200 text-xs"
+                            />
+                          </div>
+
+                          <div>
+                            <Label className="text-[10px] text-neutral-500 font-bold">Weight (%)</Label>
+                            <Input
+                              type="number"
+                              min="0"
+                              max="100"
+                              placeholder="%"
+                              value={item.weightPercent}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                const updated = [...formItems];
+                                updated[idx].weightPercent = val === "" ? "" : parseFloat(val);
+                                setFormItems(updated);
+                              }}
+                              className="h-8 rounded-lg border-neutral-200 text-xs"
+                            />
+                          </div>
                         </div>
                       </div>
+                    ))}
 
-                      {/* End Deliverables */}
-                    </div>
-
-                    {/* Modal Footer */}
-                    <div className="shrink-0 flex justify-end gap-2 p-4 border-t border-neutral-100 bg-neutral-50/70">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => setShowCreateModal(false)}
-                        className="rounded-xl text-xs font-bold"
-                      >
-                        Cancel
-                      </Button>
-                      <Button
-                        type="submit"
-                        disabled={createMutation.isPending || formTotalScorecardWeight !== 100}
-                        className="bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl text-xs font-bold px-5"
-                      >
-                        {createMutation.isPending ? "Assigning..." : "Assign Scorecard Target"}
-                      </Button>
-                    </div>
-                  </form>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setFormItems([
+                          ...formItems,
+                          {
+                            title: "New Deliverable",
+                            category: "SALES",
+                            targetValue: "",
+                            unit: "Tasks",
+                            weightPercent: "",
+                          },
+                        ])
+                      }
+                      className="w-full text-xs font-bold rounded-xl h-8 border-dashed border-neutral-300 text-neutral-600 hover:bg-neutral-100"
+                    >
+                      <Plus className="h-3.5 w-3.5 mr-1" />
+                      Add Another Deliverable
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            )}
 
-            {/* EDIT TARGET MODAL */}
-            {showEditModal && selectedTarget && (
-              <div
-                className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-xs"
+                {/* End Deliverables */}
+              </div>
+
+              {/* Modal Footer */}
+              <div className="shrink-0 flex justify-end gap-2 p-4 border-t border-neutral-100 bg-neutral-50/70">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowCreateModal(false)}
+                  className="rounded-xl text-xs font-bold"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={createMutation.isPending || formTotalScorecardWeight !== 100}
+                  className="bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl text-xs font-bold px-5"
+                >
+                  {createMutation.isPending ? "Assigning..." : "Assign Scorecard Target"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* EDIT TARGET MODAL */}
+      {showEditModal && selectedTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-xs"
+          onClick={() => setShowEditModal(false)}
+        >
+          <div
+            className="relative w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="shrink-0 flex items-center justify-between border-b border-neutral-100 p-4 sm:p-5 bg-white">
+              <div className="flex items-center gap-2">
+                <Edit2 className="h-5 w-5 text-[#0284C7]" />
+                <h3 className="font-bold text-neutral-900 text-base">
+                  Edit Target: {selectedTarget.title}
+                </h3>
+              </div>
+              <button
                 onClick={() => setShowEditModal(false)}
+                className="text-neutral-400 hover:text-neutral-600 rounded-lg p-1"
               >
-                <div
-                  className="relative w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className="shrink-0 flex items-center justify-between border-b border-neutral-100 p-4 sm:p-5 bg-white">
-                    <div className="flex items-center gap-2">
-                      <Edit2 className="h-5 w-5 text-[#0284C7]" />
-                      <h3 className="font-bold text-neutral-900 text-base">
-                        Edit Target: {selectedTarget.title}
-                      </h3>
-                    </div>
-                    <button
-                      onClick={() => setShowEditModal(false)}
-                      className="text-neutral-400 hover:text-neutral-600 rounded-lg p-1"
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleEditSubmit} className="flex-1 flex flex-col min-h-0 overflow-hidden">
+              <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+                {formError && (
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-semibold">
+                    {formError}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-bold text-neutral-700">Company Entity *</Label>
+                    <select
+                      value={formCompany}
+                      onChange={(e) => setFormCompany(e.target.value as TargetCompany)}
+                      className="w-full h-9 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-800 outline-none focus:border-[#0284C7]"
                     >
-                      <X className="h-5 w-5" />
-                    </button>
+                      {TARGET_COMPANIES.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
                   </div>
 
-                  <form onSubmit={handleEditSubmit} className="flex-1 flex flex-col min-h-0 overflow-hidden">
-                    <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
-                      {formError && (
-                        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-semibold">
-                          {formError}
-                        </div>
-                      )}
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-neutral-700">Target Title *</Label>
+                    <Input
+                      value={formTitle}
+                      onChange={(e) => setFormTitle(e.target.value)}
+                      required
+                      className="rounded-xl border-neutral-200 text-xs"
+                    />
+                  </div>
+                </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-bold text-neutral-700">Company Entity *</Label>
-                          <select
-                            value={formCompany}
-                            onChange={(e) => setFormCompany(e.target.value as TargetCompany)}
-                            className="w-full h-9 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-800 outline-none focus:border-[#0284C7]"
-                          >
-                            {TARGET_COMPANIES.map((c) => (
-                              <option key={c} value={c}>{c}</option>
-                            ))}
-                          </select>
-                        </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-neutral-700">Start Date</Label>
+                    <Input
+                      type="date"
+                      value={formStartDate}
+                      onChange={(e) => setFormStartDate(e.target.value)}
+                      required
+                      className="rounded-xl border-neutral-200 text-xs"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-neutral-700">End Date</Label>
+                    <Input
+                      type="date"
+                      value={formEndDate}
+                      onChange={(e) => setFormEndDate(e.target.value)}
+                      required
+                      className="rounded-xl border-neutral-200 text-xs"
+                    />
+                  </div>
+                </div>
 
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-semibold text-neutral-700">Target Title *</Label>
-                          <Input
-                            value={formTitle}
-                            onChange={(e) => setFormTitle(e.target.value)}
-                            required
-                            className="rounded-xl border-neutral-200 text-xs"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-semibold text-neutral-700">Start Date</Label>
-                          <Input
-                            type="date"
-                            value={formStartDate}
-                            onChange={(e) => setFormStartDate(e.target.value)}
-                            required
-                            className="rounded-xl border-neutral-200 text-xs"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-semibold text-neutral-700">End Date</Label>
-                          <Input
-                            type="date"
-                            value={formEndDate}
-                            onChange={(e) => setFormEndDate(e.target.value)}
-                            required
-                            className="rounded-xl border-neutral-200 text-xs"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Quick Role & Department Presets */}
-                      <div className="space-y-1.5 p-3 rounded-xl bg-indigo-50/50 border border-indigo-100">
-                        <div className="flex items-center justify-between">
-                          <Label className="text-xs font-bold text-neutral-800">
-                            Quick Role & Department Presets
-                          </Label>
-                          <span className="text-[10px] text-neutral-400">
-                            Click to auto-fill deliverables
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {[
-                            { key: "DIRECT_SALES", label: "Direct Sales (Chhavi)" },
-                            { key: "SALES", label: "General Sales" },
-                            { key: "TELESALES", label: "Presales / Leads" },
-                            { key: "TEAM_LEADER_SALES", label: "TL Sales" },
-                            { key: "TEAM_LEADER_PRESALES", label: "TL Presales" },
-                            { key: "HR", label: "HR Dept" },
-                            { key: "IT", label: "IT / Tech" },
-                            { key: "OPERATIONS", label: "Operations" },
-                          ].map((preset) => (
-                            <button
-                              key={preset.key}
-                              type="button"
-                              onClick={() => applyPreset(preset.key as any)}
-                              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all border ${formRolePreset === preset.key
-                                  ? "bg-[#0284C7] text-white border-[#0284C7] shadow-xs"
-                                  : "bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100"
-                                }`}
-                            >
-                              {preset.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Deliverables */}
-                      <div className="space-y-3 pt-2 border-t border-neutral-100">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <h4 className="text-xs font-bold text-neutral-800">
-                              Deliverable KPIs & Weightage ({formTotalItemsWeight}% + 10% Attendance)
-                            </h4>
-                            <p className="text-[11px] text-neutral-400">Total weight must equal 100%</p>
-                          </div>
-                          <span
-                            className={`text-xs font-bold px-2 py-0.5 rounded-full ${formTotalScorecardWeight === 100
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-rose-100 text-rose-800"
-                              }`}
-                          >
-                            Total: {formTotalScorecardWeight}%
-                          </span>
-                        </div>
-
-                        <div className="space-y-2">
-                          {formItems.map((item, idx) => (
-                            <div key={idx} className="p-3 rounded-xl border border-neutral-200 bg-neutral-50/50 space-y-2 text-xs">
-                              <div className="flex items-center justify-between gap-2">
-                                <Input
-                                  placeholder="KPI Title"
-                                  value={item.title}
-                                  onChange={(e) => {
-                                    const updated = [...formItems];
-                                    updated[idx].title = e.target.value;
-                                    setFormItems(updated);
-                                  }}
-                                  className="h-8 rounded-lg border-neutral-200 text-xs font-semibold flex-1"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const updated = formItems.filter((_, i) => i !== idx);
-                                    setFormItems(updated);
-                                  }}
-                                  className="text-neutral-400 hover:text-rose-600 p-1"
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </button>
-                              </div>
-
-                              <div className="grid grid-cols-3 gap-2">
-                                <div>
-                                  <Label className="text-[10px] text-neutral-500 font-bold">Target Value</Label>
-                                  <Input
-                                    type="number"
-                                    min="0"
-                                    placeholder="Enter target"
-                                    value={item.targetValue}
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      const updated = [...formItems];
-                                      updated[idx].targetValue = val === "" ? "" : parseFloat(val);
-                                      setFormItems(updated);
-                                    }}
-                                    className="h-8 rounded-lg border-neutral-200 text-xs"
-                                  />
-                                </div>
-
-                                <div>
-                                  <Label className="text-[10px] text-neutral-500 font-bold">Unit</Label>
-                                  <Input
-                                    value={item.unit}
-                                    onChange={(e) => {
-                                      const updated = [...formItems];
-                                      updated[idx].unit = e.target.value;
-                                      setFormItems(updated);
-                                    }}
-                                    className="h-8 rounded-lg border-neutral-200 text-xs"
-                                  />
-                                </div>
-
-                                <div>
-                                  <Label className="text-[10px] text-neutral-500 font-bold">Weight (%)</Label>
-                                  <Input
-                                    type="number"
-                                    min="0"
-                                    max="100"
-                                    placeholder="%"
-                                    value={item.weightPercent}
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      const updated = [...formItems];
-                                      updated[idx].weightPercent = val === "" ? "" : parseFloat(val);
-                                      setFormItems(updated);
-                                    }}
-                                    className="h-8 rounded-lg border-neutral-200 text-xs"
-                                  />
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() =>
-                              setFormItems([
-                                ...formItems,
-                                {
-                                  title: "New Deliverable",
-                                  category: "SALES",
-                                  targetValue: "",
-                                  unit: "Tasks",
-                                  weightPercent: "",
-                                },
-                              ])
-                            }
-                            className="w-full text-xs font-bold rounded-xl h-8 border-dashed border-neutral-300 text-neutral-600 hover:bg-neutral-100"
-                          >
-                            <Plus className="h-3.5 w-3.5 mr-1" />
-                            Add Another Deliverable
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="shrink-0 flex justify-end gap-2 p-4 border-t border-neutral-100 bg-neutral-50/70">
-                      <Button
+                {/* Quick Role & Department Presets */}
+                <div className="space-y-1.5 p-3 rounded-xl bg-indigo-50/50 border border-indigo-100">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs font-bold text-neutral-800">
+                      Quick Role & Department Presets
+                    </Label>
+                    <span className="text-[10px] text-neutral-400">
+                      Click to auto-fill deliverables
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { key: "DIRECT_SALES", label: "Direct Sales (Chhavi)" },
+                      { key: "SALES", label: "General Sales" },
+                      { key: "TELESALES", label: "Presales / Leads" },
+                      { key: "TEAM_LEADER_SALES", label: "TL Sales" },
+                      { key: "TEAM_LEADER_PRESALES", label: "TL Presales" },
+                      { key: "HR", label: "HR Dept" },
+                      { key: "IT", label: "IT / Tech" },
+                      { key: "OPERATIONS", label: "Operations" },
+                    ].map((preset) => (
+                      <button
+                        key={preset.key}
                         type="button"
-                        variant="outline"
-                        onClick={() => setShowEditModal(false)}
-                        className="rounded-xl text-xs font-bold"
+                        onClick={() => applyPreset(preset.key as any)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all border ${formRolePreset === preset.key
+                          ? "bg-[#0284C7] text-white border-[#0284C7] shadow-xs"
+                          : "bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100"
+                          }`}
                       >
-                        Cancel
-                      </Button>
-                      <Button
-                        type="submit"
-                        disabled={updateMutation.isPending || formTotalScorecardWeight !== 100}
-                        className="bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl text-xs font-bold px-5"
-                      >
-                        {updateMutation.isPending ? "Saving..." : "Save Changes"}
-                      </Button>
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Deliverables */}
+                <div className="space-y-3 pt-2 border-t border-neutral-100">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h4 className="text-xs font-bold text-neutral-800">
+                        Deliverable KPIs & Weightage ({formTotalItemsWeight}% + 10% Attendance)
+                      </h4>
+                      <p className="text-[11px] text-neutral-400">Total weight must equal 100%</p>
                     </div>
-                  </form>
+                    <span
+                      className={`text-xs font-bold px-2 py-0.5 rounded-full ${formTotalScorecardWeight === 100
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-rose-100 text-rose-800"
+                        }`}
+                    >
+                      Total: {formTotalScorecardWeight}%
+                    </span>
+                  </div>
+
+                  <div className="space-y-2">
+                    {formItems.map((item, idx) => (
+                      <div key={idx} className="p-3 rounded-xl border border-neutral-200 bg-neutral-50/50 space-y-2 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <Input
+                            placeholder="KPI Title"
+                            value={item.title}
+                            onChange={(e) => {
+                              const updated = [...formItems];
+                              updated[idx].title = e.target.value;
+                              setFormItems(updated);
+                            }}
+                            className="h-8 rounded-lg border-neutral-200 text-xs font-semibold flex-1"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = formItems.filter((_, i) => i !== idx);
+                              setFormItems(updated);
+                            }}
+                            className="text-neutral-400 hover:text-rose-600 p-1"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2">
+                          <div>
+                            <Label className="text-[10px] text-neutral-500 font-bold">Target Value</Label>
+                            <Input
+                              type="number"
+                              min="0"
+                              placeholder="Enter target"
+                              value={item.targetValue}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                const updated = [...formItems];
+                                updated[idx].targetValue = val === "" ? "" : parseFloat(val);
+                                setFormItems(updated);
+                              }}
+                              className="h-8 rounded-lg border-neutral-200 text-xs"
+                            />
+                          </div>
+
+                          <div>
+                            <Label className="text-[10px] text-neutral-500 font-bold">Unit</Label>
+                            <Input
+                              value={item.unit}
+                              onChange={(e) => {
+                                const updated = [...formItems];
+                                updated[idx].unit = e.target.value;
+                                setFormItems(updated);
+                              }}
+                              className="h-8 rounded-lg border-neutral-200 text-xs"
+                            />
+                          </div>
+
+                          <div>
+                            <Label className="text-[10px] text-neutral-500 font-bold">Weight (%)</Label>
+                            <Input
+                              type="number"
+                              min="0"
+                              max="100"
+                              placeholder="%"
+                              value={item.weightPercent}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                const updated = [...formItems];
+                                updated[idx].weightPercent = val === "" ? "" : parseFloat(val);
+                                setFormItems(updated);
+                              }}
+                              className="h-8 rounded-lg border-neutral-200 text-xs"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setFormItems([
+                          ...formItems,
+                          {
+                            title: "New Deliverable",
+                            category: "SALES",
+                            targetValue: "",
+                            unit: "Tasks",
+                            weightPercent: "",
+                          },
+                        ])
+                      }
+                      className="w-full text-xs font-bold rounded-xl h-8 border-dashed border-neutral-300 text-neutral-600 hover:bg-neutral-100"
+                    >
+                      <Plus className="h-3.5 w-3.5 mr-1" />
+                      Add Another Deliverable
+                    </Button>
+                  </div>
                 </div>
               </div>
-            )}
 
-            {/* VERIFICATIONS MODAL */}
-            {showVerificationModal && (
-              <div
-                className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-xs"
-                onClick={() => setShowVerificationModal(false)}
-              >
-                <div
-                  className="relative w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-                  onClick={(e) => e.stopPropagation()}
+              <div className="shrink-0 flex justify-end gap-2 p-4 border-t border-neutral-100 bg-neutral-50/70">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowEditModal(false)}
+                  className="rounded-xl text-xs font-bold"
                 >
-                  <div className="shrink-0 flex items-center justify-between border-b border-neutral-100 p-4 sm:p-5 bg-white">
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={updateMutation.isPending || formTotalScorecardWeight !== 100}
+                  className="bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl text-xs font-bold px-5"
+                >
+                  {updateMutation.isPending ? "Saving..." : "Save Changes"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* VERIFICATIONS MODAL */}
+      {showVerificationModal && (
+        { showVerificationModal && (() => {
+          const qWords = verificationSearch.trim().toLowerCase().split(/\s+/).filter(Boolean);
+          const filteredQueue = (pendingVerifications ?? []).filter((act: any) => {
+            if (qWords.length === 0) return true;
+            const hay = `${act.employee?.firstName || ""} ${act.employee?.lastName || ""} ${act.employee?.employeeCode || ""} ${act.targetItem?.title || ""} ${act.title || ""} ${act.projectName || ""} ${act.clientName || ""}`.toLowerCase();
+            return qWords.every((w) => hay.includes(w));
+          });
+          const queuePageSize = 5;
+          const queueTotalPages = Math.max(1, Math.ceil(filteredQueue.length / queuePageSize));
+          const safeQueuePage = Math.min(verificationPage, queueTotalPages);
+          const paginatedQueue = filteredQueue.slice(
+            (safeQueuePage - 1) * queuePageSize,
+            safeQueuePage * queuePageSize
+          );
+
+          return (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-xs"
+              onClick={() => setShowVerificationModal(false)}
+            >
+              <div
+                className="relative w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="shrink-0 flex items-center justify-between border-b border-neutral-100 p-4 sm:p-5 bg-white">
+                  <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-100 p-4 sm:p-5 bg-white">
                     <div className="flex items-center gap-2">
                       <FileCheck2 className="h-5 w-5 text-[#0284C7]" />
                       <h3 className="font-bold text-neutral-900 text-base">
                         Real-time Verification Queue ({pendingCount})
                       </h3>
+                      <div>
+                        <h3 className="font-bold text-neutral-900 text-base">
+                          Verification Queue ({pendingCount})
+                        </h3>
+                        <p className="text-[11px] text-neutral-500">
+                          Review submitted deliverables, quantities, proof links, and notes
+                        </p>
+                      </div>
                     </div>
                     <button
                       onClick={() => setShowVerificationModal(false)}
@@ -3749,212 +3774,318 @@ export default function AdminTargetsPage() {
                     >
                       <X className="h-5 w-5" />
                     </button>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        placeholder="Search employee or deliverable..."
+                        value={verificationSearch}
+                        onChange={(e) => {
+                          setVerificationSearch(e.target.value);
+                          setVerificationPage(1);
+                        }}
+                        className="h-8 w-full sm:w-56 rounded-xl border-neutral-200 text-xs"
+                      />
+                      <button
+                        onClick={() => setShowVerificationModal(false)}
+                        className="text-neutral-400 hover:text-neutral-600 rounded-lg p-1 shrink-0"
+                      >
+                        <X className="h-5 w-5" />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="flex-1 overflow-y-auto p-4 sm:p-6">
                     {pendingVerifications && pendingVerifications.length > 0 ? (
                       <div className="space-y-3">
                         {pendingVerifications.map((act: any) => (
-                          <div
-                            key={act.id}
-                            className="p-4 rounded-xl border border-neutral-200/80 bg-white hover:border-sky-300 transition-colors space-y-3"
-                          >
-                            <div className="flex items-start justify-between gap-4">
-                              <div className="space-y-1">
-                                <div className="flex items-center gap-2">
-                                  <span className="font-bold text-xs text-neutral-900">
-                                    {act.employee?.firstName} {act.employee?.lastName}
-                                  </span>
-                                  <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-mono text-neutral-600">
-                                    {act.employee?.employeeCode}
-                                  </span>
-                                  <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-[#0284C7]">
-                                    {act.activityType}
-                                  </span>
-                                </div>
-                                <p className="text-xs text-neutral-600 font-medium">
-                                  {act.title || act.targetItem?.title || "Deliverable submission"}
-                                </p>
-                                <div className="text-[11px] text-neutral-400 flex items-center gap-3">
-                                  <span>Date: {formatDate(act.activityDate)}</span>
-                                  {act.clientName && <span>Client: {act.clientName}</span>}
-                                  {act.projectName && <span>Project: {act.projectName}</span>}
-                                  {act.revenueAmount > 0 && (
-                                    <strong className="text-emerald-700">
-                                      Value: {formatCurrency(act.revenueAmount)}
-                                    </strong>
+                          <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+                            {paginatedQueue.length > 0 ? (
+                              <div className="space-y-2.5">
+                                {paginatedQueue.map((act: any) => (
+                                  <div
+                                    key={act.id}
+                                    className="p-4 rounded-xl border border-neutral-200/80 bg-white hover:border-sky-300 transition-colors space-y-3"
+                                    className="p-3.5 rounded-xl border border-neutral-200/80 bg-white hover:border-sky-300 transition-colors space-y-2.5"
+                                  >
+                                    <div className="flex items-start justify-between gap-4">
+                                      <div className="space-y-1">
+                                        <div className="flex items-center gap-2">
+                                          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                                            <div className="space-y-1.5 min-w-0 flex-1">
+                                              <div className="flex items-center gap-2 flex-wrap">
+                                                <span className="font-bold text-xs text-neutral-900">
+                                                  {act.employee?.firstName} {act.employee?.lastName}
+                                                </span>
+                                                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-mono text-neutral-600">
+                                                  {act.employee?.employeeCode}
+                                                </span>
+                                                <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-[#0284C7]">
+                                                  {act.activityType}
+                                                  {act.activityType?.replace(/_/g, " ")}
+                                                </span>
+                                                {act.targetItem?.title && (
+                                                  <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
+                                                    {act.targetItem.title}
+                                                  </span>
+                                                )}
+                                              </div>
+                                              <p className="text-xs text-neutral-600 font-medium">
+
+                                                <div className="text-xs text-neutral-800 font-semibold">
+                                                  {act.title || act.targetItem?.title || "Deliverable submission"}
+                                              </p>
+                                              <div className="text-[11px] text-neutral-400 flex items-center gap-3">
+                                                <span>Date: {formatDate(act.activityDate)}</span>
+                                                {act.clientName && <span>Client: {act.clientName}</span>}
+                                                {act.projectName && <span>Project: {act.projectName}</span>}
+                                                {act.revenueAmount > 0 && (
+                                                  <strong className="text-emerald-700">
+                                                  </div>
+
+                                {/* Detailed Submitted Metadata Chips */}
+                                                <div className="text-[11px] text-neutral-600 flex items-center gap-x-3 gap-y-1 flex-wrap">
+                                                  <span className="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">
+                                                    Qty: {act.quantity ?? 1} {act.targetItem?.unit || "units"}
+                                                  </span>
+                                                  {Number(act.revenueAmount || 0) > 0 && (
+                                                    <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
+                                                      Value: {formatCurrency(act.revenueAmount)}
+                                                    </strong>
+                                    </span>
                                   )}
-                                </div>
-                              </div>
+                                                <span>Date: {formatDate(act.activityDate)}</span>
+                                                {act.projectName && <span>Project: <strong>{act.projectName}</strong></span>}
+                                                {act.clientName && <span>Client: <strong>{act.clientName}</strong></span>}
+                                                {(act.clientPhone || act.unitNumber) && (
+                                                  <span>Contact/Unit: <strong>{act.clientPhone || act.unitNumber}</strong></span>
+                                                )}
+                                                {act.proofUrl && (
+                                                  <a
+                                                    href={act.proofUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex items-center gap-1 text-[#0284C7] font-bold hover:underline"
+                                                  >
+                                                    View Proof ↗
+                                                  </a>
+                                                )}
+                                              </div>
 
-                              {/* Action Buttons */}
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <Button
-                                  size="sm"
-                                  disabled={verifyActivityMutation.isPending}
-                                  onClick={() =>
-                                    verifyActivityMutation.mutate({
-                                      activityId: act.id,
-                                      action: "APPROVE",
-                                    })
-                                  }
-                                  className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold h-8 px-3 gap-1"
-                                >
-                                  <Check className="h-3.5 w-3.5" />
-                                  Approve
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  disabled={verifyActivityMutation.isPending}
-                                  onClick={() => setRejectingActivityId(act.id)}
-                                  className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-xl text-xs font-bold h-8 px-3 gap-1"
-                                >
-                                  <X className="h-3.5 w-3.5" />
-                                  Reject
-                                </Button>
-                              </div>
-                            </div>
+                                              {act.notes && (
+                                                <p className="text-[11px] text-neutral-500 bg-neutral-50 rounded-lg px-2.5 py-1.5 border border-neutral-100">
+                                                  <strong className="text-neutral-700">Notes:</strong> {act.notes}
+                                                </p>
+                                              )}
+                                            </div>
 
-                            {rejectingActivityId === act.id && (
-                              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-2 text-xs">
-                                <Label className="font-bold text-rose-900">Rejection Reason</Label>
-                                <Input
-                                  placeholder="State reason for rejection..."
-                                  value={rejectionReasonInput}
-                                  onChange={(e) => setRejectionReasonInput(e.target.value)}
-                                  className="h-8 rounded-lg bg-white border-rose-300 text-xs"
-                                />
-                                <div className="flex justify-end gap-2">
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() => {
-                                      setRejectingActivityId(null);
-                                      setRejectionReasonInput("");
-                                    }}
-                                    className="h-7 text-xs"
-                                  >
-                                    Cancel
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    onClick={() =>
-                                      verifyActivityMutation.mutate({
-                                        activityId: act.id,
-                                        action: "REJECT",
-                                        rejectionReason: rejectionReasonInput,
-                                      })
-                                    }
-                                    className="bg-rose-600 hover:bg-rose-700 text-white h-7 text-xs font-bold rounded-lg"
-                                  >
-                                    Confirm Rejection
-                                  </Button>
-                                </div>
-                              </div>
-                            )}
-                          </div>
+                                            {/* Action Buttons */}
+                                            <div className="flex items-center gap-1.5 shrink-0">
+                                              <Button
+                                                size="sm"
+                                                disabled={verifyActivityMutation.isPending}
+                                                onClick={() =>
+                                                  verifyActivityMutation.mutate({
+                                                    activityId: act.id,
+                                                    action: "APPROVE",
+                                                  })
+                                                }
+                                                className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold h-8 px-3 gap-1"
+                                              >
+                                                <Check className="h-3.5 w-3.5" />
+                                                Approve
+                                              </Button>
+                                              <Button
+                                                size="sm"
+                                                variant="outline"
+                                                disabled={verifyActivityMutation.isPending}
+                                                onClick={() => setRejectingActivityId(act.id)}
+                                                className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-xl text-xs font-bold h-8 px-3 gap-1"
+                                              >
+                                                <X className="h-3.5 w-3.5" />
+                                                Reject
+                                              </Button>
+                                            </div>
+                                          </div>
+
+                                          {rejectingActivityId === act.id && (
+                                            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-2 text-xs">
+                                              <Label className="font-bold text-rose-900">Rejection Reason</Label>
+                                              <Input
+                                                placeholder="State reason for rejection..."
+                                                value={rejectionReasonInput}
+                                                onChange={(e) => setRejectionReasonInput(e.target.value)}
+                                                className="h-8 rounded-lg bg-white border-rose-300 text-xs"
+                                              />
+                                              <div className="flex justify-end gap-2">
+                                                <Button
+                                                  size="sm"
+                                                  variant="ghost"
+                                                  onClick={() => {
+                                                    setRejectingActivityId(null);
+                                                    setRejectionReasonInput("");
+                                                  }}
+                                                  className="h-7 text-xs"
+                                                >
+                                                  Cancel
+                                                </Button>
+                                                <Button
+                                                  size="sm"
+                                                  onClick={() =>
+                                                    verifyActivityMutation.mutate({
+                                                      activityId: act.id,
+                                                      action: "REJECT",
+                                                      rejectionReason: rejectionReasonInput,
+                                                    })
+                                                  }
+                                                  className="bg-rose-600 hover:bg-rose-700 text-white h-7 text-xs font-bold rounded-lg"
+                                                >
+                                                  Confirm Rejection
+                                                </Button>
+                                              </div>
+                                            </div>
+                                          )}
+                                        </div>
                         ))}
-                      </div>
-                    ) : (
-                      <div className="py-12 text-center space-y-2">
-                        <CheckCircle2 className="h-10 w-10 text-emerald-500 mx-auto" />
-                        <h4 className="font-bold text-neutral-800 text-sm">All Caught Up!</h4>
-                        <p className="text-xs text-neutral-400">
-                          There are no pending deliverable submissions waiting for verification.
-                        </p>
-                      </div>
+                                      </div>
+                                      ) : (
+                                      <div className="py-12 text-center space-y-2">
+                                        <CheckCircle2 className="h-10 w-10 text-emerald-500 mx-auto" />
+                                        <h4 className="font-bold text-neutral-800 text-sm">All Caught Up!</h4>
+                                        <h4 className="font-bold text-neutral-800 text-sm">
+                                          {verificationSearch.trim() ? "No Matching Submissions" : "All Caught Up!"}
+                                        </h4>
+                                        <p className="text-xs text-neutral-400">
+                                          There are no pending deliverable submissions waiting for verification.
+                                          {verificationSearch.trim()
+                                            ? "Try a different employee name or deliverable keyword."
+                                            : "There are no pending deliverable submissions waiting for verification."}
+                                        </p>
+                                      </div>
                     )}
-                  </div>
+                                    </div>
 
-                  <div className="shrink-0 flex justify-end p-4 border-t border-neutral-100 bg-neutral-50/70">
-                    <Button
-                      variant="outline"
-                      onClick={() => setShowVerificationModal(false)}
-                      className="rounded-xl text-xs font-bold"
-                    >
-                      Close Queue
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            )}
+                                    <div className="shrink-0 flex justify-end p-4 border-t border-neutral-100 bg-neutral-50/70">
+                                      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 p-4 border-t border-neutral-100 bg-neutral-50/70">
+                                        <div className="flex items-center gap-2 text-xs text-neutral-500">
+                                          <span>
+                                            Showing {filteredQueue.length === 0 ? 0 : (safeQueuePage - 1) * queuePageSize + 1}–{Math.min(safeQueuePage * queuePageSize, filteredQueue.length)} of {filteredQueue.length}
+                                          </span>
+                                          {queueTotalPages > 1 && (
+                                            <div className="flex items-center gap-1">
+                                              <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                disabled={safeQueuePage <= 1}
+                                                onClick={() => setVerificationPage((p) => Math.max(1, p - 1))}
+                                                className="h-7 px-2.5 rounded-lg text-xs"
+                                              >
+                                                Prev
+                                              </Button>
+                                              <span className="px-1.5 font-semibold text-neutral-700">
+                                                {safeQueuePage}/{queueTotalPages}
+                                              </span>
+                                              <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                disabled={safeQueuePage >= queueTotalPages}
+                                                onClick={() => setVerificationPage((p) => Math.min(queueTotalPages, p + 1))}
+                                                className="h-7 px-2.5 rounded-lg text-xs"
+                                              >
+                                                Next
+                                              </Button>
+                                            </div>
+                                          )}
+                                        </div>
+                                        <Button
+                                          variant="outline"
+                                          onClick={() => setShowVerificationModal(false)}
+                                          className="rounded-xl text-xs font-bold"
+                                        >
+                                          Close Queue
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  </div>
+                                )}
+                                );
+            })()}
 
-            {/* SYNC TO PAYROLL MODAL */}
-            {showSyncModal && selectedTarget && (
-              <div
-                className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-xs"
-                onClick={() => setShowSyncModal(false)}
-              >
-                <div
-                  className="relative w-full max-w-md flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className="shrink-0 flex items-center justify-between border-b border-neutral-100 p-4 sm:p-5 bg-white">
-                    <div className="flex items-center gap-2">
-                      <Banknote className="h-5 w-5 text-emerald-600" />
-                      <h3 className="font-bold text-neutral-900 text-base">
-                        Credit Bonus to Payroll
-                      </h3>
-                    </div>
-                    <button
-                      onClick={() => setShowSyncModal(false)}
-                      className="text-neutral-400 hover:text-neutral-600 rounded-lg p-1"
-                    >
-                      <X className="h-5 w-5" />
-                    </button>
-                  </div>
+                                {/* SYNC TO PAYROLL MODAL */}
+                                {showSyncModal && selectedTarget && (
+                                  <div
+                                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-xs"
+                                    onClick={() => setShowSyncModal(false)}
+                                  >
+                                    <div
+                                      className="relative w-full max-w-md flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
+                                      <div className="shrink-0 flex items-center justify-between border-b border-neutral-100 p-4 sm:p-5 bg-white">
+                                        <div className="flex items-center gap-2">
+                                          <Banknote className="h-5 w-5 text-emerald-600" />
+                                          <h3 className="font-bold text-neutral-900 text-base">
+                                            Credit Bonus to Payroll
+                                          </h3>
+                                        </div>
+                                        <button
+                                          onClick={() => setShowSyncModal(false)}
+                                          className="text-neutral-400 hover:text-neutral-600 rounded-lg p-1"
+                                        >
+                                          <X className="h-5 w-5" />
+                                        </button>
+                                      </div>
 
-                  <form onSubmit={handleSyncPayrollSubmit}>
-                    <div className="p-4 sm:p-6 space-y-3">
-                      {syncFeedback && (
-                        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold">
-                          {syncFeedback}
-                        </div>
-                      )}
+                                      <form onSubmit={handleSyncPayrollSubmit}>
+                                        <div className="p-4 sm:p-6 space-y-3">
+                                          {syncFeedback && (
+                                            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold">
+                                              {syncFeedback}
+                                            </div>
+                                          )}
 
-                      <p className="text-xs text-neutral-600">
-                        Credit performance incentive for{" "}
-                        <strong>
-                          {selectedTarget.employee.firstName} {selectedTarget.employee.lastName}
-                        </strong>{" "}
-                        into payroll adjustments.
-                      </p>
+                                          <p className="text-xs text-neutral-600">
+                                            Credit performance incentive for{" "}
+                                            <strong>
+                                              {selectedTarget.employee.firstName} {selectedTarget.employee.lastName}
+                                            </strong>{" "}
+                                            into payroll adjustments.
+                                          </p>
 
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-semibold text-neutral-700">Bonus Amount (₹ INR)</Label>
-                        <Input
-                          type="number"
-                          min="1"
-                          value={customBonusAmount}
-                          onChange={(e) => setCustomBonusAmount(e.target.value)}
-                          required
-                          className="rounded-xl border-neutral-200 text-sm font-bold text-emerald-800"
-                        />
-                      </div>
-                    </div>
+                                          <div className="space-y-1.5">
+                                            <Label className="text-xs font-semibold text-neutral-700">Bonus Amount (₹ INR)</Label>
+                                            <Input
+                                              type="number"
+                                              min="1"
+                                              value={customBonusAmount}
+                                              onChange={(e) => setCustomBonusAmount(e.target.value)}
+                                              required
+                                              className="rounded-xl border-neutral-200 text-sm font-bold text-emerald-800"
+                                            />
+                                          </div>
+                                        </div>
 
-                    <div className="shrink-0 flex justify-end gap-2 p-4 border-t border-neutral-100 bg-neutral-50/70">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => setShowSyncModal(false)}
-                        className="rounded-xl text-xs font-bold"
-                      >
-                        Cancel
-                      </Button>
-                      <Button
-                        type="submit"
-                        disabled={syncBonusMutation.isPending}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold px-5"
-                      >
-                        {syncBonusMutation.isPending ? "Crediting..." : "Confirm & Sync"}
-                      </Button>
-                    </div>
-                  </form>
-                </div>
-              </div>
-            )}
-          </div>
-          );
+                                        <div className="shrink-0 flex justify-end gap-2 p-4 border-t border-neutral-100 bg-neutral-50/70">
+                                          <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => setShowSyncModal(false)}
+                                            className="rounded-xl text-xs font-bold"
+                                          >
+                                            Cancel
+                                          </Button>
+                                          <Button
+                                            type="submit"
+                                            disabled={syncBonusMutation.isPending}
+                                            className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold px-5"
+                                          >
+                                            {syncBonusMutation.isPending ? "Crediting..." : "Confirm & Sync"}
+                                          </Button>
+                                        </div>
+                                      </form>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            );
 }
