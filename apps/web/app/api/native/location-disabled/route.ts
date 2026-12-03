@@ -6,6 +6,10 @@ import { notifyLocationDisabledAlert } from "@realty-smartz/api";
 
 export const dynamic = "force-dynamic";
 
+// In-memory guard against simultaneous bursts from the same device
+const lastEmailAlertAt = new Map<string, number>();
+const ALERT_COOLDOWN_MS = 30 * 60 * 1000; // 30 minutes per employee
+
 export async function POST(req: Request) {
   let body: {
     reason?: string;
@@ -61,21 +65,44 @@ export async function POST(req: Request) {
     }
 
     const now = new Date();
+    const cooldownCutoff = new Date(now.getTime() - ALERT_COOLDOWN_MS);
 
-    // 1. Send immediate Alert Email to Employee AND Admin/HR
-    try {
-      await notifyLocationDisabledAlert({
-        employeeName: `${emp.firstName} ${emp.lastName}`,
-        employeeEmail: emp.email,
-        employeeCode: emp.employeeCode,
-        departmentName: emp.department?.name,
-        attemptTime: now,
-        reason: body.reason || "Device GPS / Location was switched OFF in settings while on active duty",
-        deviceInfo: body.deviceInfo || "Android Native HRMS App",
-        managerEmail: emp.manager?.email,
+    // 1. Cooldown check: send at most 1 Location-Disabled alert email per employee every 30 minutes
+    let shouldSendEmail = true;
+    const lastMemAt = lastEmailAlertAt.get(emp.id) ?? 0;
+    if (now.getTime() - lastMemAt < ALERT_COOLDOWN_MS) {
+      shouldSendEmail = false;
+    } else {
+      const recentAlertPing = await prisma.locationPing.findFirst({
+        where: {
+          employeeId: emp.id,
+          address: "Location Services Switched OFF / Disabled",
+          capturedAt: { gte: cooldownCutoff },
+        },
+        select: { id: true },
       });
-    } catch (err) {
-      console.error("[location-disabled] email dispatch error:", err);
+      if (recentAlertPing) {
+        shouldSendEmail = false;
+        lastEmailAlertAt.set(emp.id, now.getTime());
+      }
+    }
+
+    if (shouldSendEmail) {
+      lastEmailAlertAt.set(emp.id, now.getTime());
+      try {
+        await notifyLocationDisabledAlert({
+          employeeName: `${emp.firstName} ${emp.lastName}`,
+          employeeEmail: emp.email,
+          employeeCode: emp.employeeCode,
+          departmentName: emp.department?.name,
+          attemptTime: now,
+          reason: body.reason || "Device GPS / Location was switched OFF in settings while on active duty",
+          deviceInfo: body.deviceInfo || "Android Native HRMS App",
+          managerEmail: emp.manager?.email,
+        });
+      } catch (err) {
+        console.error("[location-disabled] email dispatch error:", err);
+      }
     }
 
     // 2. Record a null-coordinate location ping with timestamp so tracking logs show null with exact time

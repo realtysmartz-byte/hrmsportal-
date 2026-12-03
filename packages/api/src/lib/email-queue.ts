@@ -31,7 +31,7 @@ export interface QueuedMailJob {
 class EmailQueueManager {
   private queue: QueuedMailJob[] = [];
   private isProcessing = false;
-  private minIntervalMs = 1200; // 1.2s gap between emails to respect SMTP concurrency limits
+  private minIntervalMs = 2500; // 2.5s gap between emails to respect SMTP rate limits
   private stats = {
     totalEnqueued: 0,
     totalSent: 0,
@@ -120,11 +120,12 @@ class EmailQueueManager {
             );
             this.queue.shift(); // Drop failing job to not block the queue
           } else {
+            const isRateLimit = errorMsg?.includes("451") || errorMsg?.includes("421");
+            const backoffMs = isRateLimit ? job.retries * 15000 : job.retries * 2000;
             console.warn(
-              `[email-queue] Transient error for job ${job.id} (attempt ${job.retries}/${job.maxRetries}): ${errorMsg}. Backing off...`
+              `[email-queue] Transient error for job ${job.id} (attempt ${job.retries}/${job.maxRetries}): ${errorMsg}. Backing off ${Math.round(backoffMs / 1000)}s...`
             );
-            // Exponential backoff before retrying
-            await new Promise((r) => setTimeout(r, job.retries * 2000));
+            await new Promise((r) => setTimeout(r, backoffMs));
           }
         }
 

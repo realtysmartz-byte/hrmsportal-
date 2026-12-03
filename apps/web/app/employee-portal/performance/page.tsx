@@ -84,6 +84,20 @@ export function getRagMeta(score: number) {
   }
 }
 
+const ACHIEVED_QUOTES = [
+  "Success is the sum of small efforts, repeated day in and day out. You nailed it!",
+  "Champions don't wait for opportunities — they create them. Outstanding achievement!",
+  "Hard work beats talent when talent doesn't work hard. Hats off to hitting 100%!",
+  "Great things are done by a series of small things brought together. Target achieved!",
+];
+
+const PROGRESS_QUOTES = [
+  "Every step forward counts. Keep pushing — your target is within reach!",
+  "Consistency turns goals into achievements. Great job logging your work today!",
+  "Small daily improvements over time lead to stunning results. Keep going!",
+  "Momentum is built one deliverable at a time. Keep up the great pace!",
+];
+
 export default function EmployeeTargetsPage() {
   const { data: session } = useSession();
   const userName = session?.user?.name || "Abhishek";
@@ -98,6 +112,14 @@ export default function EmployeeTargetsPage() {
   const utils = trpc.useUtils();
   const [showLogModal, setShowLogModal] = useState(false);
   const [showSubmittedSuccess, setShowSubmittedSuccess] = useState(false);
+  const [submissionCelebration, setSubmissionCelebration] = useState<{
+    itemTitle: string;
+    loggedLabel: string;
+    progressLabel: string | null;
+    projectedPct: number | null;
+    isTargetCompleted: boolean;
+    quote: string;
+  } | null>(null);
   const [selectedTargetId, setSelectedTargetId] = useState<string>("");
   const [selectedPeriod, setSelectedPeriod] = useState<
     "ALL" | "WEEKLY" | "MONTHLY" | "QUARTERLY" | "YEARLY"
@@ -279,6 +301,35 @@ export default function EmployeeTargetsPage() {
           ? parsedRev
           : 1;
 
+    const addedVal = selectedMilestoneItem?.unit === "INR" ? (parsedRev || finalQty) : finalQty;
+    const prevAchieved = selectedMilestoneItem?.achievedValue ?? 0;
+    const targetVal = selectedMilestoneItem?.targetValue ?? 0;
+    const projectedAchieved = prevAchieved + addedVal;
+    const projectedPct =
+      targetVal > 0 ? Math.min(100, Math.round((projectedAchieved / targetVal) * 100)) : null;
+    const isTargetCompleted = targetVal > 0 && projectedAchieved >= targetVal;
+    const quotePool = isTargetCompleted ? ACHIEVED_QUOTES : PROGRESS_QUOTES;
+    const quote = quotePool[Math.floor(Math.random() * quotePool.length)];
+    const loggedLabel =
+      selectedMilestoneItem?.unit === "INR"
+        ? `+${formatCurrency(addedVal)}`
+        : `+${finalQty} ${selectedMilestoneItem?.unit || "Units"}`;
+    const progressLabel =
+      selectedMilestoneItem && targetVal > 0
+        ? selectedMilestoneItem.unit === "INR"
+          ? `${formatCurrency(projectedAchieved)} / ${formatCurrency(targetVal)}`
+          : `${projectedAchieved} / ${targetVal} ${selectedMilestoneItem.unit}`
+        : null;
+
+    setSubmissionCelebration({
+      itemTitle: selectedMilestoneItem?.title || deliverableTitle.trim() || "Work Deliverable",
+      loggedLabel,
+      progressLabel,
+      projectedPct,
+      isTargetCompleted,
+      quote,
+    });
+
     logActivityMutation.mutate({
       targetId: targetToUse,
       targetItemId: selectedItemId || null,
@@ -331,6 +382,7 @@ export default function EmployeeTargetsPage() {
   function handleCloseModal() {
     setShowLogModal(false);
     setShowSubmittedSuccess(false);
+    setSubmissionCelebration(null);
     setDeliverableTitle("");
     setProjectName("");
     setClientName("");
@@ -995,34 +1047,93 @@ export default function EmployeeTargetsPage() {
               </button>
             </div>
 
-            {/* Modal Body: Success Screen (Matching Mockup) OR Input Form */}
+            {/* Modal Body: Celebratory Congratulations Screen OR Input Form */}
             {showSubmittedSuccess ? (
-              <div className="p-6 sm:p-8 text-center space-y-4 my-auto">
-                {/* Confetti & Big Checkmark */}
+              <div className="p-6 sm:p-8 text-center space-y-4 my-auto overflow-y-auto">
+                {/* Celebratory Badge */}
                 <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
-                  <div className="absolute inset-0 rounded-full bg-emerald-100 animate-ping opacity-30" />
-                  <div className="h-16 w-16 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md shadow-emerald-500/30">
-                    <Check className="h-8 w-8 stroke-[3]" />
+                  <div
+                    className={`absolute inset-0 rounded-full animate-ping opacity-30 ${
+                      submissionCelebration?.isTargetCompleted ? "bg-amber-200" : "bg-emerald-200"
+                    }`}
+                  />
+                  <div
+                    className={`h-16 w-16 rounded-full text-white flex items-center justify-center shadow-lg ${
+                      submissionCelebration?.isTargetCompleted
+                        ? "bg-gradient-to-br from-amber-400 to-emerald-500 shadow-amber-500/30"
+                        : "bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-500/30"
+                    }`}
+                  >
+                    {submissionCelebration?.isTargetCompleted ? (
+                      <Trophy className="h-8 w-8 stroke-[2.2]" />
+                    ) : (
+                      <Sparkles className="h-8 w-8 stroke-[2.2]" />
+                    )}
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
+                  <span
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
+                      submissionCelebration?.isTargetCompleted
+                        ? "bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30"
+                        : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30"
+                    }`}
+                  >
+                    {submissionCelebration?.isTargetCompleted
+                      ? "100% Target Achieved!"
+                      : "Great Progress!"}
+                  </span>
                   <h4 className="text-xl font-black text-[var(--ink)] tracking-tight">
-                    Performance Submitted!
+                    {submissionCelebration?.isTargetCompleted
+                      ? "Congratulations! Target Completed!"
+                      : "Congratulations! Work Submitted!"}
                   </h4>
-                  <p className="text-xs text-[var(--muted)] font-medium max-w-xs mx-auto">
-                    Your performance data has been successfully submitted for{" "}
-                    <strong className="text-[var(--ink)]">{assignedCompany}</strong> and sent to your
-                    manager for verification.
+                  <p className="text-xs text-[var(--muted)] font-medium max-w-sm mx-auto">
+                    Submitted for <strong className="text-[var(--ink)]">{assignedCompany}</strong> • Sent to your manager for verification.
                   </p>
                 </div>
 
-                <div className="pt-2">
+                {/* Logged Summary Pill */}
+                {submissionCelebration && (
+                  <div className="rounded-xl border border-[var(--line)] bg-[var(--soft)] p-3 max-w-sm mx-auto text-left space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-bold text-[var(--ink)] truncate">
+                        {submissionCelebration.itemTitle}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-extrabold shrink-0">
+                        {submissionCelebration.loggedLabel}
+                      </span>
+                    </div>
+                    {submissionCelebration.progressLabel && (
+                      <div className="flex items-center justify-between text-[11px] text-[var(--muted)]">
+                        <span>Projected Progress</span>
+                        <span className="font-bold text-[var(--ink)]">
+                          {submissionCelebration.progressLabel}
+                          {submissionCelebration.projectedPct != null
+                            ? ` (${submissionCelebration.projectedPct}%)`
+                            : ""}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Motivational Quote Box */}
+                {submissionCelebration?.quote && (
+                  <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 px-4 py-3 max-w-sm mx-auto">
+                    <p className="text-xs italic font-semibold text-[var(--ink)] leading-relaxed">
+                      &ldquo;{submissionCelebration.quote}&rdquo;
+                    </p>
+                  </div>
+                )}
+
+                <div className="pt-1">
                   <Button
                     onClick={handleCloseModal}
                     className="w-full sm:w-auto px-6 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow-xs"
                   >
-                    Go to Dashboard
+                    Keep Going &rarr;
                   </Button>
                 </div>
               </div>

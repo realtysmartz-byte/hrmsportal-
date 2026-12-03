@@ -217,7 +217,7 @@ function layout(args: {
   <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#FFFFFF;padding:24px 16px;">
     <tr>
       <td align="left">
-        <div style="max-width:580px;margin:0 auto;text-align:left;">
+        <div style="max-width:580px;margin:0 auto;text-align:left;border-top:3px solid #2563EB;padding-top:18px;">
           <!-- Corporate header line -->
           <div style="padding-bottom:14px;border-bottom:1px solid #E5E7EB;margin-bottom:20px;">
             <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
@@ -225,10 +225,10 @@ function layout(args: {
                 <td style="vertical-align:middle;">
                   <span style="font-size:16px;font-weight:700;color:#111827;letter-spacing:-0.2px;font-family:${FONT};">Realty Smartz</span>
                   <span style="display:inline-block;margin:0 6px;color:#9CA3AF;">&bull;</span>
-                  <span style="font-size:13px;font-weight:600;color:#2563EB;font-family:${FONT};">HRMS</span>
+                  <span style="font-size:13px;font-weight:600;color:#2563EB;font-family:${FONT};">HR Operations</span>
                 </td>
-                <td align="right" style="vertical-align:middle;font-size:12px;color:#6B7280;font-family:${FONT};">
-                  Internal Notification
+                <td align="right" style="vertical-align:middle;font-size:12px;font-weight:500;color:#6B7280;font-family:${FONT};">
+                  Official Communication
                 </td>
               </tr>
             </table>
@@ -252,7 +252,7 @@ function layout(args: {
 
           <!-- Subtle confidentiality note -->
           <div style="margin-top:20px;font-size:11px;line-height:1.5;color:#9CA3AF;font-family:${FONT};">
-            This is an automated operational notification from Realty Smartz HRMS. Please do not reply directly to this email.
+            This is an automated message from Realty Smartz HRMS. For any queries, please reach out to HR Operations.
           </div>
         </div>
       </td>
@@ -330,50 +330,47 @@ export async function sendMailDirect(
       },
     };
 
-    const maxAttempts = 3;
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      try {
-        const activeTransporter = getTransporter();
-        if (!activeTransporter) break;
-        await activeTransporter.sendMail(mailOptions);
-        console.info(
-          "[email] Sent:",
-          payload.subject,
-          "| to:",
-          to,
-          bccRaw ? `| bcc: ${bccList.length} staff` : ""
-        );
-        return { success: true };
-      } catch (sendErr: unknown) {
-        const d =
-          sendErr && typeof sendErr === "object"
-            ? (sendErr as { code?: unknown; responseCode?: unknown })
-            : {};
-        const respCode = typeof d.responseCode === "number" ? d.responseCode : 0;
-        const isTransient = respCode === 451 || respCode === 421 || d.code === "ECONNECTION" || d.code === "ETIMEDOUT";
-        if (isTransient && attempt < maxAttempts) {
-          cachedTransporter?.close();
-          cachedTransporter = null;
-          cachedTransporterKey = "";
-          await new Promise((r) => setTimeout(r, attempt * 3000));
-          continue;
-        }
-        throw sendErr;
-      }
+    const activeTransporter = getTransporter();
+    if (!activeTransporter) {
+      return { success: false, error: "SMTP transporter unavailable." };
     }
-    return { success: false, error: "SMTP transporter unavailable." };
+    try {
+      await activeTransporter.sendMail(mailOptions);
+      console.info(
+        "[email] Sent:",
+        payload.subject,
+        "| to:",
+        to,
+        bccRaw ? `| bcc: ${bccList.length} staff` : ""
+      );
+      return { success: true };
+    } catch (sendErr: unknown) {
+      const d =
+        sendErr && typeof sendErr === "object"
+          ? (sendErr as { code?: unknown; responseCode?: unknown })
+          : {};
+      const respCode = typeof d.responseCode === "number" ? d.responseCode : 0;
+      const isTransient = respCode === 451 || respCode === 421 || d.code === "ECONNECTION" || d.code === "ETIMEDOUT";
+      if (isTransient) {
+        cachedTransporter?.close();
+        cachedTransporter = null;
+        cachedTransporterKey = "";
+      }
+      throw sendErr;
+    }
   } catch (err: unknown) {
     const details =
       err && typeof err === "object"
-        ? (err as { code?: unknown; responseCode?: unknown })
+        ? (err as { code?: unknown; responseCode?: unknown; response?: unknown })
         : {};
     const code =
       typeof details.code === "string" ? details.code.slice(0, 40) : "UNKNOWN";
     const responseCode =
       typeof details.responseCode === "number" ? details.responseCode : null;
+    const responseText =
+      typeof details.response === "string" ? details.response.slice(0, 160) : "";
     console.error(
-      `[email] Delivery failed (code: ${code}${responseCode == null ? "" : `, SMTP response: ${responseCode}`
-      }).`
+      `[email] Delivery failed (code: ${code}${responseCode == null ? "" : `, SMTP response: ${responseCode}`}${responseText ? `, msg: ${responseText}` : ""}).`
     );
     return {
       success: false,
