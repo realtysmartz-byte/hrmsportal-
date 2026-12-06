@@ -409,8 +409,15 @@ export async function calculateMonthlyPayroll(
     // Proration tenure boundaries:
     // If employee joined in this month, active starts on dateOfJoining day.
     // If employee resigned, was terminated, or exited in this month, active ends on separationDate day.
+    // For the current ongoing month, cap endDay at today's IST day so future days/week-offs are NOT pre-counted.
+    const todayIST = getISTDateParts(new Date());
     let startDay = 1;
     let endDay = totalDaysInMonth;
+    if (year > todayIST.year || (year === todayIST.year && month > todayIST.month)) {
+      endDay = 0; // Future month: no attendance days elapsed yet
+    } else if (year === todayIST.year && month === todayIST.month) {
+      endDay = Math.min(totalDaysInMonth, todayIST.day);
+    }
 
     if (emp.dateOfJoining) {
       const doj = getISTDateParts(new Date(emp.dateOfJoining));

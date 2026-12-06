@@ -1053,16 +1053,14 @@ export default function EmployeeTargetsPage() {
                 {/* Celebratory Badge */}
                 <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
                   <div
-                    className={`absolute inset-0 rounded-full animate-ping opacity-30 ${
-                      submissionCelebration?.isTargetCompleted ? "bg-amber-200" : "bg-emerald-200"
-                    }`}
+                    className={`absolute inset-0 rounded-full animate-ping opacity-30 ${submissionCelebration?.isTargetCompleted ? "bg-amber-200" : "bg-emerald-200"
+                      }`}
                   />
                   <div
-                    className={`h-16 w-16 rounded-full text-white flex items-center justify-center shadow-lg ${
-                      submissionCelebration?.isTargetCompleted
+                    className={`h-16 w-16 rounded-full text-white flex items-center justify-center shadow-lg ${submissionCelebration?.isTargetCompleted
                         ? "bg-gradient-to-br from-amber-400 to-emerald-500 shadow-amber-500/30"
                         : "bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-500/30"
-                    }`}
+                      }`}
                   >
                     {submissionCelebration?.isTargetCompleted ? (
                       <Trophy className="h-8 w-8 stroke-[2.2]" />
@@ -1074,11 +1072,10 @@ export default function EmployeeTargetsPage() {
 
                 <div className="space-y-1.5">
                   <span
-                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
-                      submissionCelebration?.isTargetCompleted
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${submissionCelebration?.isTargetCompleted
                         ? "bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30"
                         : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30"
-                    }`}
+                      }`}
                   >
                     {submissionCelebration?.isTargetCompleted
                       ? "100% Target Achieved!"

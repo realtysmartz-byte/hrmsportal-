@@ -102,7 +102,7 @@ export default function EmployeeDashboardPage() {
 
   useEffect(() => {
     const todayIST = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-    if (todayIST >= "2026-12-01" && todayIST <= "2026-12-05") {
+    if (todayIST >= "2026-12-01" && todayIST <= "2026-12-31") {
       try {
         if (!sessionStorage.getItem("december_dhamaka_dismissed")) {
           setShowDecPopup(true);
