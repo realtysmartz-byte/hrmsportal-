@@ -52,958 +52,963 @@ import {
   TeamLeaderComparisonChart,
 } from "@/components/PerformanceCharts";
 
-export function getRagMeta(score: number) {
-  const norm = Math.round(score * 10) / 10;
-  if (norm >= 100) {
-    return {
-      rag: "GREEN" as const,
-      label: "Achieved",
-      badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
-      barClass: "bg-emerald-500",
-      dotClass: "bg-emerald-500",
-      textClass: "text-emerald-700",
-    };
-  } else if (norm > 50) {
-    return {
-      rag: "AMBER" as const,
-      label: "On Track",
-      badgeClass: "bg-amber-50 text-amber-700 border-amber-200",
-      barClass: "bg-amber-500",
-      dotClass: "bg-amber-500",
-      textClass: "text-amber-700",
-    };
-  } else {
-    return {
-      rag: "RED" as const,
-      label: "Below Target",
-      badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
-      barClass: "bg-rose-500",
-      dotClass: "bg-rose-500",
-      textClass: "text-rose-700",
-    };
-  }
-}
-
-const ACHIEVED_QUOTES = [
-  "Success is the sum of small efforts, repeated day in and day out. You nailed it!",
-  "Champions don't wait for opportunities — they create them. Outstanding achievement!",
-  "Hard work beats talent when talent doesn't work hard. Hats off to hitting 100%!",
-  "Great things are done by a series of small things brought together. Target achieved!",
-];
-
-const PROGRESS_QUOTES = [
-  "Every step forward counts. Keep pushing — your target is within reach!",
-  "Consistency turns goals into achievements. Great job logging your work today!",
-  "Small daily improvements over time lead to stunning results. Keep going!",
-  "Momentum is built one deliverable at a time. Keep up the great pace!",
-];
-
-export default function EmployeeTargetsPage() {
-  const { data: session } = useSession();
-  const userName = session?.user?.name || "Abhishek";
-  const firstName = userName.split(" ")[0] || "Abhishek";
-  const userInitials = (session?.user?.name || "HR")
-    .split(" ")
-    .map((n: string) => n[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
-  const utils = trpc.useUtils();
-  const [showLogModal, setShowLogModal] = useState(false);
-  const [showSubmittedSuccess, setShowSubmittedSuccess] = useState(false);
-  const [submissionCelebration, setSubmissionCelebration] = useState<{
-    itemTitle: string;
-    loggedLabel: string;
-    progressLabel: string | null;
-    projectedPct: number | null;
-    isTargetCompleted: boolean;
-    quote: string;
-  } | null>(null);
-  const [selectedTargetId, setSelectedTargetId] = useState<string>("");
-  const [selectedPeriod, setSelectedPeriod] = useState<
-    "ALL" | "WEEKLY" | "MONTHLY" | "QUARTERLY" | "YEARLY"
-  >("ALL");
-  const [submissionFilter, setSubmissionFilter] = useState<
-    "ALL" | "PENDING" | "APPROVED" | "REJECTED"
-  >("ALL");
-  const [selectedItemId, setSelectedItemId] = useState<string>("");
-
-  // Activity Submission Form State
-  const [activityType, setActivityType] = useState<
-    "SITE_VISIT" | "BOOKING" | "CALL_LEAD" | "QUALIFIED_LEAD" | "TASK_COMPLETION" | "JOINING" | "INTERVIEW" | "OTHER"
-  >("TASK_COMPLETION");
-  const [deliverableTitle, setDeliverableTitle] = useState("");
-  const [projectName, setProjectName] = useState("");
-  const [clientName, setClientName] = useState("");
-  const [clientPhone, setClientPhone] = useState("");
-  const [unitNumber, setUnitNumber] = useState("");
-  const [quantity, setQuantity] = useState("1");
-  const [revenueAmount, setRevenueAmount] = useState("");
-  const [activityDate, setActivityDate] = useState(new Date().toISOString().slice(0, 10));
-  const [notes, setNotes] = useState("");
-  const [proofUrl, setProofUrl] = useState("");
-  const [formError, setFormError] = useState("");
-
-  useBodyScrollLock(showLogModal);
-
-  const { data: myTargets, isLoading } = trpc.target.myTargets.useQuery(undefined, {
-    staleTime: 5000,
-    refetchOnWindowFocus: true,
-  });
-  const { data: teamData } = trpc.target.myTeamPerformance.useQuery(undefined, {
-    staleTime: 5000,
-    refetchOnWindowFocus: true,
-  });
-
-  // Filter targets by period
-  const filteredMyTargets = useMemo(() => {
-    return (myTargets ?? []).filter((t: any) => {
-      return selectedPeriod === "ALL" || (t.periodType || "MONTHLY") === selectedPeriod;
-    });
-  }, [myTargets, selectedPeriod]);
-
-  const activeTarget = useMemo(() => {
-    return (
-      filteredMyTargets.find((t: any) => t.id === selectedTargetId) ||
-      filteredMyTargets[0] ||
-      (myTargets && myTargets[0]) ||
-      null
-    );
-  }, [filteredMyTargets, selectedTargetId, myTargets]);
-
-  const assignedCompany = activeTarget?.companyName || (myTargets && myTargets[0]?.companyName) || "Realty Smartz";
-
-  const selectedMilestoneItem = useMemo(() => {
-    if (!activeTarget?.items || activeTarget.items.length === 0) return null;
-    return activeTarget.items.find((it: any) => it.id === selectedItemId) || activeTarget.items[0];
-  }, [activeTarget?.items, selectedItemId]);
-
-  // Set default selected target and target item when targets load
-  useEffect(() => {
-    if (filteredMyTargets.length > 0 && !filteredMyTargets.some((t: any) => t.id === selectedTargetId)) {
-      setSelectedTargetId(filteredMyTargets[0].id);
-      if (filteredMyTargets[0].items && filteredMyTargets[0].items.length > 0) {
-        setSelectedItemId(filteredMyTargets[0].items[0].id);
-      }
-    }
-  }, [filteredMyTargets, selectedTargetId]);
-
-  // Derived KPI metrics
-  const kpiData = useMemo(() => {
-    if (!activeTarget) {
+  function getRagMeta(score: number) {
+    const norm = Math.round(score * 10) / 10;
+    if (norm >= 100) {
       return {
-        activeCount: 0,
-        achievedScore: 0,
-        pendingCount: 0,
-        achievedRevenue: 0,
-        hasRevenueTarget: false,
-        itemsCount: 0,
+        rag: "GREEN" as const,
+        label: "Achieved",
+        badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        barClass: "bg-emerald-500",
+        dotClass: "bg-emerald-500",
+        textClass: "text-emerald-700",
+      };
+    } else if (norm > 50) {
+      return {
+        rag: "AMBER" as const,
+        label: "On Track",
+        badgeClass: "bg-amber-50 text-amber-700 border-amber-200",
+        barClass: "bg-amber-500",
+        dotClass: "bg-amber-500",
+        textClass: "text-amber-700",
+      };
+    } else {
+      return {
+        rag: "RED" as const,
+        label: "Below Target",
+        badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
+        barClass: "bg-rose-500",
+        dotClass: "bg-rose-500",
+        textClass: "text-rose-700",
       };
     }
+  }
 
-    const items = activeTarget.items || [];
-    // Number of goal items + 1 attendance discipline milestone
-    const totalGoalsCount = items.length + 1;
-    const score = Math.round((activeTarget.totalScore ?? 0) * 10) / 10;
+  const ACHIEVED_QUOTES = [
+    "Success is the sum of small efforts, repeated day in and day out. You nailed it!",
+    "Champions don't wait for opportunities — they create them. Outstanding achievement!",
+    "Hard work beats talent when talent doesn't work hard. Hats off to hitting 100%!",
+    "Great things are done by a series of small things brought together. Target achieved!",
+  ];
 
-    // Count pending submissions
-    const pendingActivities = (activeTarget.activities || []).filter(
-      (a: any) => a.status === "PENDING"
-    ).length;
+  const PROGRESS_QUOTES = [
+    "Every step forward counts. Keep pushing — your target is within reach!",
+    "Consistency turns goals into achievements. Great job logging your work today!",
+    "Small daily improvements over time lead to stunning results. Keep going!",
+    "Momentum is built one deliverable at a time. Keep up the great pace!",
+  ];
 
-    const hasRevenueTarget =
-      (activeTarget.targetRevenue || 0) > 0 ||
-      items.some((it: any) => (it.unit || "").toUpperCase() === "INR");
+  export default function EmployeeTargetsPage() {
+    const { data: session } = useSession();
+    const userName = session?.user?.name || "Abhishek";
+    const firstName = userName.split(" ")[0] || "Abhishek";
+    const userInitials = (session?.user?.name || "HR")
+      .split(" ")
+      .map((n: string) => n[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase();
 
-    // Calculate achieved revenue from INR milestones or activities
-    let revenue = 0;
-    items.forEach((it: any) => {
-      if ((it.unit || "").toUpperCase() === "INR") {
-        revenue += it.achievedValue || 0;
-      }
+    const utils = trpc.useUtils();
+    const [showLogModal, setShowLogModal] = useState(false);
+    const [showSubmittedSuccess, setShowSubmittedSuccess] = useState(false);
+    const [submissionCelebration, setSubmissionCelebration] = useState<{
+      itemTitle: string;
+      loggedLabel: string;
+      progressLabel: string | null;
+      projectedPct: number | null;
+      isTargetCompleted: boolean;
+      quote: string;
+    } | null>(null);
+    const [selectedTargetId, setSelectedTargetId] = useState<string>("");
+    const [selectedPeriod, setSelectedPeriod] = useState<
+      "ALL" | "WEEKLY" | "MONTHLY" | "QUARTERLY" | "YEARLY"
+    >("ALL");
+    const [submissionFilter, setSubmissionFilter] = useState<
+      "ALL" | "PENDING" | "APPROVED" | "REJECTED"
+    >("ALL");
+    const [selectedItemId, setSelectedItemId] = useState<string>("");
+
+    // Activity Submission Form State
+    const [activityType, setActivityType] = useState<
+      "SITE_VISIT" | "BOOKING" | "CALL_LEAD" | "QUALIFIED_LEAD" | "TASK_COMPLETION" | "JOINING" | "INTERVIEW" | "OTHER"
+    >("TASK_COMPLETION");
+    const [deliverableTitle, setDeliverableTitle] = useState("");
+    const [projectName, setProjectName] = useState("");
+    const [clientName, setClientName] = useState("");
+    const [clientPhone, setClientPhone] = useState("");
+    const [unitNumber, setUnitNumber] = useState("");
+    const [quantity, setQuantity] = useState("1");
+    const [revenueAmount, setRevenueAmount] = useState("");
+    const [activityDate, setActivityDate] = useState(new Date().toISOString().slice(0, 10));
+    const [notes, setNotes] = useState("");
+    const [proofUrl, setProofUrl] = useState("");
+    const [formError, setFormError] = useState("");
+
+    useBodyScrollLock(showLogModal);
+
+    const { data: myTargets, isLoading } = trpc.target.myTargets.useQuery(undefined, {
+      staleTime: 5000,
+      refetchOnWindowFocus: true,
     });
-    if (revenue === 0) {
-      (activeTarget.activities || []).forEach((act: any) => {
-        if (act.status === "APPROVED" && act.revenueAmount) {
-          revenue += Number(act.revenueAmount) || 0;
+    const { data: teamData } = trpc.target.myTeamPerformance.useQuery(undefined, {
+      staleTime: 5000,
+      refetchOnWindowFocus: true,
+    });
+
+    // Filter targets by period
+    const filteredMyTargets = useMemo(() => {
+      return (myTargets ?? []).filter((t: any) => {
+        return selectedPeriod === "ALL" || (t.periodType || "MONTHLY") === selectedPeriod;
+      });
+    }, [myTargets, selectedPeriod]);
+
+    const activeTarget = useMemo(() => {
+      return (
+        filteredMyTargets.find((t: any) => t.id === selectedTargetId) ||
+        filteredMyTargets[0] ||
+        (myTargets && myTargets[0]) ||
+        null
+      );
+    }, [filteredMyTargets, selectedTargetId, myTargets]);
+
+    const assignedCompany = activeTarget?.companyName || (myTargets && myTargets[0]?.companyName) || "Realty Smartz";
+
+    const selectedMilestoneItem = useMemo(() => {
+      if (!activeTarget?.items || activeTarget.items.length === 0) return null;
+      return activeTarget.items.find((it: any) => it.id === selectedItemId) || activeTarget.items[0];
+    }, [activeTarget?.items, selectedItemId]);
+
+    // Set default selected target and target item when targets load
+    useEffect(() => {
+      if (filteredMyTargets.length > 0 && !filteredMyTargets.some((t: any) => t.id === selectedTargetId)) {
+        setSelectedTargetId(filteredMyTargets[0].id);
+        if (filteredMyTargets[0].items && filteredMyTargets[0].items.length > 0) {
+          setSelectedItemId(filteredMyTargets[0].items[0].id);
         }
+      }
+    }, [filteredMyTargets, selectedTargetId]);
+
+    // Derived KPI metrics
+    const kpiData = useMemo(() => {
+      if (!activeTarget) {
+        return {
+          activeCount: 0,
+          achievedScore: 0,
+          pendingCount: 0,
+          achievedRevenue: 0,
+          hasRevenueTarget: false,
+          itemsCount: 0,
+        };
+      }
+
+      const items = activeTarget.items || [];
+      // Number of goal items + 1 attendance discipline milestone
+      const totalGoalsCount = items.length + 1;
+      const score = Math.round((activeTarget.totalScore ?? 0) * 10) / 10;
+
+      // Count pending submissions
+      const pendingActivities = (activeTarget.activities || []).filter(
+        (a: any) => a.status === "PENDING"
+      ).length;
+
+      const hasRevenueTarget =
+        (activeTarget.targetRevenue || 0) > 0 ||
+        items.some((it: any) => (it.unit || "").toUpperCase() === "INR");
+
+      // Calculate achieved revenue from INR milestones or activities
+      let revenue = 0;
+      items.forEach((it: any) => {
+        if ((it.unit || "").toUpperCase() === "INR") {
+          revenue += it.achievedValue || 0;
+        }
+      });
+      if (revenue === 0) {
+        (activeTarget.activities || []).forEach((act: any) => {
+          if (act.status === "APPROVED" && act.revenueAmount) {
+            revenue += Number(act.revenueAmount) || 0;
+          }
+        });
+      }
+
+      return {
+        activeCount: totalGoalsCount,
+        achievedScore: score,
+        pendingCount: pendingActivities,
+        achievedRevenue: revenue,
+        hasRevenueTarget,
+        itemsCount: items.length,
+      };
+    }, [activeTarget]);
+
+    const overallRag = useMemo(() => getRagMeta(kpiData.achievedScore), [kpiData.achievedScore]);
+
+    const attendanceData = useMemo(() => {
+      if (!activeTarget?.discipline) {
+        return {
+          earned: 0,
+          expected: 0,
+          score: 0,
+          pct: 0,
+          rag: getRagMeta(0),
+        };
+      }
+      const earned = activeTarget.discipline.earnedCredits ?? 0;
+      const expected = activeTarget.discipline.expectedWorkingDays ?? 0;
+      const score = activeTarget.discipline.score ?? 0;
+      const pct = Math.min(100, Math.round((score / 10) * 100));
+      return {
+        earned,
+        expected,
+        score,
+        pct,
+        rag: getRagMeta(pct),
+      };
+    }, [activeTarget?.discipline]);
+
+    // Log activity mutation
+    const logActivityMutation = trpc.target.logActivity.useMutation({
+      onSuccess: () => {
+        setShowSubmittedSuccess(true);
+        utils.target.myTargets.invalidate();
+        utils.target.myTeamPerformance.invalidate();
+        utils.employee.notifications.invalidate();
+      },
+      onError: (err) => {
+        setFormError(userFacingErrorMessage(err));
+      },
+    });
+
+    const deleteActivityMutation = trpc.target.deleteActivity.useMutation({
+      onSuccess: () => {
+        utils.target.myTargets.invalidate();
+      },
+    });
+
+    function handleSubmitActivity(e: FormEvent) {
+      e.preventDefault();
+      setFormError("");
+
+      const targetToUse = selectedTargetId || activeTarget?.id;
+      if (!targetToUse) {
+        setFormError("No active target sheet selected.");
+        return;
+      }
+
+      const parsedQty = parseFloat(quantity);
+      const parsedRev = parseFloat(revenueAmount) || 0;
+      const finalQty =
+        !isNaN(parsedQty) && parsedQty > 0
+          ? parsedQty
+          : selectedMilestoneItem?.unit === "INR" && parsedRev > 0
+            ? parsedRev
+            : 1;
+
+      const addedVal = selectedMilestoneItem?.unit === "INR" ? (parsedRev || finalQty) : finalQty;
+      const prevAchieved = selectedMilestoneItem?.achievedValue ?? 0;
+      const targetVal = selectedMilestoneItem?.targetValue ?? 0;
+      const projectedAchieved = prevAchieved + addedVal;
+      const projectedPct =
+        targetVal > 0 ? Math.min(100, Math.round((projectedAchieved / targetVal) * 100)) : null;
+      const isTargetCompleted = targetVal > 0 && projectedAchieved >= targetVal;
+      const quotePool = isTargetCompleted ? ACHIEVED_QUOTES : PROGRESS_QUOTES;
+      const quote = quotePool[Math.floor(Math.random() * quotePool.length)];
+      const loggedLabel =
+        selectedMilestoneItem?.unit === "INR"
+          ? `+${formatCurrency(addedVal)}`
+          : `+${finalQty} ${selectedMilestoneItem?.unit || "Units"}`;
+      const progressLabel =
+        selectedMilestoneItem && targetVal > 0
+          ? selectedMilestoneItem.unit === "INR"
+            ? `${formatCurrency(projectedAchieved)} / ${formatCurrency(targetVal)}`
+            : `${projectedAchieved} / ${targetVal} ${selectedMilestoneItem.unit}`
+          : null;
+
+      setSubmissionCelebration({
+        itemTitle: selectedMilestoneItem?.title || deliverableTitle.trim() || "Work Deliverable",
+        loggedLabel,
+        progressLabel,
+        projectedPct,
+        isTargetCompleted,
+        quote,
+      });
+
+      logActivityMutation.mutate({
+        targetId: targetToUse,
+        targetItemId: selectedItemId || null,
+        activityType,
+        title: deliverableTitle.trim() || undefined,
+        projectName: projectName.trim() || undefined,
+        clientName: clientName.trim() || undefined,
+        clientPhone: clientPhone.trim() || undefined,
+        unitNumber: unitNumber.trim() || undefined,
+        quantity: finalQty,
+        revenueAmount: parsedRev,
+        activityDate: new Date(activityDate),
+        notes: notes.trim() || undefined,
+        proofUrl: proofUrl.trim() || undefined,
       });
     }
 
-    return {
-      activeCount: totalGoalsCount,
-      achievedScore: score,
-      pendingCount: pendingActivities,
-      achievedRevenue: revenue,
-      hasRevenueTarget,
-      itemsCount: items.length,
-    };
-  }, [activeTarget]);
-
-  const overallRag = useMemo(() => getRagMeta(kpiData.achievedScore), [kpiData.achievedScore]);
-
-  const attendanceData = useMemo(() => {
-    if (!activeTarget?.discipline) {
-      return {
-        earned: 0,
-        expected: 0,
-        score: 0,
-        pct: 0,
-        rag: getRagMeta(0),
-      };
-    }
-    const earned = activeTarget.discipline.earnedCredits ?? 0;
-    const expected = activeTarget.discipline.expectedWorkingDays ?? 0;
-    const score = activeTarget.discipline.score ?? 0;
-    const pct = Math.min(100, Math.round((score / 10) * 100));
-    return {
-      earned,
-      expected,
-      score,
-      pct,
-      rag: getRagMeta(pct),
-    };
-  }, [activeTarget?.discipline]);
-
-  // Log activity mutation
-  const logActivityMutation = trpc.target.logActivity.useMutation({
-    onSuccess: () => {
-      setShowSubmittedSuccess(true);
-      utils.target.myTargets.invalidate();
-      utils.target.myTeamPerformance.invalidate();
-      utils.employee.notifications.invalidate();
-    },
-    onError: (err) => {
-      setFormError(userFacingErrorMessage(err));
-    },
-  });
-
-  const deleteActivityMutation = trpc.target.deleteActivity.useMutation({
-    onSuccess: () => {
-      utils.target.myTargets.invalidate();
-    },
-  });
-
-  function handleSubmitActivity(e: FormEvent) {
-    e.preventDefault();
-    setFormError("");
-
-    const targetToUse = selectedTargetId || activeTarget?.id;
-    if (!targetToUse) {
-      setFormError("No active target sheet selected.");
-      return;
-    }
-
-    const parsedQty = parseFloat(quantity);
-    const parsedRev = parseFloat(revenueAmount) || 0;
-    const finalQty =
-      !isNaN(parsedQty) && parsedQty > 0
-        ? parsedQty
-        : selectedMilestoneItem?.unit === "INR" && parsedRev > 0
-          ? parsedRev
-          : 1;
-
-    const addedVal = selectedMilestoneItem?.unit === "INR" ? (parsedRev || finalQty) : finalQty;
-    const prevAchieved = selectedMilestoneItem?.achievedValue ?? 0;
-    const targetVal = selectedMilestoneItem?.targetValue ?? 0;
-    const projectedAchieved = prevAchieved + addedVal;
-    const projectedPct =
-      targetVal > 0 ? Math.min(100, Math.round((projectedAchieved / targetVal) * 100)) : null;
-    const isTargetCompleted = targetVal > 0 && projectedAchieved >= targetVal;
-    const quotePool = isTargetCompleted ? ACHIEVED_QUOTES : PROGRESS_QUOTES;
-    const quote = quotePool[Math.floor(Math.random() * quotePool.length)];
-    const loggedLabel =
-      selectedMilestoneItem?.unit === "INR"
-        ? `+${formatCurrency(addedVal)}`
-        : `+${finalQty} ${selectedMilestoneItem?.unit || "Units"}`;
-    const progressLabel =
-      selectedMilestoneItem && targetVal > 0
-        ? selectedMilestoneItem.unit === "INR"
-          ? `${formatCurrency(projectedAchieved)} / ${formatCurrency(targetVal)}`
-          : `${projectedAchieved} / ${targetVal} ${selectedMilestoneItem.unit}`
-        : null;
-
-    setSubmissionCelebration({
-      itemTitle: selectedMilestoneItem?.title || deliverableTitle.trim() || "Work Deliverable",
-      loggedLabel,
-      progressLabel,
-      projectedPct,
-      isTargetCompleted,
-      quote,
-    });
-
-    logActivityMutation.mutate({
-      targetId: targetToUse,
-      targetItemId: selectedItemId || null,
-      activityType,
-      title: deliverableTitle.trim() || undefined,
-      projectName: projectName.trim() || undefined,
-      clientName: clientName.trim() || undefined,
-      clientPhone: clientPhone.trim() || undefined,
-      unitNumber: unitNumber.trim() || undefined,
-      quantity: finalQty,
-      revenueAmount: parsedRev,
-      activityDate: new Date(activityDate),
-      notes: notes.trim() || undefined,
-      proofUrl: proofUrl.trim() || undefined,
-    });
-  }
-
-  function openLogModalForItem(item?: any) {
-    const targetItem = item || activeTarget?.items?.[0] || null;
-    if (targetItem) {
-      setSelectedItemId(targetItem.id);
-      setDeliverableTitle(`${targetItem.title} - Update`);
-      const cat = (targetItem.category || "").toUpperCase();
-      const titleLower = (targetItem.title || "").toLowerCase();
-      if (cat === "HR" || titleLower.includes("interview")) {
-        setActivityType("INTERVIEW");
-      } else if (titleLower.includes("joining") || titleLower.includes("hire") || titleLower.includes("onboard")) {
-        setActivityType("JOINING");
-      } else if (cat === "PRESALES" || titleLower.includes("call")) {
-        setActivityType("CALL_LEAD");
-      } else if (titleLower.includes("lead")) {
-        setActivityType("QUALIFIED_LEAD");
-      } else if (titleLower.includes("booking") || titleLower.includes("revenue") || targetItem.unit === "INR") {
-        setActivityType("BOOKING");
-      } else if (titleLower.includes("visit")) {
-        setActivityType("SITE_VISIT");
+    function openLogModalForItem(item?: any) {
+      const targetItem = item || activeTarget?.items?.[0] || null;
+      if (targetItem) {
+        setSelectedItemId(targetItem.id);
+        setDeliverableTitle(`${targetItem.title} - Update`);
+        const cat = (targetItem.category || "").toUpperCase();
+        const titleLower = (targetItem.title || "").toLowerCase();
+        if (cat === "HR" || titleLower.includes("interview")) {
+          setActivityType("INTERVIEW");
+        } else if (titleLower.includes("joining") || titleLower.includes("hire") || titleLower.includes("onboard")) {
+          setActivityType("JOINING");
+        } else if (cat === "PRESALES" || titleLower.includes("call")) {
+          setActivityType("CALL_LEAD");
+        } else if (titleLower.includes("lead")) {
+          setActivityType("QUALIFIED_LEAD");
+        } else if (titleLower.includes("booking") || titleLower.includes("revenue") || targetItem.unit === "INR") {
+          setActivityType("BOOKING");
+        } else if (titleLower.includes("visit")) {
+          setActivityType("SITE_VISIT");
+        } else {
+          setActivityType("TASK_COMPLETION");
+        }
       } else {
+        setSelectedItemId("");
         setActivityType("TASK_COMPLETION");
+        setDeliverableTitle("");
       }
-    } else {
-      setSelectedItemId("");
-      setActivityType("TASK_COMPLETION");
+      setQuantity(targetItem?.unit === "INR" ? "" : "1");
+      setShowSubmittedSuccess(false);
+      setShowLogModal(true);
+    }
+
+    function handleCloseModal() {
+      setShowLogModal(false);
+      setShowSubmittedSuccess(false);
+      setSubmissionCelebration(null);
       setDeliverableTitle("");
+      setProjectName("");
+      setClientName("");
+      setClientPhone("");
+      setUnitNumber("");
+      setQuantity("1");
+      setRevenueAmount("");
+      setNotes("");
+      setProofUrl("");
+      setFormError("");
     }
-    setQuantity(targetItem?.unit === "INR" ? "" : "1");
-    setShowSubmittedSuccess(false);
-    setShowLogModal(true);
-  }
 
-  function handleCloseModal() {
-    setShowLogModal(false);
-    setShowSubmittedSuccess(false);
-    setSubmissionCelebration(null);
-    setDeliverableTitle("");
-    setProjectName("");
-    setClientName("");
-    setClientPhone("");
-    setUnitNumber("");
-    setQuantity("1");
-    setRevenueAmount("");
-    setNotes("");
-    setProofUrl("");
-    setFormError("");
-  }
-
-  function handleLinkedItemChange(itemId: string) {
-    setSelectedItemId(itemId);
-    const targetItem = activeTarget?.items?.find((it: any) => it.id === itemId);
-    if (targetItem) {
-      setDeliverableTitle(`${targetItem.title} - Update`);
-      const cat = (targetItem.category || "").toUpperCase();
-      const titleLower = (targetItem.title || "").toLowerCase();
-      if (cat === "HR" || titleLower.includes("interview")) {
-        setActivityType("INTERVIEW");
-      } else if (titleLower.includes("joining") || titleLower.includes("hire") || titleLower.includes("onboard")) {
-        setActivityType("JOINING");
-      } else if (cat === "PRESALES" || titleLower.includes("call")) {
-        setActivityType("CALL_LEAD");
-      } else if (titleLower.includes("lead")) {
-        setActivityType("QUALIFIED_LEAD");
-      } else if (titleLower.includes("booking") || titleLower.includes("revenue") || targetItem.unit === "INR") {
-        setActivityType("BOOKING");
-      } else if (titleLower.includes("visit")) {
-        setActivityType("SITE_VISIT");
-      } else {
-        setActivityType("TASK_COMPLETION");
+    function handleLinkedItemChange(itemId: string) {
+      setSelectedItemId(itemId);
+      const targetItem = activeTarget?.items?.find((it: any) => it.id === itemId);
+      if (targetItem) {
+        setDeliverableTitle(`${targetItem.title} - Update`);
+        const cat = (targetItem.category || "").toUpperCase();
+        const titleLower = (targetItem.title || "").toLowerCase();
+        if (cat === "HR" || titleLower.includes("interview")) {
+          setActivityType("INTERVIEW");
+        } else if (titleLower.includes("joining") || titleLower.includes("hire") || titleLower.includes("onboard")) {
+          setActivityType("JOINING");
+        } else if (cat === "PRESALES" || titleLower.includes("call")) {
+          setActivityType("CALL_LEAD");
+        } else if (titleLower.includes("lead")) {
+          setActivityType("QUALIFIED_LEAD");
+        } else if (titleLower.includes("booking") || titleLower.includes("revenue") || targetItem.unit === "INR") {
+          setActivityType("BOOKING");
+        } else if (titleLower.includes("visit")) {
+          setActivityType("SITE_VISIT");
+        } else {
+          setActivityType("TASK_COMPLETION");
+        }
       }
     }
-  }
 
-  const hasPersonalTargets = !!myTargets && myTargets.length > 0;
-  const hasTeamSection = !!(teamData && teamData.isTeamLeader);
+    const hasPersonalTargets = !!myTargets && myTargets.length > 0;
+    const hasTeamSection = !!(teamData && teamData.isTeamLeader);
 
-  return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] pb-24 md:pb-12 antialiased selection:bg-indigo-100">
-      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-5">
-        {/* CLEAN HEADER & CONTROLS */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[var(--card)] p-4 sm:p-5 rounded-2xl border border-[var(--line)] shadow-2xs">
-          <div>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-black text-[var(--ink)] tracking-tight">
-                My Performance &amp; Targets
-              </h1>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200/80 font-bold text-xs">
-                <Building2 className="h-3.5 w-3.5" />
-                {assignedCompany}
-              </span>
+    return (
+      <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] pb-24 md:pb-12 antialiased selection:bg-indigo-100">
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-5">
+          {/* CLEAN HEADER & CONTROLS */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[var(--card)] p-4 sm:p-5 rounded-2xl border border-[var(--line)] shadow-2xs">
+            <div>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="text-xl sm:text-2xl font-black text-[var(--ink)] tracking-tight">
+                  My Performance &amp; Targets
+                </h1>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200/80 font-bold text-xs">
+                  <Building2 className="h-3.5 w-3.5" />
+                  {assignedCompany}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-[var(--muted)] font-medium">
+                Review your assigned deliverables, track RAG progress, and submit work for verification.
+              </p>
             </div>
-            <p className="mt-1 text-xs text-[var(--muted)] font-medium">
-              Review your assigned deliverables, track RAG progress, and submit work for verification.
-            </p>
+
+            {/* Action Row: Period Filter & Submit Button */}
+            <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap w-full md:w-auto">
+              <div className="flex items-center flex-wrap justify-between sm:justify-start gap-1 p-1 bg-[var(--soft)] rounded-xl border border-[var(--line)] w-full sm:w-auto">
+                {(["ALL", "WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"] as const).map((period) => (
+                  <button
+                    key={period}
+                    type="button"
+                    onClick={() => setSelectedPeriod(period)}
+                    className={`px-2 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all ${selectedPeriod === period
+                      ? "bg-[var(--card)] text-indigo-600 dark:text-indigo-400 shadow-2xs"
+                      : "text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--card)]"
+                      }`}
+                  >
+                    {period === "ALL" ? "All" : period.charAt(0) + period.slice(1).toLowerCase()}
+                  </button>
+                ))}
+              </div>
+
+              <Button
+                onClick={() => openLogModalForItem()}
+                className="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-xs rounded-xl shadow-xs gap-1.5 h-9 px-4 shrink-0 transition-all hover:scale-[1.01]"
+              >
+                <Plus className="h-4 w-4 shrink-0" />
+                Submit Work
+              </Button>
+            </div>
           </div>
 
-          {/* Action Row: Period Filter & Submit Button */}
-          <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap w-full md:w-auto">
-            <div className="flex items-center flex-wrap justify-between sm:justify-start gap-1 p-1 bg-[var(--soft)] rounded-xl border border-[var(--line)] w-full sm:w-auto">
-              {(["ALL", "WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"] as const).map((period) => (
-                <button
-                  key={period}
-                  type="button"
-                  onClick={() => setSelectedPeriod(period)}
-                  className={`px-2 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all ${selectedPeriod === period
-                    ? "bg-[var(--card)] text-indigo-600 dark:text-indigo-400 shadow-2xs"
-                    : "text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--card)]"
+          {/* WELCOME SUMMARY STRIP */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white shadow-sm">
+            <div className="space-y-0.5">
+              <h2 className="text-base sm:text-lg font-black tracking-tight flex items-center gap-2">
+                Hi, {firstName} 👋
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${overallRag.rag === "GREEN"
+                    ? "bg-emerald-500/20 text-emerald-200 border-emerald-400/40"
+                    : overallRag.rag === "AMBER"
+                      ? "bg-amber-500/20 text-amber-200 border-amber-400/40"
+                      : "bg-rose-500/20 text-rose-200 border-rose-400/40"
                     }`}
                 >
-                  {period === "ALL" ? "All" : period.charAt(0) + period.slice(1).toLowerCase()}
-                </button>
-              ))}
+                  ● {overallRag.label} ({kpiData.achievedScore}%)
+                </span>
+              </h2>
+              <p className="text-xs text-indigo-100 font-medium">
+                Assigned entity: <strong className="text-white">{assignedCompany}</strong> • Log verified activity deliverables below.
+              </p>
             </div>
-
-            <Button
-              onClick={() => openLogModalForItem()}
-              className="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-xs rounded-xl shadow-xs gap-1.5 h-9 px-4 shrink-0 transition-all hover:scale-[1.01]"
-            >
-              <Plus className="h-4 w-4 shrink-0" />
-              Submit Work
-            </Button>
-          </div>
-        </div>
-
-        {/* WELCOME SUMMARY STRIP */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white shadow-sm">
-          <div className="space-y-0.5">
-            <h2 className="text-base sm:text-lg font-black tracking-tight flex items-center gap-2">
-              Hi, {firstName} 👋
-              <span
-                className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${overallRag.rag === "GREEN"
-                  ? "bg-emerald-500/20 text-emerald-200 border-emerald-400/40"
-                  : overallRag.rag === "AMBER"
-                    ? "bg-amber-500/20 text-amber-200 border-amber-400/40"
-                    : "bg-rose-500/20 text-rose-200 border-rose-400/40"
-                  }`}
-              >
-                ● {overallRag.label} ({kpiData.achievedScore}%)
-              </span>
-            </h2>
-            <p className="text-xs text-indigo-100 font-medium">
-              Assigned entity: <strong className="text-white">{assignedCompany}</strong> • Log verified activity deliverables below.
-            </p>
-          </div>
-          <div className="text-xs font-bold text-indigo-200 shrink-0">
-            {formatDate(new Date())}
-          </div>
-        </div>
-
-        {/* 4 PREMIUM KPI CARDS (MATCHING MOCKUP) */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          {/* Card 1: My Targets */}
-          <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 shadow-2xs hover:shadow-xs transition-all relative overflow-hidden flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                My Targets
-              </span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                <Target className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="mt-2.5 flex items-baseline justify-between">
-              <span className="text-2xl sm:text-3xl font-black text-[var(--ink)] tracking-tight">
-                {kpiData.activeCount}
-              </span>
-              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <TrendingUp className="h-2.5 w-2.5" />
-                {kpiData.activeCount > 0 ? `${kpiData.activeCount} active` : "None"}
-              </span>
-            </div>
-            <div className="mt-2 text-[11px] text-[var(--muted)] font-medium">
-              Active assigned deliverables
+            <div className="text-xs font-bold text-indigo-200 shrink-0">
+              {formatDate(new Date())}
             </div>
           </div>
 
-          {/* Card 2: Achieved */}
-          <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 shadow-2xs hover:shadow-xs transition-all relative overflow-hidden flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Achieved
-              </span>
-              <div className={`flex h-8 w-8 items-center justify-center rounded-xl ${overallRag.rag === "GREEN"
-                ? "bg-emerald-50 text-emerald-600"
-                : overallRag.rag === "AMBER"
-                  ? "bg-amber-50 text-amber-600"
-                  : "bg-rose-50 text-rose-600"
-                }`}>
-                <Trophy className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="mt-2.5 flex items-baseline justify-between flex-wrap gap-1.5">
-              <span className={`text-2xl sm:text-3xl font-black ${overallRag.textClass} tracking-tight`}>
-                {kpiData.achievedScore}%
-              </span>
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black border whitespace-nowrap shrink-0 ${overallRag.badgeClass}`}>
-                <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${overallRag.dotClass}`} />
-                {overallRag.label}
-              </span>
-            </div>
-            {/* Progress Accent Bar with strict RAG color */}
-            <div className="mt-2 h-1.5 w-full rounded-full bg-[var(--soft)] overflow-hidden">
-              <div
-                className={`h-full rounded-full ${overallRag.barClass} transition-all duration-700`}
-                style={{ width: `${Math.min(100, Math.max(5, kpiData.achievedScore))}%` }}
-              />
-            </div>
-          </div>
-
-          {/* Card 3: Pending */}
-          <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 shadow-2xs hover:shadow-xs transition-all relative overflow-hidden flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Pending
-              </span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                <Clock className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="mt-2.5 flex items-baseline justify-between">
-              <span className="text-2xl sm:text-3xl font-black text-amber-600 tracking-tight">
-                {kpiData.pendingCount}
-              </span>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200">
-                Under review
-              </span>
-            </div>
-            <div className="mt-2 text-[11px] text-[var(--muted)] font-medium">
-              Deliverables awaiting TL review
-            </div>
-          </div>
-
-          {/* Card 4: My Revenue (only if employee has a revenue target) or Attendance Discipline */}
-          {kpiData.hasRevenueTarget ? (
+          {/* 4 PREMIUM KPI CARDS (MATCHING MOCKUP) */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            {/* Card 1: My Targets */}
             <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 shadow-2xs hover:shadow-xs transition-all relative overflow-hidden flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                  My Revenue
+                  My Targets
                 </span>
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400">
-                  <Banknote className="h-4 w-4" />
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                  <Target className="h-4 w-4" />
                 </div>
               </div>
               <div className="mt-2.5 flex items-baseline justify-between">
                 <span className="text-2xl sm:text-3xl font-black text-[var(--ink)] tracking-tight">
-                  {formatCurrency(kpiData.achievedRevenue)}
+                  {kpiData.activeCount}
+                </span>
+                <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <TrendingUp className="h-2.5 w-2.5" />
+                  {kpiData.activeCount > 0 ? `${kpiData.activeCount} active` : "None"}
                 </span>
               </div>
-              <div className="mt-2 text-[11px] text-teal-600 dark:text-teal-400 font-bold flex items-center gap-1">
-                <TrendingUp className="h-3 w-3" />
-                Verified performance credit
+              <div className="mt-2 text-[11px] text-[var(--muted)] font-medium">
+                Active assigned deliverables
               </div>
             </div>
-          ) : (
+
+            {/* Card 2: Achieved */}
             <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 shadow-2xs hover:shadow-xs transition-all relative overflow-hidden flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                  Attendance
+                  Achieved
                 </span>
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400">
+                <div className={`flex h-8 w-8 items-center justify-center rounded-xl ${overallRag.rag === "GREEN"
+                  ? "bg-emerald-50 text-emerald-600"
+                  : overallRag.rag === "AMBER"
+                    ? "bg-amber-50 text-amber-600"
+                    : "bg-rose-50 text-rose-600"
+                  }`}>
+                  <Trophy className="h-4 w-4" />
+                </div>
+              </div>
+              <div className="mt-2.5 flex items-baseline justify-between flex-wrap gap-1.5">
+                <span className={`text-2xl sm:text-3xl font-black ${overallRag.textClass} tracking-tight`}>
+                  {kpiData.achievedScore}%
+                </span>
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black border whitespace-nowrap shrink-0 ${overallRag.badgeClass}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${overallRag.dotClass}`} />
+                  {overallRag.label}
+                </span>
+              </div>
+              {/* Progress Accent Bar with strict RAG color */}
+              <div className="mt-2 h-1.5 w-full rounded-full bg-[var(--soft)] overflow-hidden">
+                <div
+                  className={`h-full rounded-full ${overallRag.barClass} transition-all duration-700`}
+                  style={{ width: `${Math.min(100, Math.max(5, kpiData.achievedScore))}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Card 3: Pending */}
+            <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 shadow-2xs hover:shadow-xs transition-all relative overflow-hidden flex flex-col justify-between">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                  Pending
+                </span>
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
                   <Clock className="h-4 w-4" />
                 </div>
               </div>
               <div className="mt-2.5 flex items-baseline justify-between">
-                <span className="text-2xl sm:text-3xl font-black text-[var(--ink)] tracking-tight">
-                  {attendanceData.pct}%
+                <span className="text-2xl sm:text-3xl font-black text-amber-600 tracking-tight">
+                  {kpiData.pendingCount}
+                </span>
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200">
+                  Under review
                 </span>
               </div>
               <div className="mt-2 text-[11px] text-[var(--muted)] font-medium">
-                {attendanceData.earned} / {attendanceData.expected} Days (10% weight)
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* ANALYTICS SECTION: PERFORMANCE OVERVIEW + TARGET DISTRIBUTION */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {/* Graph A: My Performance Overview Area Chart (2 cols) */}
-          <div className="lg:col-span-2">
-            <PerformanceOverviewAreaChart
-              currentScore={kpiData.achievedScore}
-              monthlyPoints={
-                activeTarget?.items && activeTarget.items.length > 0
-                  ? activeTarget.items.map((it: any) => ({
-                    month: it.title.length > 10 ? `${it.title.slice(0, 9)}…` : it.title,
-                    target: 100,
-                    achieved: Math.round(it.completionRate ?? 0),
-                  }))
-                  : undefined
-              }
-            />
-          </div>
-
-          {/* Graph B: Target Distribution Donut Chart (1 col) */}
-          <div className="lg:col-span-1">
-            <TargetDistributionDonutChart
-              achievedPct={Math.min(100, Math.round(kpiData.achievedScore))}
-              pendingPct={Math.max(0, Math.round(100 - kpiData.achievedScore))}
-              missedPct={0}
-            />
-          </div>
-        </div>
-
-        {/* MY TARGET DETAILS (RESPONSIVE: MOBILE CARDS + DESKTOP TABLE WITH STRICT RAG) */}
-        <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-6 shadow-2xs space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--line)] pb-4">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                <Layers className="h-4 w-4" />
-              </div>
-              <div>
-                <h3 className="text-base font-black text-[var(--ink)] tracking-tight">
-                  My Target Details
-                </h3>
-                <p className="text-xs text-[var(--muted)] font-medium">
-                  {assignedCompany} • Strict 90% Deliverables + 10% Attendance Discipline Weightage
-                </p>
+                Deliverables awaiting TL review
               </div>
             </div>
 
-            {/* RAG Legend & Company Badge */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <div className="flex items-center gap-1.5 text-[10px] font-bold">
-                <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
-                  <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
-                  Red (&lt;50%)
-                </span>
-                <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                  Amber (50-99%)
-                </span>
-                <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  Green (100%)
-                </span>
-              </div>
-              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70 flex items-center gap-1">
-                <Building2 className="h-3 w-3" />
-                {assignedCompany}
-              </span>
-            </div>
-          </div>
-
-          {isLoading ? (
-            <div className="py-12 text-center space-y-2">
-              <Loader2 className="h-7 w-7 text-indigo-600 animate-spin mx-auto" />
-              <p className="text-xs text-[var(--muted)] font-medium">Loading target details...</p>
-            </div>
-          ) : !activeTarget ? (
-            <div className="p-8 text-center bg-[var(--soft)] rounded-2xl border border-[var(--line)] space-y-2">
-              <div className="text-3xl">🎯</div>
-              <h4 className="font-bold text-[var(--ink)] text-sm">No Active Target Sheet Assigned</h4>
-              <p className="text-xs text-[var(--muted)] max-w-md mx-auto">
-                No active targets found for {selectedPeriod === "ALL" ? "your profile" : `the ${selectedPeriod.toLowerCase()} period`}. Once your Team Leader or HR assigns
-                your deliverables, they will be tracked here.
-              </p>
-            </div>
-          ) : (
-            <>
-              {/* 1. MOBILE RESPONSIVE CARDS VIEW (md:hidden) */}
-              <div className="block md:hidden space-y-3">
-                {/* Attendance Discipline Mobile Card */}
-                <div className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-3.5 shadow-2xs space-y-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600 shrink-0">
-                        <Clock className="h-3.5 w-3.5" />
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-[var(--ink)] text-xs">Attendance Discipline</h4>
-                        <span className="text-[10px] text-[var(--muted)] font-medium">
-                          10% Weightage • Standard Punctuality
-                        </span>
-                      </div>
-                    </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border shrink-0 ${attendanceData.rag.badgeClass}`}>
-                      {attendanceData.rag.label} ({attendanceData.pct}%)
-                    </span>
-                  </div>
-
-                  {/* Progress Bar */}
-                  <div className="h-2 w-full rounded-full bg-[var(--soft)] overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${attendanceData.rag.barClass}`}
-                      style={{ width: `${Math.max(4, Math.min(100, attendanceData.pct))}%` }}
-                    />
-                  </div>
-
-                  {/* Metrics & Status */}
-                  <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--line)]">
-                    <div>
-                      <span className="text-[10px] text-[var(--muted)] block font-bold">WORKING DAYS</span>
-                      <span className="font-extrabold text-[var(--ink)]">
-                        {attendanceData.earned} / {attendanceData.expected} Days
-                      </span>
-                    </div>
-                    <div className="text-center">
-                      <span className="text-[10px] text-[var(--muted)] block font-bold">SCORE</span>
-                      <span className="font-extrabold text-indigo-700">
-                        {attendanceData.score} / 10 Pts
-                      </span>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-[10px] text-[var(--muted)] italic">Auto-calculated</span>
-                    </div>
+            {/* Card 4: My Revenue (only if employee has a revenue target) or Attendance Discipline */}
+            {kpiData.hasRevenueTarget ? (
+              <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 shadow-2xs hover:shadow-xs transition-all relative overflow-hidden flex flex-col justify-between">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                    My Revenue
+                  </span>
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400">
+                    <Banknote className="h-4 w-4" />
                   </div>
                 </div>
+                <div className="mt-2.5 flex items-baseline justify-between">
+                  <span className="text-2xl sm:text-3xl font-black text-[var(--ink)] tracking-tight">
+                    {formatCurrency(kpiData.achievedRevenue)}
+                  </span>
+                </div>
+                <div className="mt-2 text-[11px] text-teal-600 dark:text-teal-400 font-bold flex items-center gap-1">
+                  <TrendingUp className="h-3 w-3" />
+                  Verified performance credit
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 shadow-2xs hover:shadow-xs transition-all relative overflow-hidden flex flex-col justify-between">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                    Attendance
+                  </span>
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400">
+                    <Clock className="h-4 w-4" />
+                  </div>
+                </div>
+                <div className="mt-2.5 flex items-baseline justify-between">
+                  <span className="text-2xl sm:text-3xl font-black text-[var(--ink)] tracking-tight">
+                    {attendanceData.pct}%
+                  </span>
+                </div>
+                <div className="mt-2 text-[11px] text-[var(--muted)] font-medium">
+                  {attendanceData.earned} / {attendanceData.expected} Days (10% weight)
+                </div>
+              </div>
+            )}
+          </div>
 
-                {/* Deliverable Items Mobile Cards */}
-                {(activeTarget.items || []).map((item: any) => {
-                  const targetVal = Number(item.targetValue) || 1;
-                  const achievedVal = Number(item.achievedValue) || 0;
-                  const completion = item.completionRate != null
-                    ? Math.min(100, Math.round(Number(item.completionRate)))
-                    : Math.min(100, Math.round((achievedVal / targetVal) * 100));
-                  const rag = getRagMeta(completion);
+          {/* ANALYTICS SECTION: PERFORMANCE OVERVIEW + TARGET DISTRIBUTION */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            {/* Graph A: My Performance Overview Area Chart (2 cols) */}
+            <div className="lg:col-span-2">
+              <PerformanceOverviewAreaChart
+                currentScore={kpiData.achievedScore}
+                monthlyPoints={
+                  activeTarget?.items && activeTarget.items.length > 0
+                    ? activeTarget.items.map((it: any) => ({
+                      month: it.title.length > 10 ? `${it.title.slice(0, 9)}…` : it.title,
+                      target: 100,
+                      achieved: Math.round(it.completionRate ?? 0),
+                    }))
+                    : undefined
+                }
+              />
+            </div>
 
-                  return (
-                    <div
-                      key={item.id}
-                      className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-3.5 shadow-2xs space-y-2.5"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 shrink-0">
-                            <Target className="h-3.5 w-3.5" />
+            {/* Graph B: Target Distribution Donut Chart (1 col) */}
+            <div className="lg:col-span-1">
+              <TargetDistributionDonutChart
+                achievedPct={Math.min(100, Math.round(kpiData.achievedScore))}
+                pendingPct={Math.max(0, Math.round(100 - kpiData.achievedScore))}
+                missedPct={0}
+              />
+            </div>
+          </div>
+
+          {/* MY TARGET DETAILS (RESPONSIVE: MOBILE CARDS + DESKTOP TABLE WITH STRICT RAG) */}
+          <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-6 shadow-2xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--line)] pb-4">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                  <Layers className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-[var(--ink)] tracking-tight">
+                    My Target Details
+                  </h3>
+                  <p className="text-xs text-[var(--muted)] font-medium">
+                    {assignedCompany} • Strict 90% Deliverables + 10% Attendance Discipline Weightage
+                  </p>
+                </div>
+              </div>
+
+              {/* RAG Legend & Company Badge */}
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold">
+                  <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                    <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                    Red (&lt;50%)
+                  </span>
+                  <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                    Amber (50-99%)
+                  </span>
+                  <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    Green (100%)
+                  </span>
+                </div>
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70 flex items-center gap-1">
+                  <Building2 className="h-3 w-3" />
+                  {assignedCompany}
+                </span>
+              </div>
+            </div>
+
+            {isLoading ? (
+              <div className="py-12 text-center space-y-2">
+                <Loader2 className="h-7 w-7 text-indigo-600 animate-spin mx-auto" />
+                <p className="text-xs text-[var(--muted)] font-medium">Loading target details...</p>
+              </div>
+            ) : !activeTarget ? (
+              <div className="p-8 text-center bg-[var(--soft)] rounded-2xl border border-[var(--line)] space-y-2">
+                <div className="text-3xl">🎯</div>
+                <h4 className="font-bold text-[var(--ink)] text-sm">No Active Target Sheet Assigned</h4>
+                <p className="text-xs text-[var(--muted)] max-w-md mx-auto">
+                  No active targets found for {selectedPeriod === "ALL" ? "your profile" : `the ${selectedPeriod.toLowerCase()} period`}. Once your Team Leader or HR assigns
+                  your deliverables, they will be tracked here.
+                </p>
+              </div>
+            ) : (
+              <>
+                {/* 1. MOBILE RESPONSIVE CARDS VIEW (md:hidden) */}
+                <div className="block md:hidden space-y-3">
+                  {/* Attendance Discipline Mobile Card */}
+                  <div className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-3.5 shadow-2xs space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600 shrink-0">
+                          <Clock className="h-3.5 w-3.5" />
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-[var(--ink)] text-xs">Attendance Discipline</h4>
+                          <span className="text-[10px] text-[var(--muted)] font-medium">
+                            10% Weightage • Standard Punctuality
+                          </span>
+                        </div>
+                      </div>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border shrink-0 ${attendanceData.rag.badgeClass}`}>
+                        {attendanceData.rag.label} ({attendanceData.pct}%)
+                      </span>
+                    </div>
+
+                    {/* Progress Bar */}
+                    <div className="h-2 w-full rounded-full bg-[var(--soft)] overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${attendanceData.rag.barClass}`}
+                        style={{ width: `${Math.max(4, Math.min(100, attendanceData.pct))}%` }}
+                      />
+                    </div>
+
+                    {/* Metrics & Status */}
+                    <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--line)]">
+                      <div>
+                        <span className="text-[10px] text-[var(--muted)] block font-bold">WORKING DAYS</span>
+                        <span className="font-extrabold text-[var(--ink)]">
+                          {attendanceData.earned} / {attendanceData.expected} Days
+                        </span>
+                      </div>
+                      <div className="text-center">
+                        <span className="text-[10px] text-[var(--muted)] block font-bold">SCORE</span>
+                        <span className="font-extrabold text-indigo-700">
+                          {attendanceData.score} / 10 Pts
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[10px] text-[var(--muted)] italic">Auto-calculated</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Deliverable Items Mobile Cards */}
+                  {(activeTarget.items || []).map((item: any) => {
+                    const targetVal = Number(item.targetValue) || 1;
+                    const achievedVal = Number(item.achievedValue) || 0;
+                    const completion = item.completionRate != null
+                      ? Math.min(100, Math.round(Number(item.completionRate)))
+                      : Math.min(100, Math.round((achievedVal / targetVal) * 100));
+                    const rag = getRagMeta(completion);
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-3.5 shadow-2xs space-y-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 shrink-0">
+                              <Target className="h-3.5 w-3.5" />
+                            </div>
+                            <div className="min-w-0">
+                              <h4 className="font-bold text-[var(--ink)] text-xs truncate">
+                                {item.title}
+                              </h4>
+                              <div className="text-[10px] text-[var(--muted)] font-medium">
+                                {item.category || "General"} •{" "}
+                                <span className="font-semibold text-indigo-600">
+                                  {item.weightPercent}% Weight
+                                </span>
+                              </div>
+                            </div>
                           </div>
-                          <div className="min-w-0">
-                            <h4 className="font-bold text-[var(--ink)] text-xs truncate">
-                              {item.title}
-                            </h4>
-                            <div className="text-[10px] text-[var(--muted)] font-medium">
-                              {item.category || "General"} •{" "}
-                              <span className="font-semibold text-indigo-600">
-                                {item.weightPercent}% Weight
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border shrink-0 ${rag.badgeClass}`}>
+                            {rag.label} ({completion}%)
+                          </span>
+                        </div>
+
+                        {/* Progress Bar */}
+                        <div className="h-2 w-full rounded-full bg-[var(--soft)] overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ${rag.barClass}`}
+                            style={{ width: `${Math.max(4, completion)}%` }}
+                          />
+                        </div>
+
+                        {/* Metrics & Action Row */}
+                        <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--line)]">
+                          <div className="space-y-0.5">
+                            <div className="text-[10px] text-[var(--muted)] font-semibold">
+                              Target:{" "}
+                              <span className="text-[var(--ink)] font-bold">
+                                {item.unit === "INR"
+                                  ? formatCurrency(item.targetValue)
+                                  : `${item.targetValue} ${item.unit}`}
+                              </span>
+                            </div>
+                            <div className="text-[10px] text-[var(--muted)] font-semibold">
+                              Achieved:{" "}
+                              <span className="text-[var(--ink)] font-extrabold">
+                                {item.unit === "INR"
+                                  ? formatCurrency(item.achievedValue)
+                                  : `${item.achievedValue} ${item.unit}`}
                               </span>
                             </div>
                           </div>
+
+                          <button
+                            type="button"
+                            onClick={() => openLogModalForItem(item)}
+                            className="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white hover:bg-indigo-700 active:scale-95 transition-all shadow-xs flex items-center gap-1"
+                          >
+                            <Plus className="h-3 w-3" />
+                            Log Work
+                          </button>
                         </div>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border shrink-0 ${rag.badgeClass}`}>
-                          {rag.label} ({completion}%)
-                        </span>
                       </div>
+                    );
+                  })}
+                </div>
 
-                      {/* Progress Bar */}
-                      <div className="h-2 w-full rounded-full bg-[var(--soft)] overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-500 ${rag.barClass}`}
-                          style={{ width: `${Math.max(4, completion)}%` }}
-                        />
-                      </div>
+                {/* 2. DESKTOP TABLE VIEW (hidden md:block) */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="border-b border-[var(--line)] text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                        <th className="pb-3 pl-1 font-bold">Goal / Milestone</th>
+                        <th className="pb-3 font-bold">Category</th>
+                        <th className="pb-3 font-bold">Target</th>
+                        <th className="pb-3 font-bold">Achieved</th>
+                        <th className="pb-3 font-bold text-center">Completion</th>
+                        <th className="pb-3 font-bold text-center">RAG Status</th>
+                        <th className="pb-3 pr-1 text-right font-bold">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--line)] font-medium text-[var(--ink)]">
+                      {/* 1. Attendance Discipline Row */}
+                      <tr className="hover:bg-[var(--soft)] transition-colors">
+                        <td className="py-3.5 pl-1">
+                          <div className="flex items-center gap-2.5">
+                            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600 shrink-0">
+                              <Clock className="h-3.5 w-3.5" />
+                            </div>
+                            <div>
+                              <div className="font-bold text-[var(--ink)]">Attendance Discipline</div>
+                              <div className="text-[10px] text-[var(--muted)]">
+                                Standard Working Days Punctuality
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3.5">
+                          <span className="rounded-md bg-[var(--soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--ink)]">
+                            Attendance (10%)
+                          </span>
+                        </td>
+                        <td className="py-3.5 font-bold text-[var(--ink)]">
+                          {attendanceData.expected} Days (10 Pts)
+                        </td>
+                        <td className="py-3.5 font-bold text-indigo-600">
+                          {attendanceData.earned} Days ({attendanceData.score} Pts)
+                        </td>
+                        <td className="py-3.5 text-center font-bold">
+                          {attendanceData.pct}%
+                        </td>
+                        <td className="py-3.5 text-center">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border ${attendanceData.rag.badgeClass}`}
+                          >
+                            <span className={`h-1.5 w-1.5 rounded-full ${attendanceData.rag.dotClass}`} />
+                            {attendanceData.rag.label}
+                          </span>
+                        </td>
+                        <td className="py-3.5 pr-1 text-right">
+                          <span className="text-[10px] text-[var(--muted)] italic">Auto-calculated</span>
+                        </td>
+                      </tr>
 
-                      {/* Metrics & Action Row */}
-                      <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--line)]">
-                        <div className="space-y-0.5">
-                          <div className="text-[10px] text-[var(--muted)] font-semibold">
-                            Target:{" "}
-                            <span className="text-[var(--ink)] font-bold">
+                      {/* 2. Custom Role Deliverable Items */}
+                      {(activeTarget.items || []).map((item: any) => {
+                        const targetVal = Number(item.targetValue) || 1;
+                        const achievedVal = Number(item.achievedValue) || 0;
+                        const completion = item.completionRate != null
+                          ? Math.min(100, Math.round(Number(item.completionRate)))
+                          : Math.min(100, Math.round((achievedVal / targetVal) * 100));
+                        const rag = getRagMeta(completion);
+
+                        return (
+                          <tr key={item.id} className="hover:bg-[var(--soft)] transition-colors">
+                            <td className="py-3.5 pl-1">
+                              <div className="flex items-center gap-2.5">
+                                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 shrink-0">
+                                  <Target className="h-3.5 w-3.5" />
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="font-bold text-[var(--ink)] truncate max-w-[200px] sm:max-w-xs">
+                                    {item.title}
+                                  </div>
+                                  <div className="text-[10px] text-[var(--muted)] font-normal">
+                                    {item.notes || "Assigned deliverable KPI"}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-3.5">
+                              <span className="rounded-md bg-[var(--soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--ink)]">
+                                {item.category || "General"} ({item.weightPercent}%)
+                              </span>
+                            </td>
+                            <td className="py-3.5 font-bold text-[var(--ink)]">
                               {item.unit === "INR"
                                 ? formatCurrency(item.targetValue)
                                 : `${item.targetValue} ${item.unit}`}
-                            </span>
-                          </div>
-                          <div className="text-[10px] text-[var(--muted)] font-semibold">
-                            Achieved:{" "}
-                            <span className="text-[var(--ink)] font-extrabold">
+                            </td>
+                            <td className="py-3.5 font-bold text-[var(--ink)]">
                               {item.unit === "INR"
                                 ? formatCurrency(item.achievedValue)
                                 : `${item.achievedValue} ${item.unit}`}
-                            </span>
-                          </div>
-                        </div>
+                            </td>
+                            <td className="py-3.5 text-center font-bold">
+                              {completion}%
+                            </td>
+                            <td className="py-3.5 text-center">
+                              <span
+                                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border ${rag.badgeClass}`}
+                              >
+                                <span className={`h-1.5 w-1.5 rounded-full ${rag.dotClass}`} />
+                                {rag.label}
+                              </span>
+                            </td>
+                            <td className="py-3.5 pr-1 text-right">
+                              <button
+                                type="button"
+                                onClick={() => openLogModalForItem(item)}
+                                className="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white transition-all shadow-2xs"
+                              >
+                                + Log
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
 
-                        <button
-                          type="button"
-                          onClick={() => openLogModalForItem(item)}
-                          className="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white hover:bg-indigo-700 active:scale-95 transition-all shadow-xs flex items-center gap-1"
-                        >
-                          <Plus className="h-3 w-3" />
-                          Log Work
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+                {/* Big Primary Action: Submit Performance Button */}
+                <div className="pt-3 flex justify-center">
+                  <Button
+                    onClick={() => openLogModalForItem()}
+                    className="w-full sm:w-auto px-8 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-extrabold text-sm shadow-sm gap-2 transition-all hover:scale-[1.01]"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Submit Performance
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* MY SUBMITTED WORK / ACTIVITY LOGS */}
+          <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-3.5 sm:p-6 shadow-2xs space-y-4 overflow-hidden">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--line)] pb-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                  <FileCheck2 className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-[var(--ink)] truncate">
+                    My Submitted Work ({(activeTarget.activities || []).length})
+                  </h3>
+                  <p className="text-[11px] text-[var(--muted)] font-medium leading-snug">
+                    Check everything you logged &bull; Delete pending entries if entered by mistake
+                  </p>
+                </div>
               </div>
 
-              {/* 2. DESKTOP TABLE VIEW (hidden md:block) */}
-              <div className="hidden md:block overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="border-b border-[var(--line)] text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                      <th className="pb-3 pl-1 font-bold">Goal / Milestone</th>
-                      <th className="pb-3 font-bold">Category</th>
-                      <th className="pb-3 font-bold">Target</th>
-                      <th className="pb-3 font-bold">Achieved</th>
-                      <th className="pb-3 font-bold text-center">Completion</th>
-                      <th className="pb-3 font-bold text-center">RAG Status</th>
-                      <th className="pb-3 pr-1 text-right font-bold">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--line)] font-medium text-[var(--ink)]">
-                    {/* 1. Attendance Discipline Row */}
-                    <tr className="hover:bg-[var(--soft)] transition-colors">
-                      <td className="py-3.5 pl-1">
-                        <div className="flex items-center gap-2.5">
-                          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600 shrink-0">
-                            <Clock className="h-3.5 w-3.5" />
-                          </div>
-                          <div>
-                            <div className="font-bold text-[var(--ink)]">Attendance Discipline</div>
-                            <div className="text-[10px] text-[var(--muted)]">
-                              Standard Working Days Punctuality
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3.5">
-                        <span className="rounded-md bg-[var(--soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--ink)]">
-                          Attendance (10%)
-                        </span>
-                      </td>
-                      <td className="py-3.5 font-bold text-[var(--ink)]">
-                        {attendanceData.expected} Days (10 Pts)
-                      </td>
-                      <td className="py-3.5 font-bold text-indigo-600">
-                        {attendanceData.earned} Days ({attendanceData.score} Pts)
-                      </td>
-                      <td className="py-3.5 text-center font-bold">
-                        {attendanceData.pct}%
-                      </td>
-                      <td className="py-3.5 text-center">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border ${attendanceData.rag.badgeClass}`}
-                        >
-                          <span className={`h-1.5 w-1.5 rounded-full ${attendanceData.rag.dotClass}`} />
-                          {attendanceData.rag.label}
-                        </span>
-                      </td>
-                      <td className="py-3.5 pr-1 text-right">
-                        <span className="text-[10px] text-[var(--muted)] italic">Auto-calculated</span>
-                      </td>
-                    </tr>
-
-                    {/* 2. Custom Role Deliverable Items */}
-                    {(activeTarget.items || []).map((item: any) => {
-                      const targetVal = Number(item.targetValue) || 1;
-                      const achievedVal = Number(item.achievedValue) || 0;
-                      const completion = item.completionRate != null
-                        ? Math.min(100, Math.round(Number(item.completionRate)))
-                        : Math.min(100, Math.round((achievedVal / targetVal) * 100));
-                      const rag = getRagMeta(completion);
-
-                      return (
-                        <tr key={item.id} className="hover:bg-[var(--soft)] transition-colors">
-                          <td className="py-3.5 pl-1">
-                            <div className="flex items-center gap-2.5">
-                              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 shrink-0">
-                                <Target className="h-3.5 w-3.5" />
-                              </div>
-                              <div className="min-w-0">
-                                <div className="font-bold text-[var(--ink)] truncate max-w-[200px] sm:max-w-xs">
-                                  {item.title}
-                                </div>
-                                <div className="text-[10px] text-[var(--muted)] font-normal">
-                                  {item.notes || "Assigned deliverable KPI"}
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="py-3.5">
-                            <span className="rounded-md bg-[var(--soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--ink)]">
-                              {item.category || "General"} ({item.weightPercent}%)
-                            </span>
-                          </td>
-                          <td className="py-3.5 font-bold text-[var(--ink)]">
-                            {item.unit === "INR"
-                              ? formatCurrency(item.targetValue)
-                              : `${item.targetValue} ${item.unit}`}
-                          </td>
-                          <td className="py-3.5 font-bold text-[var(--ink)]">
-                            {item.unit === "INR"
-                              ? formatCurrency(item.achievedValue)
-                              : `${item.achievedValue} ${item.unit}`}
-                          </td>
-                          <td className="py-3.5 text-center font-bold">
-                            {completion}%
-                          </td>
-                          <td className="py-3.5 text-center">
-                            <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border ${rag.badgeClass}`}
-                            >
-                              <span className={`h-1.5 w-1.5 rounded-full ${rag.dotClass}`} />
-                              {rag.label}
-                            </span>
-                          </td>
-                          <td className="py-3.5 pr-1 text-right">
-                            <button
-                              type="button"
-                              onClick={() => openLogModalForItem(item)}
-                              className="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white transition-all shadow-2xs"
-                            >
-                              + Log
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Big Primary Action: Submit Performance Button */}
-              <div className="pt-3 flex justify-center">
-                <Button
-                  onClick={() => openLogModalForItem()}
-                  className="w-full sm:w-auto px-8 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-extrabold text-sm shadow-sm gap-2 transition-all hover:scale-[1.01]"
-                >
-                  <Plus className="h-4 w-4" />
-                  Submit Performance
-                </Button>
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* MY SUBMITTED WORK / ACTIVITY LOGS */}
-                <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-3.5 sm:p-6 shadow-2xs space-y-4 overflow-hidden">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--line)] pb-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                        <FileCheck2 className="h-4 w-4" />
-                      </div>
-                          <div className="min-w-0">
-                            <h3 className="text-sm font-bold text-[var(--ink)] truncate">
-                              My Submitted Work ({(activeTarget.activities || []).length})
-                            </h3>
-                              <p className="text-[11px] text-[var(--muted)] font-medium leading-snug">
-                                Check everything you logged &bull; Delete pending entries if entered by mistake
-                              </p>
-                          </div>
-                      </div>
-
-                        <div className="grid grid-cols-4 sm:flex items-center gap-1.5 w-full sm:w-auto">
-                          {(["ALL", "PENDING", "APPROVED", "REJECTED"] as const).map((st) => (
-                            <button
-                              key={st}
-                              type="button"
-                              onClick={() => setSubmissionFilter(st)}
+              <div className="grid grid-cols-4 sm:flex items-center gap-1.5 w-full sm:w-auto">
+                {(["ALL", "PENDING", "APPROVED", "REJECTED"] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setSubmissionFilter(st)}
                                     ? "bg-indigo-600 text-white"
-                                    : "bg-[var(--soft)] text-[var(--muted)] hover:text-[var(--ink)]"
+                    : "bg-[var(--soft)] text-[var(--muted)] hover:text-[var(--ink)]"
                                   }`}
                 >
-                  {st === "ALL" ? "All" : st.charAt(0) + st.slice(1).toLowerCase()}
-                </button>
+                className={`px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-bold text-center transition-colors ${submissionFilter === st
+                    ? "bg-indigo-600 text-white"
+                    : "bg-[var(--soft)] text-[var(--muted)] hover:text-[var(--ink)]"
+                  }`}
+                            >
+                {st === "ALL" ? "All" : st.charAt(0) + st.slice(1).toLowerCase()}
+              </button>
               ))}
             </div>
           </div>
@@ -1038,496 +1043,498 @@ export default function EmployeeTargetsPage() {
                   const qtyDisplay =
                     itemUnit === "INR"
                       ? formatCurrency(act.revenueAmount || act.quantity || 0)
-                      : `${ act.quantity }${ itemUnit? ` ${itemUnit}` : ""}`;
+                      : `${act.quantity}${itemUnit ? ` ${itemUnit}` : ""}`;
 
-                          return (
-                          <div key={act.id} className="py-3.5 first:pt-1 last:pb-1 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                            <div className="space-y-1.5 min-w-0 flex-1">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-xs sm:text-sm font-extrabold text-[var(--ink)]">
-                                  {act.targetItem?.title || act.title || act.activityType}
-                                </span>
-                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${statusBadge}`}>
-                                  {act.status}
-                                </span>
-                                <span className="px-2 py-0.5 rounded-md bg-[var(--soft)] text-[var(--ink)] text-[11px] font-bold">
-                                  {qtyDisplay}
-                                </span>
-                                {act.revenueAmount > 0 && itemUnit !== "INR" && (
-                                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
-                                    {formatCurrency(act.revenueAmount)}
-                                  </span>
-                                )}
-                              </div>
+                  return (
+                    <div key={act.id} className="py-3.5 first:pt-1 last:pb-1 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                      <div className="space-y-1.5 min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs sm:text-sm font-extrabold text-[var(--ink)]">
+                            {act.targetItem?.title || act.title || act.activityType}
+                          </span>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${statusBadge}`}>
+                            {act.status}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md bg-[var(--soft)] text-[var(--ink)] text-[11px] font-bold">
+                            {qtyDisplay}
+                          </span>
+                          {act.revenueAmount > 0 && itemUnit !== "INR" && (
+                            <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
+                              {formatCurrency(act.revenueAmount)}
+                            </span>
+                          )}
+                        </div>
 
-                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted)]">
-                                <span>
-                                  Date:{" "}
-                                  <strong className="text-[var(--ink)]">
-                                    {new Date(act.activityDate).toLocaleDateString("en-IN", {
-                                      day: "2-digit",
-                                      month: "short",
-                                      year: "numeric",
-                                    })}
-                                  </strong>
-                                </span>
-                                {act.projectName && (
-                                  <span>
-                                    Project: <strong className="text-[var(--ink)]">{act.projectName}</strong>
-                                  </span>
-                                )}
-                                {act.clientName && (
-                                  <span>
-                                    Client: <strong className="text-[var(--ink)]">{act.clientName}</strong>
-                                  </span>
-                                )}
-                                {act.clientPhone && (
-                                  <span>
-                                    Phone: <strong className="text-[var(--ink)]">{act.clientPhone}</strong>
-                                  </span>
-                                )}
-                                {act.unitNumber && (
-                                  <span>
-                                    Unit: <strong className="text-[var(--ink)]">{act.unitNumber}</strong>
-                                  </span>
-                                )}
-                                {act.proofUrl && (
-                                  <a
-                                    href={act.proofUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-bold hover:underline"
-                                  >
-                                    Proof <ExternalLink className="h-3 w-3" />
-                                  </a>
-                                )}
-                              </div>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted)]">
+                          <span>
+                            Date:{" "}
+                            <strong className="text-[var(--ink)]">
+                              {new Date(act.activityDate).toLocaleDateString("en-IN", {
+                                day: "2-digit",
+                                month: "short",
+                                year: "numeric",
+                              })}
+                            </strong>
+                          </span>
+                          {act.projectName && (
+                            <span>
+                              Project: <strong className="text-[var(--ink)]">{act.projectName}</strong>
+                            </span>
+                          )}
+                          {act.clientName && (
+                            <span>
+                              Client: <strong className="text-[var(--ink)]">{act.clientName}</strong>
+                            </span>
+                          )}
+                          {act.clientPhone && (
+                            <span>
+                              Phone: <strong className="text-[var(--ink)]">{act.clientPhone}</strong>
+                            </span>
+                          )}
+                          {act.unitNumber && (
+                            <span>
+                              Unit: <strong className="text-[var(--ink)]">{act.unitNumber}</strong>
+                            </span>
+                          )}
+                          {act.proofUrl && (
+                            <a
+                              href={act.proofUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-bold hover:underline"
+                            >
+                              Proof <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+                        </div>
 
-                              {act.notes && (
-                                  <p className="text-[11px] text-[var(--muted)] bg-[var(--soft)] rounded-lg px-2.5 py-1.5 break-words">
-                                    {act.notes}
-                                  </p>
+                        {act.notes && (
+                          <p className="text-[11px] text-[var(--muted)] bg-[var(--soft)] rounded-lg px-2.5 py-1.5 break-words">
+                            {act.notes}
+                          </p>
                         )}
 
-                                  {act.status === "REJECTED" && act.rejectionReason && (
-                                      <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-lg px-2.5 py-1.5 break-words">
-                                        Rejection Reason: {act.rejectionReason}
-                                      </p>
+                        {act.status === "REJECTED" && act.rejectionReason && (
+                          <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-lg px-2.5 py-1.5 break-words">
+                            Rejection Reason: {act.rejectionReason}
+                          </p>
                         )}
-                                    </div>
+                      </div>
 
                       {act.status !== "APPROVED" && (
-                                    <button
-                                      type="button"
-                                      disabled={deleteActivityMutation.isLoading}
-                                      onClick={() => {
-                                        if (window.confirm("Delete this submitted entry?")) {
-                                          deleteActivityMutation.mutate({ id: act.id });
-                                        }
-                                      }}
-                                      className="w-full sm:w-auto justify-center self-start inline-flex items-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg text-[11px] font-bold text-rose-600 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-colors shrink-0"
-                                      title="Delete entry"
-                                    >
-                                      <Trash2 className="h-3.5 w-3.5" />
-                                      Delete
-                                    </button>
-                                  )}
-                                </div>
-                              );
+                        <button
+                          type="button"
+                          disabled={deleteActivityMutation.isLoading}
+                          onClick={() => {
+                            if (window.confirm("Delete this submitted entry?")) {
+                              deleteActivityMutation.mutate({ id: act.id });
+                            }
+                          }}
+                          className="w-full sm:w-auto justify-center self-start inline-flex items-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg text-[11px] font-bold text-rose-600 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-colors shrink-0"
+                          title="Delete entry"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete
+                        </button>
+                      )}
+                    </div>
+                  );
                 })}
-                            </div>
-                            );
+              </div>
+            );
           })()}
+        </div>
+
+        {/* TEAM LEADER HIERARCHY SECTION (PRESERVED) */}
+        {hasTeamSection && teamData && (
+          <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-6 shadow-2xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--line)] pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                  <Users className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-[var(--ink)]">
+                    My Team Targets &amp; Hierarchy
+                  </h3>
+                  <p className="text-[11px] text-[var(--muted)] font-medium">
+                    {teamData.leaderName} • {teamData.memberCount} active member(s)
+                  </p>
+                </div>
+              </div>
+              <span className="self-start sm:self-center px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+                Team Avg: {teamData.summary.teamAvgScore || 0}%
+              </span>
+            </div>
+
+            <TeamLeaderComparisonChart
+              teamTargetVisits={teamData.summary.teamTargetVisits}
+              teamAchievedVisits={teamData.summary.teamAchievedVisits}
+              teamTargetBookings={teamData.summary.teamTargetBookings}
+              teamAchievedBookings={teamData.summary.teamAchievedBookings}
+              teamTargetRevenue={teamData.summary.teamTargetRevenue}
+              teamAchievedRevenue={teamData.summary.teamAchievedRevenue}
+              members={(teamData.hierarchyMembers ?? teamData.directReports ?? []).map((member: any) => {
+                const mTarget = teamData.teamTargets.find((t: any) => t.employeeId === member.id);
+                return {
+                  id: member.id,
+                  name: `${member.firstName} ${member.lastName}`,
+                  role: `${member.designation?.title || "Staff"} (${member.employeeCode || "RS"})`,
+                  score: mTarget?.totalScore ?? 0,
+                  visits: mTarget?.currentVisits || 0,
+                  targetVisits: mTarget?.targetVisits || 0,
+                  bookings: mTarget?.currentBookings || 0,
+                  targetBookings: mTarget?.targetBookings || 0,
+                  revenue: mTarget?.currentRevenue || 0,
+                  targetRevenue: mTarget?.targetRevenue || 0,
+                };
+              })}
+            />
+          </div>
+        )}
+      </div>
+
+                        {/* SUBMISSION / PERFORMANCE LOG MODAL (MATCHING MOCKUP SUCCESS SCREEN) */ }
+    {
+      showLogModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-xs"
+          onClick={handleCloseModal}
+        >
+          <div
+            className="relative w-full max-w-lg max-h-[92vh] flex flex-col rounded-2xl bg-[var(--card)] text-[var(--ink)] border border-[var(--line)] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="shrink-0 flex items-center justify-between border-b border-[var(--line)] p-4 sm:p-5 bg-[var(--card)]">
+              <div className="flex items-center gap-2">
+                <Target className="h-5 w-5 text-indigo-600" />
+                <h3 className="font-extrabold text-[var(--ink)] text-base">
+                  {showSubmittedSuccess ? "Submission Status" : "Log Deliverable / Milestone"}
+                </h3>
+              </div>
+              <button
+                onClick={handleCloseModal}
+                className="text-[var(--muted)] hover:text-[var(--ink)] rounded-lg p-1 transition-colors"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Modal Body: Celebratory Congratulations Screen OR Input Form */}
+            {showSubmittedSuccess ? (
+              <div className="p-6 sm:p-8 text-center space-y-4 my-auto overflow-y-auto">
+                {/* Celebratory Badge */}
+                <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
+                  <div
+                    className={`absolute inset-0 rounded-full animate-ping opacity-30 ${submissionCelebration?.isTargetCompleted ? "bg-amber-200" : "bg-emerald-200"
+                      }`}
+                  />
+                  <div
+                    className={`h-16 w-16 rounded-full text-white flex items-center justify-center shadow-lg ${submissionCelebration?.isTargetCompleted
+                      ? "bg-gradient-to-br from-amber-400 to-emerald-500 shadow-amber-500/30"
+                      : "bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-500/30"
+                      }`}
+                  >
+                    {submissionCelebration?.isTargetCompleted ? (
+                      <Trophy className="h-8 w-8 stroke-[2.2]" />
+                    ) : (
+                      <Sparkles className="h-8 w-8 stroke-[2.2]" />
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <span
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${submissionCelebration?.isTargetCompleted
+                      ? "bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30"
+                      : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30"
+                      }`}
+                  >
+                    {submissionCelebration?.isTargetCompleted
+                      ? "100% Target Achieved!"
+                      : "Great Progress!"}
+                  </span>
+                  <h4 className="text-xl font-black text-[var(--ink)] tracking-tight">
+                    {submissionCelebration?.isTargetCompleted
+                      ? "Congratulations! Target Completed!"
+                      : "Congratulations! Work Submitted!"}
+                  </h4>
+                  <p className="text-xs text-[var(--muted)] font-medium max-w-sm mx-auto">
+                    Submitted for <strong className="text-[var(--ink)]">{assignedCompany}</strong> • Sent to your manager for verification.
+                  </p>
+                </div>
+
+                {/* Logged Summary Pill */}
+                {submissionCelebration && (
+                  <div className="rounded-xl border border-[var(--line)] bg-[var(--soft)] p-3 max-w-sm mx-auto text-left space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-bold text-[var(--ink)] truncate">
+                        {submissionCelebration.itemTitle}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-extrabold shrink-0">
+                        {submissionCelebration.loggedLabel}
+                      </span>
+                    </div>
+                    {submissionCelebration.progressLabel && (
+                      <div className="flex items-center justify-between text-[11px] text-[var(--muted)]">
+                        <span>Projected Progress</span>
+                        <span className="font-bold text-[var(--ink)]">
+                          {submissionCelebration.progressLabel}
+                          {submissionCelebration.projectedPct != null
+                            ? ` (${submissionCelebration.projectedPct}%)`
+                            : ""}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Motivational Quote Box */}
+                {submissionCelebration?.quote && (
+                  <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 px-4 py-3 max-w-sm mx-auto">
+                    <p className="text-xs italic font-semibold text-[var(--ink)] leading-relaxed">
+                      &ldquo;{submissionCelebration.quote}&rdquo;
+                    </p>
+                  </div>
+                )}
+
+                <div className="pt-1">
+                  <Button
+                    onClick={handleCloseModal}
+                    className="w-full sm:w-auto px-6 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow-xs"
+                  >
+                    Keep Going &rarr;
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitActivity} className="flex-1 flex flex-col min-h-0 overflow-hidden">
+                <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 text-xs font-semibold">
+                  {formError && (
+                    <div className="p-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">
+                      {formError}
+                    </div>
+                  )}
+
+                  {/* Active Milestone Card */}
+                  {selectedMilestoneItem && (
+                    <div className="rounded-xl border border-[var(--line)] bg-[var(--soft)] p-3 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                            Selected Deliverable:
+                          </span>
+                          <span className="text-xs font-black text-[var(--ink)] truncate">
+                            {selectedMilestoneItem.title}
+                          </span>
+                        </div>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 shrink-0">
+                          {selectedMilestoneItem.category} • {selectedMilestoneItem.weightPercent}% Weight
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-xs text-[var(--muted)] pt-1 border-t border-[var(--line)]">
+                        <span>Current Achieved / Target:</span>
+                        <strong className="text-[var(--ink)]">
+                          {selectedMilestoneItem.unit === "INR"
+                            ? `${formatCurrency(selectedMilestoneItem.achievedValue)} / ${formatCurrency(selectedMilestoneItem.targetValue)}`
+                            : `${selectedMilestoneItem.achievedValue} / ${selectedMilestoneItem.targetValue} ${selectedMilestoneItem.unit}`}
+                        </strong>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Linked Item Dropdown */}
+                  {activeTarget?.items && activeTarget.items.length > 0 && (
+                    <div className="space-y-1">
+                      <Label className="text-xs font-bold text-[var(--ink)]">
+                        Target Milestone / Deliverable *
+                      </Label>
+                      <select
+                        value={selectedItemId || activeTarget.items[0]?.id || ""}
+                        onChange={(e) => handleLinkedItemChange(e.target.value)}
+                        required
+                        className="w-full rounded-xl border border-[var(--line)] bg-[var(--soft)] px-3 py-2 text-xs font-bold text-[var(--ink)] focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      >
+                        {activeTarget.items.map((it: any) => (
+                          <option key={it.id} value={it.id}>
+                            {it.title} ({it.unit} • Target: {it.targetValue} • {it.weightPercent}% weight)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  {/* Deliverable Title */}
+                  <div className="space-y-1">
+                    <Label className="text-xs font-bold text-[var(--ink)]">
+                      Deliverable Description / Activity *
+                    </Label>
+                    <Input
+                      placeholder={`e.g. Completed ${selectedMilestoneItem ? selectedMilestoneItem.title : "milestone"}...`}
+                      value={deliverableTitle}
+                      onChange={(e) => setDeliverableTitle(e.target.value)}
+                      required
+                      className="rounded-xl border-[var(--line)] text-xs"
+                    />
+                  </div>
+
+                  {/* Quantity & Revenue Grid */}
+                  <div className={`grid gap-3 ${(selectedMilestoneItem?.unit === "INR" || activityType === "BOOKING") ? "grid-cols-2" : "grid-cols-1"}`}>
+                    <div className="space-y-1">
+                      <Label className="text-xs font-bold text-[var(--ink)]">
+                        Quantity / Count ({selectedMilestoneItem?.unit || "units"}) *
+                      </Label>
+                      <Input
+                        type="number"
+                        step="any"
+                        min="0"
+                        placeholder="1"
+                        value={quantity}
+                        onChange={(e) => setQuantity(e.target.value)}
+                        required
+                        className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
+                      />
+                    </div>
+                    {(selectedMilestoneItem?.unit === "INR" || activityType === "BOOKING") && (
+                      <div className="space-y-1">
+                        <Label className="text-xs font-bold text-[var(--ink)]">
+                          Revenue Amount (₹)
+                        </Label>
+                        <Input
+                          type="number"
+                          step="any"
+                          min="0"
+                          placeholder="Optional for INR deals"
+                          value={revenueAmount}
+                          onChange={(e) => setRevenueAmount(e.target.value)}
+                          className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {(() => {
+                    const cat = (selectedMilestoneItem?.category || "").toUpperCase();
+                    const isSalesOrPresales =
+                      cat === "SALES" ||
+                      cat === "PRESALES" ||
+                      activityType === "BOOKING" ||
+                      activityType === "SITE_VISIT" ||
+                      activityType === "CALL_LEAD" ||
+                      activityType === "QUALIFIED_LEAD";
+                    return (
+                      <>
+                        {/* Date & (optional Sales/Presales) Project Grid */}
+                        <div className={`grid gap-3 ${isSalesOrPresales ? "grid-cols-2" : "grid-cols-1"}`}>
+                          <div className="space-y-1">
+                            <Label className="text-xs font-bold text-[var(--ink)]">Activity Date *</Label>
+                            <Input
+                              type="date"
+                              value={activityDate}
+                              onChange={(e) => setActivityDate(e.target.value)}
+                              required
+                              className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
+                            />
                           </div>
-
-                          {/* TEAM LEADER HIERARCHY SECTION (PRESERVED) */}
-                          {hasTeamSection && teamData && (
-                            <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-6 shadow-2xs space-y-4">
-                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--line)] pb-3">
-                                <div className="flex items-center gap-2.5">
-                                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                                    <Users className="h-4 w-4" />
-                                  </div>
-                                  <div>
-                                    <h3 className="text-sm font-bold text-[var(--ink)]">
-                                      My Team Targets &amp; Hierarchy
-                                    </h3>
-                                    <p className="text-[11px] text-[var(--muted)] font-medium">
-                                      {teamData.leaderName} • {teamData.memberCount} active member(s)
-                                    </p>
-                                  </div>
-                                </div>
-                                <span className="self-start sm:self-center px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
-                                  Team Avg: {teamData.summary.teamAvgScore || 0}%
-                                </span>
-                              </div>
-
-                              <TeamLeaderComparisonChart
-                                teamTargetVisits={teamData.summary.teamTargetVisits}
-                                teamAchievedVisits={teamData.summary.teamAchievedVisits}
-                                teamTargetBookings={teamData.summary.teamTargetBookings}
-                                teamAchievedBookings={teamData.summary.teamAchievedBookings}
-                                teamTargetRevenue={teamData.summary.teamTargetRevenue}
-                                teamAchievedRevenue={teamData.summary.teamAchievedRevenue}
-                                members={(teamData.hierarchyMembers ?? teamData.directReports ?? []).map((member: any) => {
-                                  const mTarget = teamData.teamTargets.find((t: any) => t.employeeId === member.id);
-                                  return {
-                                    id: member.id,
-                                    name: `${member.firstName} ${member.lastName}`,
-                                    role: `${member.designation?.title || "Staff"} (${member.employeeCode || "RS"})`,
-                                    score: mTarget?.totalScore ?? 0,
-                                    visits: mTarget?.currentVisits || 0,
-                                    targetVisits: mTarget?.targetVisits || 0,
-                                    bookings: mTarget?.currentBookings || 0,
-                                    targetBookings: mTarget?.targetBookings || 0,
-                                    revenue: mTarget?.currentRevenue || 0,
-                                    targetRevenue: mTarget?.targetRevenue || 0,
-                                  };
-                                })}
+                          {isSalesOrPresales && (
+                            <div className="space-y-1">
+                              <Label className="text-xs font-bold text-[var(--ink)]">Project Name</Label>
+                              <Input
+                                placeholder="e.g. Omaxe Chowk"
+                                value={projectName}
+                                onChange={(e) => setProjectName(e.target.value)}
+                                className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
                               />
                             </div>
                           )}
                         </div>
 
-                        {/* SUBMISSION / PERFORMANCE LOG MODAL (MATCHING MOCKUP SUCCESS SCREEN) */}
-                        {showLogModal && (
-                          <div
-                            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-xs"
-                            onClick={handleCloseModal}
-                          >
-                            <div
-                              className="relative w-full max-w-lg max-h-[92vh] flex flex-col rounded-2xl bg-[var(--card)] text-[var(--ink)] border border-[var(--line)] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              {/* Modal Header */}
-                              <div className="shrink-0 flex items-center justify-between border-b border-[var(--line)] p-4 sm:p-5 bg-[var(--card)]">
-                                <div className="flex items-center gap-2">
-                                  <Target className="h-5 w-5 text-indigo-600" />
-                                  <h3 className="font-extrabold text-[var(--ink)] text-base">
-                                    {showSubmittedSuccess ? "Submission Status" : "Log Deliverable / Milestone"}
-                                  </h3>
-                                </div>
-                                <button
-                                  onClick={handleCloseModal}
-                                  className="text-[var(--muted)] hover:text-[var(--ink)] rounded-lg p-1 transition-colors"
-                                >
-                                  <X className="h-5 w-5" />
-                                </button>
-                              </div>
-
-                              {/* Modal Body: Celebratory Congratulations Screen OR Input Form */}
-                              {showSubmittedSuccess ? (
-                                <div className="p-6 sm:p-8 text-center space-y-4 my-auto overflow-y-auto">
-                                  {/* Celebratory Badge */}
-                                  <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
-                                    <div
-                                      className={`absolute inset-0 rounded-full animate-ping opacity-30 ${submissionCelebration?.isTargetCompleted ? "bg-amber-200" : "bg-emerald-200"
-                                        }`}
-                                    />
-                                    <div
-                                      className={`h-16 w-16 rounded-full text-white flex items-center justify-center shadow-lg ${submissionCelebration?.isTargetCompleted
-                                          ? "bg-gradient-to-br from-amber-400 to-emerald-500 shadow-amber-500/30"
-                                          : "bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-500/30"
-                                        }`}
-                                    >
-                                      {submissionCelebration?.isTargetCompleted ? (
-                                        <Trophy className="h-8 w-8 stroke-[2.2]" />
-                                      ) : (
-                                        <Sparkles className="h-8 w-8 stroke-[2.2]" />
-                                      )}
-                                    </div>
-                                  </div>
-
-                                  <div className="space-y-1.5">
-                                    <span
-                                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${submissionCelebration?.isTargetCompleted
-                                          ? "bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30"
-                                          : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30"
-                                        }`}
-                                    >
-                                      {submissionCelebration?.isTargetCompleted
-                                        ? "100% Target Achieved!"
-                                        : "Great Progress!"}
-                                    </span>
-                                    <h4 className="text-xl font-black text-[var(--ink)] tracking-tight">
-                                      {submissionCelebration?.isTargetCompleted
-                                        ? "Congratulations! Target Completed!"
-                                        : "Congratulations! Work Submitted!"}
-                                    </h4>
-                                    <p className="text-xs text-[var(--muted)] font-medium max-w-sm mx-auto">
-                                      Submitted for <strong className="text-[var(--ink)]">{assignedCompany}</strong> • Sent to your manager for verification.
-                                    </p>
-                                  </div>
-
-                                  {/* Logged Summary Pill */}
-                                  {submissionCelebration && (
-                                    <div className="rounded-xl border border-[var(--line)] bg-[var(--soft)] p-3 max-w-sm mx-auto text-left space-y-1.5">
-                                      <div className="flex items-center justify-between gap-2 text-xs">
-                                        <span className="font-bold text-[var(--ink)] truncate">
-                                          {submissionCelebration.itemTitle}
-                                        </span>
-                                        <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-extrabold shrink-0">
-                                          {submissionCelebration.loggedLabel}
-                                        </span>
-                                      </div>
-                                      {submissionCelebration.progressLabel && (
-                                        <div className="flex items-center justify-between text-[11px] text-[var(--muted)]">
-                                          <span>Projected Progress</span>
-                                          <span className="font-bold text-[var(--ink)]">
-                                            {submissionCelebration.progressLabel}
-                                            {submissionCelebration.projectedPct != null
-                                              ? ` (${submissionCelebration.projectedPct}%)`
-                                              : ""}
-                                          </span>
-                                        </div>
-                                      )}
-                                    </div>
-                                  )}
-
-                                  {/* Motivational Quote Box */}
-                                  {submissionCelebration?.quote && (
-                                    <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 px-4 py-3 max-w-sm mx-auto">
-                                      <p className="text-xs italic font-semibold text-[var(--ink)] leading-relaxed">
-                                        &ldquo;{submissionCelebration.quote}&rdquo;
-                                      </p>
-                                    </div>
-                                  )}
-
-                                  <div className="pt-1">
-                                    <Button
-                                      onClick={handleCloseModal}
-                                      className="w-full sm:w-auto px-6 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow-xs"
-                                    >
-                                      Keep Going &rarr;
-                                    </Button>
-                                  </div>
-                                </div>
-                              ) : (
-                                <form onSubmit={handleSubmitActivity} className="flex-1 flex flex-col min-h-0 overflow-hidden">
-                                  <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 text-xs font-semibold">
-                                    {formError && (
-                                      <div className="p-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">
-                                        {formError}
-                                      </div>
-                                    )}
-
-                                    {/* Active Milestone Card */}
-                                    {selectedMilestoneItem && (
-                                      <div className="rounded-xl border border-[var(--line)] bg-[var(--soft)] p-3 space-y-1.5">
-                                        <div className="flex items-center justify-between gap-2 flex-wrap">
-                                          <div className="flex items-center gap-1.5 min-w-0">
-                                            <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                                              Selected Deliverable:
-                                            </span>
-                                            <span className="text-xs font-black text-[var(--ink)] truncate">
-                                              {selectedMilestoneItem.title}
-                                            </span>
-                                          </div>
-                                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 shrink-0">
-                                            {selectedMilestoneItem.category} • {selectedMilestoneItem.weightPercent}% Weight
-                                          </span>
-                                        </div>
-                                        <div className="flex items-center justify-between text-xs text-[var(--muted)] pt-1 border-t border-[var(--line)]">
-                                          <span>Current Achieved / Target:</span>
-                                          <strong className="text-[var(--ink)]">
-                                            {selectedMilestoneItem.unit === "INR"
-                                              ? `${formatCurrency(selectedMilestoneItem.achievedValue)} / ${formatCurrency(selectedMilestoneItem.targetValue)}`
-                                              : `${selectedMilestoneItem.achievedValue} / ${selectedMilestoneItem.targetValue} ${selectedMilestoneItem.unit}`}
-                                          </strong>
-                                        </div>
-                                      </div>
-                                    )}
-
-                                    {/* Linked Item Dropdown */}
-                                    {activeTarget?.items && activeTarget.items.length > 0 && (
-                                      <div className="space-y-1">
-                                        <Label className="text-xs font-bold text-[var(--ink)]">
-                                          Target Milestone / Deliverable *
-                                        </Label>
-                                        <select
-                                          value={selectedItemId || activeTarget.items[0]?.id || ""}
-                                          onChange={(e) => handleLinkedItemChange(e.target.value)}
-                                          required
-                                          className="w-full rounded-xl border border-[var(--line)] bg-[var(--soft)] px-3 py-2 text-xs font-bold text-[var(--ink)] focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                                        >
-                                          {activeTarget.items.map((it: any) => (
-                                            <option key={it.id} value={it.id}>
-                                              {it.title} ({it.unit} • Target: {it.targetValue} • {it.weightPercent}% weight)
-                                            </option>
-                                          ))}
-                                        </select>
-                                      </div>
-                                    )}
-
-                                    {/* Deliverable Title */}
-                                    <div className="space-y-1">
-                                      <Label className="text-xs font-bold text-[var(--ink)]">
-                                        Deliverable Description / Activity *
-                                      </Label>
-                                      <Input
-                                        placeholder={`e.g. Completed ${selectedMilestoneItem ? selectedMilestoneItem.title : "milestone"}...`}
-                                        value={deliverableTitle}
-                                        onChange={(e) => setDeliverableTitle(e.target.value)}
-                                        required
-                                        className="rounded-xl border-[var(--line)] text-xs"
-                                      />
-                                    </div>
-
-                                    {/* Quantity & Revenue Grid */}
-                                    <div className={`grid gap-3 ${(selectedMilestoneItem?.unit === "INR" || activityType === "BOOKING") ? "grid-cols-2" : "grid-cols-1"}`}>
-                                      <div className="space-y-1">
-                                        <Label className="text-xs font-bold text-[var(--ink)]">
-                                          Quantity / Count ({selectedMilestoneItem?.unit || "units"}) *
-                                        </Label>
-                                        <Input
-                                          type="number"
-                                          step="any"
-                                          min="0"
-                                          placeholder="1"
-                                          value={quantity}
-                                          onChange={(e) => setQuantity(e.target.value)}
-                                          required
-                                          className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
-                                        />
-                                      </div>
-                                      {(selectedMilestoneItem?.unit === "INR" || activityType === "BOOKING") && (
-                                        <div className="space-y-1">
-                                          <Label className="text-xs font-bold text-[var(--ink)]">
-                                            Revenue Amount (₹)
-                                          </Label>
-                                          <Input
-                                            type="number"
-                                            step="any"
-                                            min="0"
-                                            placeholder="Optional for INR deals"
-                                            value={revenueAmount}
-                                            onChange={(e) => setRevenueAmount(e.target.value)}
-                                            className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
-                                          />
-                                        </div>
-                                      )}
-                                    </div>
-
-                                    {(() => {
-                                      const cat = (selectedMilestoneItem?.category || "").toUpperCase();
-                                      const isSalesOrPresales =
-                                        cat === "SALES" ||
-                                        cat === "PRESALES" ||
-                                        activityType === "BOOKING" ||
-                                        activityType === "SITE_VISIT" ||
-                                        activityType === "CALL_LEAD" ||
-                                        activityType === "QUALIFIED_LEAD";
-                                      return (
-                                        <>
-                                          {/* Date & (optional Sales/Presales) Project Grid */}
-                                          <div className={`grid gap-3 ${isSalesOrPresales ? "grid-cols-2" : "grid-cols-1"}`}>
-                                            <div className="space-y-1">
-                                              <Label className="text-xs font-bold text-[var(--ink)]">Activity Date *</Label>
-                                              <Input
-                                                type="date"
-                                                value={activityDate}
-                                                onChange={(e) => setActivityDate(e.target.value)}
-                                                required
-                                                className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
-                                              />
-                                            </div>
-                                            {isSalesOrPresales && (
-                                              <div className="space-y-1">
-                                                <Label className="text-xs font-bold text-[var(--ink)]">Project Name</Label>
-                                                <Input
-                                                  placeholder="e.g. Omaxe Chowk"
-                                                  value={projectName}
-                                                  onChange={(e) => setProjectName(e.target.value)}
-                                                  className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
-                                                />
-                                              </div>
-                                            )}
-                                          </div>
-
-                                          {/* Client Name & Phone Grid (only for Sales / Presales) */}
-                                          {isSalesOrPresales && (
-                                            <div className="grid grid-cols-2 gap-3">
-                                              <div className="space-y-1">
-                                                <Label className="text-xs font-bold text-[var(--ink)]">Client Name</Label>
-                                                <Input
-                                                  placeholder="Client name"
-                                                  value={clientName}
-                                                  onChange={(e) => setClientName(e.target.value)}
-                                                  className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
-                                                />
-                                              </div>
-                                              <div className="space-y-1">
-                                                <Label className="text-xs font-bold text-[var(--ink)]">Client Contact / Unit</Label>
-                                                <Input
-                                                  placeholder="Phone or Unit No"
-                                                  value={clientPhone}
-                                                  onChange={(e) => setClientPhone(e.target.value)}
-                                                  className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
-                                                />
-                                              </div>
-                                            </div>
-                                          )}
-                                        </>
-                                      );
-                                    })()}
-
-                                    {/* Proof Link / Evidence */}
-                                    <div className="space-y-1">
-                                      <Label className="text-xs font-bold text-[var(--ink)]">
-                                        Proof URL / Drive / CRM Link
-                                      </Label>
-                                      <Input
-                                        type="url"
-                                        placeholder="https://drive.google.com/..."
-                                        value={proofUrl}
-                                        onChange={(e) => setProofUrl(e.target.value)}
-                                        className="rounded-xl border-[var(--line)] text-xs"
-                                      />
-                                    </div>
-
-                                    {/* Notes */}
-                                    <div className="space-y-1">
-                                      <Label className="text-xs font-bold text-[var(--ink)]">Notes / Remarks</Label>
-                                      <textarea
-                                        rows={2}
-                                        placeholder="Add any context for your manager..."
-                                        value={notes}
-                                        onChange={(e) => setNotes(e.target.value)}
-                                        className="w-full rounded-xl border border-[var(--line)] bg-[var(--card)] p-2.5 text-xs text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                                      />
-                                    </div>
-                                  </div>
-
-                                  {/* Modal Footer */}
-                                  <div className="shrink-0 flex items-center justify-end gap-2 border-t border-[var(--line)] p-4 bg-[var(--soft)]">
-                                    <Button
-                                      type="button"
-                                      variant="outline"
-                                      onClick={handleCloseModal}
-                                      className="rounded-xl text-xs font-bold"
-                                    >
-                                      Cancel
-                                    </Button>
-                                    <Button
-                                      type="submit"
-                                      disabled={logActivityMutation.isPending}
-                                      className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-bold shadow-xs hover:from-indigo-700 hover:to-violet-700"
-                                    >
-                                      {logActivityMutation.isPending ? (
-                                        <>
-                                          <Loader2 className="h-4 w-4 animate-spin mr-1.5" />
-                                          Submitting...
-                                        </>
-                                      ) : (
-                                        "Submit for Verification"
-                                      )}
-                                    </Button>
-                                  </div>
-                                </form>
-                              )}
+                        {/* Client Name & Phone Grid (only for Sales / Presales) */}
+                        {isSalesOrPresales && (
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1">
+                              <Label className="text-xs font-bold text-[var(--ink)]">Client Name</Label>
+                              <Input
+                                placeholder="Client name"
+                                value={clientName}
+                                onChange={(e) => setClientName(e.target.value)}
+                                className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-xs font-bold text-[var(--ink)]">Client Contact / Unit</Label>
+                              <Input
+                                placeholder="Phone or Unit No"
+                                value={clientPhone}
+                                onChange={(e) => setClientPhone(e.target.value)}
+                                className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
+                              />
                             </div>
                           </div>
                         )}
-                      </div>
+                      </>
+                    );
+                  })()}
+
+                  {/* Proof Link / Evidence */}
+                  <div className="space-y-1">
+                    <Label className="text-xs font-bold text-[var(--ink)]">
+                      Proof URL / Drive / CRM Link
+                    </Label>
+                    <Input
+                      type="url"
+                      placeholder="https://drive.google.com/..."
+                      value={proofUrl}
+                      onChange={(e) => setProofUrl(e.target.value)}
+                      className="rounded-xl border-[var(--line)] text-xs"
+                    />
+                  </div>
+
+                  {/* Notes */}
+                  <div className="space-y-1">
+                    <Label className="text-xs font-bold text-[var(--ink)]">Notes / Remarks</Label>
+                    <textarea
+                      rows={2}
+                      placeholder="Add any context for your manager..."
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      className="w-full rounded-xl border border-[var(--line)] bg-[var(--card)] p-2.5 text-xs text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    />
+                  </div>
+                </div>
+
+                {/* Modal Footer */}
+                <div className="shrink-0 flex items-center justify-end gap-2 border-t border-[var(--line)] p-4 bg-[var(--soft)]">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleCloseModal}
+                    className="rounded-xl text-xs font-bold"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={logActivityMutation.isPending}
+                    className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-bold shadow-xs hover:from-indigo-700 hover:to-violet-700"
+                  >
+                    {logActivityMutation.isPending ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin mr-1.5" />
+                        Submitting...
+                      </>
+                    ) : (
+                      "Submit for Verification"
+                    )}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )
+    }
+                      </div >
                       );
-}
+  }
