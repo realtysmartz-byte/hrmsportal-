@@ -993,213 +993,209 @@ export default function EmployeeTargetsPage() {
             </div>
 
             <div className="grid grid-cols-4 sm:flex items-center gap-1.5 w-full sm:w-auto">
-              {(["ALL", "PENDING", "APPROVED", "REJECTED"] as const).map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => setSubmissionFilter(st)}
-                                    ? "bg-indigo-600 text-white"
-                  : "bg-[var(--soft)] text-[var(--muted)] hover:text-[var(--ink)]"
-                                  }`}
-                >
-              className={`px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-bold text-center transition-colors ${submissionFilter === st
-                ? "bg-indigo-600 text-white"
-                : "bg-[var(--soft)] text-[var(--muted)] hover:text-[var(--ink)]"
-                }`}
-                            >
-              className={`px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-bold text-center transition-colors ${submissionFilter === st
-                  ? "bg-indigo-600 text-white"
-                  : "bg-[var(--soft)] text-[var(--muted)] hover:text-[var(--ink)]"
-                }`}
-                  >
-              {st === "ALL" ? "All" : st.charAt(0) + st.slice(1).toLowerCase()}
-            </button>
-              ))}
-          </div>
-        </div>
-
-        {(() => {
-          const allActs = activeTarget.activities || [];
-          const filteredActs =
-            submissionFilter === "ALL"
-              ? allActs
-              : allActs.filter((a: any) => a.status === submissionFilter);
-
-          if (filteredActs.length === 0) {
-            return (
-              <div className="py-6 text-center text-xs font-medium text-[var(--muted)]">
-                {allActs.length === 0
-                  ? "No work submitted yet for this target. Click 'Submit Performance' above to log your work."
-                  : `No ${submissionFilter.toLowerCase()} submissions found.`}
-              </div>
-            );
-          }
-
-          return (
-            <div className="divide-y divide-[var(--line)]">
-              {filteredActs.map((act: any) => {
-                const statusBadge =
-                  act.status === "APPROVED"
-                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
-                    : act.status === "REJECTED"
-                      ? "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30"
-                      : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30";
-                const itemUnit = act.targetItem?.unit;
-                const qtyDisplay =
-                  itemUnit === "INR"
-                    ? formatCurrency(act.revenueAmount || act.quantity || 0)
-                    : `${act.quantity}${itemUnit ? ` ${itemUnit}` : ""}`;
-
+              {(["ALL", "PENDING", "APPROVED", "REJECTED"] as const).map((st) => {
+                const isSelected = submissionFilter === st;
+                const btnClass = isSelected
+                  ? "px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-bold text-center transition-colors bg-indigo-600 text-white"
+                  : "px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-bold text-center transition-colors bg-[var(--soft)] text-[var(--muted)] hover:text-[var(--ink)]";
                 return (
-                  <div key={act.id} className="py-3.5 first:pt-1 last:pb-1 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                    <div className="space-y-1.5 min-w-0 flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs sm:text-sm font-extrabold text-[var(--ink)]">
-                          {act.targetItem?.title || act.title || act.activityType}
-                        </span>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${statusBadge}`}>
-                          {act.status}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md bg-[var(--soft)] text-[var(--ink)] text-[11px] font-bold">
-                          {qtyDisplay}
-                        </span>
-                        {act.revenueAmount > 0 && itemUnit !== "INR" && (
-                          <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
-                            {formatCurrency(act.revenueAmount)}
-                          </span>
-                        )}
-                      </div>
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setSubmissionFilter(st)}
+                    className={btnClass}
+                  >
+            {st === "ALL" ? "All" : st.charAt(0) + st.slice(1).toLowerCase()}
+          </button>
+          );
+              })}
+        </div>
+      </div>
 
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted)]">
-                        <span>
-                          Date:{" "}
-                          <strong className="text-[var(--ink)]">
-                            {new Date(act.activityDate).toLocaleDateString("en-IN", {
-                              day: "2-digit",
-                              month: "short",
-                              year: "numeric",
-                            })}
-                          </strong>
+      {(() => {
+        const allActs = activeTarget.activities || [];
+        const filteredActs =
+          submissionFilter === "ALL"
+            ? allActs
+            : allActs.filter((a: any) => a.status === submissionFilter);
+
+        if (filteredActs.length === 0) {
+          return (
+            <div className="py-6 text-center text-xs font-medium text-[var(--muted)]">
+              {allActs.length === 0
+                ? "No work submitted yet for this target. Click 'Submit Performance' above to log your work."
+                : `No ${submissionFilter.toLowerCase()} submissions found.`}
+            </div>
+          );
+        }
+
+        return (
+          <div className="divide-y divide-[var(--line)]">
+            {filteredActs.map((act: any) => {
+              const statusBadge =
+                act.status === "APPROVED"
+                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+                  : act.status === "REJECTED"
+                    ? "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30"
+                    : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30";
+              const itemUnit = act.targetItem?.unit;
+              const qtyDisplay =
+                itemUnit === "INR"
+                  ? formatCurrency(act.revenueAmount || act.quantity || 0)
+                  : `${act.quantity}${itemUnit ? ` ${itemUnit}` : ""}`;
+
+              return (
+                <div key={act.id} className="py-3.5 first:pt-1 last:pb-1 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                  <div className="space-y-1.5 min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs sm:text-sm font-extrabold text-[var(--ink)]">
+                        {act.targetItem?.title || act.title || act.activityType}
+                      </span>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${statusBadge}`}>
+                        {act.status}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-[var(--soft)] text-[var(--ink)] text-[11px] font-bold">
+                        {qtyDisplay}
+                      </span>
+                      {act.revenueAmount > 0 && itemUnit !== "INR" && (
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
+                          {formatCurrency(act.revenueAmount)}
                         </span>
-                        {act.projectName && (
-                          <span>
-                            Project: <strong className="text-[var(--ink)]">{act.projectName}</strong>
-                          </span>
-                        )}
-                        {act.clientName && (
-                          <span>
-                            Client: <strong className="text-[var(--ink)]">{act.clientName}</strong>
-                          </span>
-                        )}
-                        {act.clientPhone && (
-                          <span>
-                            Phone: <strong className="text-[var(--ink)]">{act.clientPhone}</strong>
-                          </span>
-                        )}
-                        {act.unitNumber && (
-                          <span>
-                            Unit: <strong className="text-[var(--ink)]">{act.unitNumber}</strong>
-                          </span>
-                        )}
-                        {act.proofUrl && (
-                          <a
-                            href={act.proofUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-bold hover:underline"
-                          >
-                            Proof <ExternalLink className="h-3 w-3" />
-                          </a>
-                        )}
-                      </div>
-
-                      {act.notes && (
-                        <p className="text-[11px] text-[var(--muted)] bg-[var(--soft)] rounded-lg px-2.5 py-1.5 break-words">
-                          {act.notes}
-                        </p>
-                      )}
-
-                      {act.status === "REJECTED" && act.rejectionReason && (
-                        <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-lg px-2.5 py-1.5 break-words">
-                          Rejection Reason: {act.rejectionReason}
-                        </p>
                       )}
                     </div>
 
-                    {act.status !== "APPROVED" && (
-                      <button
-                        type="button"
-                        disabled={deleteActivityMutation.isLoading}
-                        onClick={() => {
-                          if (window.confirm("Delete this submitted entry?")) {
-                            deleteActivityMutation.mutate({ id: act.id });
-                          }
-                        }}
-                        className="w-full sm:w-auto justify-center self-start inline-flex items-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg text-[11px] font-bold text-rose-600 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-colors shrink-0"
-                        title="Delete entry"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        Delete
-                      </button>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted)]">
+                      <span>
+                        Date:{" "}
+                        <strong className="text-[var(--ink)]">
+                          {new Date(act.activityDate).toLocaleDateString("en-IN", {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </strong>
+                      </span>
+                      {act.projectName && (
+                        <span>
+                          Project: <strong className="text-[var(--ink)]">{act.projectName}</strong>
+                        </span>
+                      )}
+                      {act.clientName && (
+                        <span>
+                          Client: <strong className="text-[var(--ink)]">{act.clientName}</strong>
+                        </span>
+                      )}
+                      {act.clientPhone && (
+                        <span>
+                          Phone: <strong className="text-[var(--ink)]">{act.clientPhone}</strong>
+                        </span>
+                      )}
+                      {act.unitNumber && (
+                        <span>
+                          Unit: <strong className="text-[var(--ink)]">{act.unitNumber}</strong>
+                        </span>
+                      )}
+                      {act.proofUrl && (
+                        <a
+                          href={act.proofUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-bold hover:underline"
+                        >
+                          Proof <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
+
+                    {act.notes && (
+                      <p className="text-[11px] text-[var(--muted)] bg-[var(--soft)] rounded-lg px-2.5 py-1.5 break-words">
+                        {act.notes}
+                      </p>
+                    )}
+
+                    {act.status === "REJECTED" && act.rejectionReason && (
+                      <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-lg px-2.5 py-1.5 break-words">
+                        Rejection Reason: {act.rejectionReason}
+                      </p>
                     )}
                   </div>
-                );
-              })}
-            </div>
-          );
-        })()}
-      </div>
 
-      {/* TEAM LEADER HIERARCHY SECTION (PRESERVED) */}
-      {hasTeamSection && teamData && (
-        <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-6 shadow-2xs space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--line)] pb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                <Users className="h-4 w-4" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-[var(--ink)]">
-                  My Team Targets &amp; Hierarchy
-                </h3>
-                <p className="text-[11px] text-[var(--muted)] font-medium">
-                  {teamData.leaderName} • {teamData.memberCount} active member(s)
-                </p>
-              </div>
-            </div>
-            <span className="self-start sm:self-center px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
-              Team Avg: {teamData.summary.teamAvgScore || 0}%
-            </span>
-          </div>
-
-          <TeamLeaderComparisonChart
-            teamTargetVisits={teamData.summary.teamTargetVisits}
-            teamAchievedVisits={teamData.summary.teamAchievedVisits}
-            teamTargetBookings={teamData.summary.teamTargetBookings}
-            teamAchievedBookings={teamData.summary.teamAchievedBookings}
-            teamTargetRevenue={teamData.summary.teamTargetRevenue}
-            teamAchievedRevenue={teamData.summary.teamAchievedRevenue}
-            members={(teamData.hierarchyMembers ?? teamData.directReports ?? []).map((member: any) => {
-              const mTarget = teamData.teamTargets.find((t: any) => t.employeeId === member.id);
-              return {
-                id: member.id,
-                name: `${member.firstName} ${member.lastName}`,
-                role: `${member.designation?.title || "Staff"} (${member.employeeCode || "RS"})`,
-                score: mTarget?.totalScore ?? 0,
-                visits: mTarget?.currentVisits || 0,
-                targetVisits: mTarget?.targetVisits || 0,
-                bookings: mTarget?.currentBookings || 0,
-                targetBookings: mTarget?.targetBookings || 0,
-                revenue: mTarget?.currentRevenue || 0,
-                targetRevenue: mTarget?.targetRevenue || 0,
-              };
+                  {act.status !== "APPROVED" && (
+                    <button
+                      type="button"
+                      disabled={deleteActivityMutation.isLoading}
+                      onClick={() => {
+                        if (window.confirm("Delete this submitted entry?")) {
+                          deleteActivityMutation.mutate({ id: act.id });
+                        }
+                      }}
+                      className="w-full sm:w-auto justify-center self-start inline-flex items-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg text-[11px] font-bold text-rose-600 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-colors shrink-0"
+                      title="Delete entry"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Delete
+                    </button>
+                  )}
+                </div>
+              );
             })}
-          />
-        </div>
-      )}
+          </div>
+        );
+      })()}
     </div>
 
-                        {/* SUBMISSION / PERFORMANCE LOG MODAL (MATCHING MOCKUP SUCCESS SCREEN) */ }
+      {/* TEAM LEADER HIERARCHY SECTION (PRESERVED) */ }
+  {
+    hasTeamSection && teamData && (
+      <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-6 shadow-2xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--line)] pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <Users className="h-4 w-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-[var(--ink)]">
+                My Team Targets &amp; Hierarchy
+              </h3>
+              <p className="text-[11px] text-[var(--muted)] font-medium">
+                {teamData.leaderName} • {teamData.memberCount} active member(s)
+              </p>
+            </div>
+          </div>
+          <span className="self-start sm:self-center px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+            Team Avg: {teamData.summary.teamAvgScore || 0}%
+          </span>
+        </div>
+
+        <TeamLeaderComparisonChart
+          teamTargetVisits={teamData.summary.teamTargetVisits}
+          teamAchievedVisits={teamData.summary.teamAchievedVisits}
+          teamTargetBookings={teamData.summary.teamTargetBookings}
+          teamAchievedBookings={teamData.summary.teamAchievedBookings}
+          teamTargetRevenue={teamData.summary.teamTargetRevenue}
+          teamAchievedRevenue={teamData.summary.teamAchievedRevenue}
+          members={(teamData.hierarchyMembers ?? teamData.directReports ?? []).map((member: any) => {
+            const mTarget = teamData.teamTargets.find((t: any) => t.employeeId === member.id);
+            return {
+              id: member.id,
+              name: `${member.firstName} ${member.lastName}`,
+              role: `${member.designation?.title || "Staff"} (${member.employeeCode || "RS"})`,
+              score: mTarget?.totalScore ?? 0,
+              visits: mTarget?.currentVisits || 0,
+              targetVisits: mTarget?.targetVisits || 0,
+              bookings: mTarget?.currentBookings || 0,
+              targetBookings: mTarget?.targetBookings || 0,
+              revenue: mTarget?.currentRevenue || 0,
+              targetRevenue: mTarget?.targetRevenue || 0,
+            };
+          })}
+        />
+      </div>
+    )
+  }
+    </div >
+
+    {/* SUBMISSION / PERFORMANCE LOG MODAL (MATCHING MOCKUP SUCCESS SCREEN) */ }
   {
     showLogModal && (
       <div
