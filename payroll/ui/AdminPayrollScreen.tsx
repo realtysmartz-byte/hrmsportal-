@@ -1090,191 +1090,205 @@ export function AdminPayrollScreen() {
                         Loading payroll data...
                       </td>
                     </tr>
-                  ): filteredPayrollRows.length === 0 ? (
-                  <tr>
-                    <td colSpan={13} className="text-center py-8 text-neutral-500">
-                      {payrollRows.length === 0
-                        ? 'No payroll generated for this month. Click "Generate Payroll" above.'
-                        : "No employees match your search."}
-                    </td>
-                  </tr>
+                  ) : filteredPayrollRows.length === 0 ? (
+                    <tr>
+                      <td colSpan={13} className="text-center py-8 text-neutral-500">
+                        {payrollRows.length === 0
+                          ? 'No payroll generated for this month. Click "Generate Payroll" above.'
+                          : "No employees match your search."}
+                      </td>
+                    </tr>
                   ) : (
                     filteredPayrollRows.map((r) => (
-                  <tr key={r.employee_id} className="hover:bg-neutral-50/50">
-                    <td className="py-2.5 px-3">
-                      <div className="font-semibold text-neutral-900 flex items-center gap-1.5 flex-wrap">
-                        <span>{r.name}</span>
-                        {r.is_manual_override && (
-                          <span
-                            className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200"
-                            title={r.notes || "Manually adjusted calculation"}
-                          >
-                            Edited
-                          </span>
-                        )}
-                        {r.separation_type && (
-                          <span
-                            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold border ${r.separation_type === "TERMINATED"
-                              ? "bg-rose-50 text-rose-700 border-rose-200"
-                              : r.separation_type === "RESIGNED"
-                                ? "bg-amber-50 text-amber-700 border-amber-200"
-                                : "bg-purple-50 text-purple-700 border-purple-200"
-                              }`}
-                            title={`Prorated up to separation date: ${r.separation_date ? new Date(r.separation_date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "N/A"}`}
-                          >
-                            {r.separation_type === "TERMINATED"
-                              ? "Terminated"
-                              : r.separation_type === "RESIGNED"
-                                ? "Resigned"
-                                : "Absconding"}
-                            {r.separation_date
-                              ? ` (${new Date(r.separation_date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })})`
-                              : ""}
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[11px] text-neutral-400 font-medium tracking-normal mt-0.5">
-                        {r.employee_code} • {r.department}
-                      </div>
-                      {r.needs_review && (
-                        <span className="inline-block mt-0.5 px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 text-amber-800">
-                          Needs Review ({r.missing_punch_out_count} no punch-out)
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-2.5 px-2 text-center">{r.present_days}</td>
-                    <td className="py-2.5 px-2 text-center">{r.half_days}</td>
-                    <td className="py-2.5 px-2 text-center">
-                      <div className="flex items-center justify-center gap-1 flex-wrap">
-                        {r.approved_leave_days > 0 ? (
-                          <span className="font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded text-[11px] border border-emerald-200" title="Approved Paid Leaves">
-                            {r.approved_leave_days}
-                          </span>
-                        ) : (
-                          (r.unpaid_leave_days ?? 0) === 0 && <span className="text-neutral-400">0</span>
-                        )}
-                        {(r.unpaid_leave_days ?? 0) > 0 && (
-                          <span className="font-semibold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded text-[10px] border border-rose-200" title="Approved Unpaid Leave (Loss of Pay)">
-                            {r.unpaid_leave_days} LOP
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="py-2.5 px-2 text-center">{r.absent_days}</td>
-                    <td className="py-2.5 px-2 text-center">{r.late_marks}</td>
-                    <td className="py-2.5 px-2 text-center font-bold text-neutral-900">{r.paid_days}</td>
-                    <td className="py-2.5 px-3 text-right">₹{r.gross_payable.toFixed(2)}</td>
-                    <td className="py-2.5 px-3 text-right text-rose-600">
-                      <div>-₹{r.deductions.toFixed(2)}</div>
-                      {(r.unpaid_leave_deduction ?? 0) > 0 && (
-                        <div className="text-[10px] font-semibold text-rose-700" title="Salary deducted for approved Unpaid Leave (LOP)">
-                          LOP: -₹{(r.unpaid_leave_deduction ?? 0).toFixed(2)}
-                        </div>
-                      )}
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-bold text-neutral-900">
-                      ₹{r.net_salary.toFixed(2)}
-                    </td>
-                    <td className="py-2.5 px-3">
-                      {r.has_bank_details ? (
-                        <div>
-                          <div className="font-mono text-[11px] text-neutral-800 font-medium">
-                            {r.masked_account}
+                      <tr key={r.employee_id} className="hover:bg-neutral-50/50">
+                        <td className="py-2.5 px-3">
+                          <div className="font-semibold text-neutral-900 flex items-center gap-1.5 flex-wrap">
+                            <span>{r.name}</span>
+                            {r.is_manual_override && (
+                              <span
+                                className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200"
+                                title={r.notes || "Manually adjusted calculation"}
+                              >
+                                Edited
+                              </span>
+                            )}
+                            {r.separation_type && (
+                              <span
+                                className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold border ${r.separation_type === "TERMINATED"
+                                  ? "bg-rose-50 text-rose-700 border-rose-200"
+                                  : r.separation_type === "RESIGNED"
+                                    ? "bg-amber-50 text-amber-700 border-amber-200"
+                                    : "bg-purple-50 text-purple-700 border-purple-200"
+                                  }`}
+                                title={`Prorated up to separation date: ${r.separation_date ? new Date(r.separation_date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "N/A"}`}
+                              >
+                                {r.separation_type === "TERMINATED"
+                                  ? "Terminated"
+                                  : r.separation_type === "RESIGNED"
+                                    ? "Resigned"
+                                    : "Absconding"}
+                                {r.separation_date
+                                  ? ` (${new Date(r.separation_date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })})`
+                                  : ""}
+                              </span>
+                            )}
                           </div>
-                          <div className="text-[10px] text-neutral-500 font-mono">{r.ifsc}</div>
-                        </div>
-                      ) : (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                          Missing Bank
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-2.5 px-2 text-center">
-                      {r.payout_status === "paid" ? (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                          Paid
-                        </span>
-                      ) : r.payout_status === "processing" ? (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">
-                          Processing
-                        </span>
-                      ) : r.payout_status === "queued" ? (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">
-                          Queued
-                        </span>
-                      ) : r.payout_status === "failed" ? (
-                        <span
-                          className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 cursor-pointer"
-                          title={r.failure_reason || "Payout failed"}
-                        >
-                          Failed
-                        </span>
-                      ) : !r.is_payout_eligible ? (
-                        <span
-                          className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-neutral-100 text-neutral-600"
-                          title={r.ineligibility_reason}
-                        >
-                          Skipped
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-neutral-100 text-neutral-500">
-                          Unpaid
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-2.5 px-3 text-center">
-                      <div className="flex items-center justify-center gap-1.5 flex-wrap">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEditCalculation(r)}
-                          className="text-[11px] bg-neutral-100 hover:bg-neutral-200 text-neutral-800 border border-neutral-300 font-medium rounded px-2 py-0.5 transition-colors"
-                          title="Edit attendance & salary calculation"
-                        >
-                          Edit
-                        </button>
+                          <div className="text-[11px] text-neutral-400 font-medium tracking-normal mt-0.5">
+                            {r.employee_code} • {r.department}
+                          </div>
+                          {r.needs_review && (
+                            <span className="inline-block mt-0.5 px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 text-amber-800">
+                              Needs Review ({r.missing_punch_out_count} no punch-out)
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-2 text-center">{r.present_days}</td>
+                        <td className="py-2.5 px-2 text-center">{r.half_days}</td>
+                        <td className="py-2.5 px-2 text-center">
+                          <div className="flex items-center justify-center gap-1 flex-wrap">
+                            {r.approved_leave_days > 0 ? (
+                              <span className="font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded text-[11px] border border-emerald-200" title="Approved Paid Leaves">
+                                {r.approved_leave_days}
+                              </span>
+                            ) : (
+                              (r.unpaid_leave_days ?? 0) === 0 && <span className="text-neutral-400">0</span>
+                            )}
+                            {(r.unpaid_leave_days ?? 0) > 0 && (
+                              <span className="font-semibold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded text-[10px] border border-rose-200" title="Approved Unpaid Leave (Loss of Pay)">
+                                {r.unpaid_leave_days} LOP
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-2 text-center">{r.absent_days}</td>
+                        <td className="py-2.5 px-2 text-center">{r.late_marks}</td>
+                        <td className="py-2.5 px-2 text-center font-bold text-neutral-900">
+                          <div>{r.paid_days}</div>
+                          <div className="text-[10px] font-normal text-neutral-500 whitespace-nowrap">
+                            {[
+                              r.present_days > 0 ? `${r.present_days}P` : null,
+                              r.half_days > 0 ? `${r.half_days * 0.5}H` : null,
+                              r.approved_leave_days > 0 ? `${r.approved_leave_days}L` : null,
+                              r.weekly_off_days > 0 ? `${r.weekly_off_days}W` : null,
+                              r.holiday_days > 0 ? `${r.holiday_days}Hol` : null,
+                              r.late_deductions_days > 0 ? `-${r.late_deductions_days}Lt` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" + ") || "0d"}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3 text-right">₹{r.gross_payable.toFixed(2)}</td>
+                        <td className="py-2.5 px-3 text-right text-rose-600">
+                          <div>-₹{r.deductions.toFixed(2)}</div>
+                          {(r.unpaid_leave_deduction ?? 0) > 0 && (
+                            <div className="text-[10px] font-semibold text-rose-700" title="Salary deducted for approved Unpaid Leave (LOP)">
+                              LOP: -₹{(r.unpaid_leave_deduction ?? 0).toFixed(2)}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-bold text-neutral-900">
+                          ₹{r.net_salary.toFixed(2)}
+                        </td>
+                        <td className="py-2.5 px-3">
+                          {r.has_bank_details ? (
+                            <div>
+                              <div className="font-mono text-[11px] text-neutral-800 font-medium">
+                                {r.masked_account}
+                              </div>
+                              <div className="text-[10px] text-neutral-500 font-mono">{r.ifsc}</div>
+                            </div>
+                          ) : (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                              Missing Bank
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-2 text-center">
+                          {r.payout_status === "paid" ? (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                              Paid
+                            </span>
+                          ) : r.payout_status === "processing" ? (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">
+                              Processing
+                            </span>
+                          ) : r.payout_status === "queued" ? (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">
+                              Queued
+                            </span>
+                          ) : r.payout_status === "failed" ? (
+                            <span
+                              className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 cursor-pointer"
+                              title={r.failure_reason || "Payout failed"}
+                            >
+                              Failed
+                            </span>
+                          ) : !r.is_payout_eligible ? (
+                            <span
+                              className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-neutral-100 text-neutral-600"
+                              title={r.ineligibility_reason}
+                            >
+                              Skipped
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-neutral-100 text-neutral-500">
+                              Unpaid
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 text-center">
+                          <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditCalculation(r)}
+                              className="text-[11px] bg-neutral-100 hover:bg-neutral-200 text-neutral-800 border border-neutral-300 font-medium rounded px-2 py-0.5 transition-colors"
+                              title="Edit attendance & salary calculation"
+                            >
+                              Edit
+                            </button>
 
-                        {r.payout_status !== "paid" ? (
-                          <button
-                            onClick={() => handleMarkPaid(r.employee_id, "paid")}
-                            disabled={markingEmpId === r.employee_id}
-                            className="text-[11px] bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-medium rounded px-2 py-0.5 transition-colors"
-                            title="Mark as Paid"
-                          >
-                            {markingEmpId === r.employee_id ? "..." : "Mark Paid"}
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => handleMarkPaid(r.employee_id, "unpaid")}
-                            disabled={markingEmpId === r.employee_id}
-                            className="text-[10px] text-neutral-400 hover:text-neutral-700 underline px-1 py-0.5"
-                            title="Reset to Unpaid"
-                          >
-                            {markingEmpId === r.employee_id ? "..." : "Reset"}
-                          </button>
-                        )}
+                            {r.payout_status !== "paid" ? (
+                              <button
+                                onClick={() => handleMarkPaid(r.employee_id, "paid")}
+                                disabled={markingEmpId === r.employee_id}
+                                className="text-[11px] bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-medium rounded px-2 py-0.5 transition-colors"
+                                title="Mark as Paid"
+                              >
+                                {markingEmpId === r.employee_id ? "..." : "Mark Paid"}
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => handleMarkPaid(r.employee_id, "unpaid")}
+                                disabled={markingEmpId === r.employee_id}
+                                className="text-[10px] text-neutral-400 hover:text-neutral-700 underline px-1 py-0.5"
+                                title="Reset to Unpaid"
+                              >
+                                {markingEmpId === r.employee_id ? "..." : "Reset"}
+                              </button>
+                            )}
 
-                        {!isFinalized && (
-                          <button
-                            onClick={() => setAdjEmpId(r.employee_id)}
-                            className="text-[11px] text-neutral-600 hover:text-neutral-900 border border-neutral-300 rounded px-2 py-0.5"
-                          >
-                            Adjust
-                          </button>
-                        )}
+                            {!isFinalized && (
+                              <button
+                                onClick={() => setAdjEmpId(r.employee_id)}
+                                className="text-[11px] text-neutral-600 hover:text-neutral-900 border border-neutral-300 rounded px-2 py-0.5"
+                              >
+                                Adjust
+                              </button>
+                            )}
 
-                        {r.payout_status === "failed" && (
-                          <button
-                            onClick={() => handleRetryPayout(r.employee_id)}
-                            disabled={retryingEmpId === r.employee_id}
-                            className="text-[11px] bg-rose-600 hover:bg-rose-500 text-white font-medium rounded px-2 py-0.5"
-                          >
-                            {retryingEmpId === r.employee_id ? "..." : "Retry"}
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                  ))
+                            {r.payout_status === "failed" && (
+                              <button
+                                onClick={() => handleRetryPayout(r.employee_id)}
+                                disabled={retryingEmpId === r.employee_id}
+                                className="text-[11px] bg-rose-600 hover:bg-rose-500 text-white font-medium rounded px-2 py-0.5"
+                              >
+                                {retryingEmpId === r.employee_id ? "..." : "Retry"}
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))
                   )}
                 </tbody>
               </table>

@@ -544,7 +544,8 @@ export async function calculateMonthlyPayroll(
         }
       }
 
-        if (!log || (!log.checkInTime && (log.totalHours === null || log.totalHours === undefined))) {
+        // Strict rule: if employee did not clock in (no checkInTime) and has no approved leave, mark Absent
+        if (!log || !log.checkInTime) {
           absentDays++;
           continue;
         }
@@ -579,6 +580,12 @@ export async function calculateMonthlyPayroll(
 
       const lateDeductionPeriods = Math.floor(lateMarks / (settings.lates_per_half_day_cut || 3));
       const lateDeductionsDays = lateDeductionPeriods * 0.5;
+
+      // If employee has 0 worked days and 0 approved paid leaves, do not award free weekly-off/holiday paid days
+      if (presentDays === 0 && halfDays === 0 && approvedLeaveDays === 0) {
+        weeklyOffDays = 0;
+        holidayDays = 0;
+      }
 
       let paidDays = presentDays + halfDays * 0.5 + approvedLeaveDays + weeklyOffDays + holidayDays - lateDeductionsDays;
       if (paidDays > totalDaysInMonth) paidDays = totalDaysInMonth;
