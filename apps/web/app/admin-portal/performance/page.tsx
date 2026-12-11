@@ -138,6 +138,17 @@ export default function AdminTargetsPage() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showVerificationModal, setShowVerificationModal] = useState(false);
+  const [verificationStatusTab, setVerificationStatusTab] = useState<"PENDING" | "APPROVED" | "REJECTED" | "ALL">("PENDING");
+  const [selectedActivityIds, setSelectedActivityIds] = useState<string[]>([]);
+  const [editingActivity, setEditingActivity] = useState<{
+    id: string;
+    title: string;
+    quantity: string;
+    revenueAmount: string;
+    projectName: string;
+    clientName: string;
+    notes: string;
+  } | null>(null);
   const [showSyncModal, setShowSyncModal] = useState(false);
   const [showDisciplineDetailModal, setShowDisciplineDetailModal] = useState(false);
   const [selectedTarget, setSelectedTarget] = useState<any>(null);
@@ -242,7 +253,19 @@ export default function AdminTargetsPage() {
 
   const { data: departmentsData } = trpc.department.list.useQuery();
   const { data: pendingVerifications, refetch: refetchPending } =
-    trpc.target.listPendingVerifications.useQuery();
+  trpc.target.listPendingVerifications.useQuery(undefined, {
+    staleTime: 10_000,
+    refetchOnWindowFocus: true,
+  });
+
+  const {
+    data: adminActivities,
+    isLoading: loadingAdminActivities,
+    refetch: refetchAdminActivities,
+  } = trpc.target.listActivitiesAdmin.useQuery(
+    { status: verificationStatusTab },
+    { enabled: showVerificationModal, staleTime: 5_000, refetchOnWindowFocus: true }
+  );
 
   // Mutations
   const createMutation = trpc.target.create.useMutation({
@@ -288,15 +311,44 @@ export default function AdminTargetsPage() {
   const verifyActivityMutation = trpc.target.verifyActivity.useMutation({
     onSuccess: () => {
       refetchPending();
+      refetchAdminActivities();
       utils.target.listAdmin.invalidate();
+      utils.target.myTargets.invalidate();
+      utils.target.myTeamPerformance.invalidate();
       setRejectingActivityId(null);
       setRejectionReasonInput("");
     },
   });
 
+  const bulkVerifyMutation = trpc.target.bulkVerifyActivities.useMutation({
+    onSuccess: () => {
+      setSelectedActivityIds([]);
+      refetchPending();
+      refetchAdminActivities();
+      utils.target.listAdmin.invalidate();
+      utils.target.myTargets.invalidate();
+      utils.target.myTeamPerformance.invalidate();
+    },
+  });
+
+  const updateActivityMutation = trpc.target.updateActivity.useMutation({
+    onSuccess: () => {
+      setEditingActivity(null);
+      refetchPending();
+      refetchAdminActivities();
+      utils.target.listAdmin.invalidate();
+      utils.target.myTargets.invalidate();
+      utils.target.myTeamPerformance.invalidate();
+    },
+  });
+
   const deleteActivityMutation = trpc.target.deleteActivity.useMutation({
     onSuccess: () => {
+      refetchPending();
+      refetchAdminActivities();
       utils.target.listAdmin.invalidate();
+      utils.target.myTargets.invalidate();
+      utils.target.myTeamPerformance.invalidate();
     },
   });
 
@@ -1492,12 +1544,12 @@ export default function AdminTargetsPage() {
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 items-center">
               {/* Search employee */}
               <div className="relative col-span-2 sm:col-span-1 min-w-0">
-                <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-neutral-400" />
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-neutral-400" />
                 <Input
                   placeholder="Search employee..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-8.5 h-9 rounded-xl border-neutral-200 text-xs focus:border-indigo-500 bg-neutral-50/50"
+                  className="w-full pl-9 h-9 rounded-xl border-neutral-200 text-xs focus:border-indigo-500 bg-neutral-50/50"
                 />
               </div>
 
@@ -3726,11 +3778,15 @@ export default function AdminTargetsPage() {
         </div>
       )}
 
-      {/* VERIFICATIONS MODAL */}
+          {/* VERIFICATIONS & SUBMISSIONS MANAGER MODAL */ }
           {
             showVerificationModal && (() => {
+              const sourceList =
+                verificationStatusTab === "PENDING"
+                  ? (pendingVerifications ?? [])
+                  : (adminActivities ?? []);
               const qWords = verificationSearch.trim().toLowerCase().split(/\s+/).filter(Boolean);
-              const filteredQueue = (pendingVerifications ?? []).filter((act: any) => {
+              const filteredQueue = sourceList.filter((act: any) => {
                 if (qWords.length === 0) return true;
                 const hay = `${act.employee?.firstName || ""} ${act.employee?.lastName || ""} ${act.employee?.employeeCode || ""} ${act.targetItem?.title || ""} ${act.title || ""} ${act.projectName || ""} ${act.clientName || ""}`.toLowerCase();
                 return qWords.every((w) => hay.includes(w));
@@ -3742,317 +3798,558 @@ export default function AdminTargetsPage() {
                 (safeQueuePage - 1) * queuePageSize,
                 safeQueuePage * queuePageSize
               );
+              const pendingIdsOnPage = paginatedQueue.filter((a: any) => a.status === "PENDING").map((a: any) => a.id);
+              const allPageSelected =
+                pendingIdsOnPage.length > 0 && pendingIdsOnPage.every((id: string) => selectedActivityIds.includes(id));
 
-        return (
-                <div
-                  className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-xs"
-                  onClick={() => setShowVerificationModal(false)}
-                >
-                  <div
-                    className="relative w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                          <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-100 p-4 sm:p-5 bg-white">
-                            <div className="flex items-center gap-2">
-                              <FileCheck2 className="h-5 w-5 text-[#0284C7]" />
-                              <div>
-                                <h3 className="font-bold text-neutral-900 text-base">
-                                  Verification Queue ({pendingCount})
-                                </h3>
-                                <p className="text-[11px] text-neutral-500">
-                                  Review submitted deliverables, quantities, proof links, and notes
-                                </p>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Input
-                                placeholder="Search employee or deliverable..."
-                                value={verificationSearch}
-                                onChange={(e) => {
-                                  setVerificationSearch(e.target.value);
-                                  setVerificationPage(1);
-                                }}
-                                className="h-8 w-full sm:w-56 rounded-xl border-neutral-200 text-xs"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => setShowVerificationModal(false)}
-                                className="text-neutral-400 hover:text-neutral-600 rounded-lg p-1 shrink-0"
-                              >
-                                <X className="h-5 w-5" />
-                              </button>
-                            </div>
-                          </div>
-
-                                                        <div className="flex-1 overflow-y-auto p-4 sm:p-5">
-                                                          {paginatedQueue.length > 0 ? (
-                                                            <div className="space-y-2.5">
-                                                              {paginatedQueue.map((act: any) => (
-                      <div
-                        key={act.id}
-                        className="p-3.5 rounded-xl border border-neutral-200/80 bg-white hover:border-sky-300 transition-colors space-y-2.5"
-                      >
-                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                          <div className="space-y-1.5 min-w-0 flex-1">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-bold text-xs text-neutral-900">
-                                {act.employee?.firstName} {act.employee?.lastName}
-                              </span>
-                              <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-mono text-neutral-600">
-                                {act.employee?.employeeCode}
-                              </span>
-                              <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-[#0284C7]">
-                                {act.activityType?.replace(/_/g, " ")}
-                              </span>
-                              {act.targetItem?.title && (
-                                <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
-                                  {act.targetItem.title}
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="text-xs text-neutral-800 font-semibold">
-                              {act.title || act.targetItem?.title || "Deliverable submission"}
-                            </div>
-
-                            <div className="text-[11px] text-neutral-600 flex items-center gap-x-3 gap-y-1 flex-wrap">
-                              <span className="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">
-                                Qty: {act.quantity ?? 1} {act.targetItem?.unit || "units"}
-                              </span>
-                              {Number(act.revenueAmount || 0) > 0 && (
-                                <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-                                  Value: {formatCurrency(act.revenueAmount)}
-                                </span>
-                              )}
-                              <span>Date: {formatDate(act.activityDate)}</span>
-                              {act.projectName && <span>Project: <strong>{act.projectName}</strong></span>}
-                              {act.clientName && <span>Client: <strong>{act.clientName}</strong></span>}
-                              {(act.clientPhone || act.unitNumber) && (
-                                <span>Contact/Unit: <strong>{act.clientPhone || act.unitNumber}</strong></span>
-                              )}
-                              {act.proofUrl && (
-                                <a
-                                  href={act.proofUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 text-[#0284C7] font-bold hover:underline"
-                                >
-                                  View Proof ↗
-                                </a>
-                              )}
-                            </div>
-
-                            {act.notes && (
-                              <p className="text-[11px] text-neutral-500 bg-neutral-50 rounded-lg px-2.5 py-1.5 border border-neutral-100">
-                                <strong className="text-neutral-700">Notes:</strong> {act.notes}
-                              </p>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <Button
-                              size="sm"
-                              disabled={verifyActivityMutation.isPending}
-                              onClick={() =>
-                                verifyActivityMutation.mutate({
-                                  activityId: act.id,
-                                  action: "APPROVE",
-                                })
-                              }
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold h-8 px-3 gap-1"
+              return (
+                          <div
+                            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-xs"
+                            onClick={() => setShowVerificationModal(false)}
+                          >
+                            <div
+                              className="relative w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+                              onClick={(e) => e.stopPropagation()}
                             >
-                              <Check className="h-3.5 w-3.5" />
-                              Approve
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={verifyActivityMutation.isPending}
-                              onClick={() => setRejectingActivityId(act.id)}
-                              className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-xl text-xs font-bold h-8 px-3 gap-1"
-                            >
-                              <X className="h-3.5 w-3.5" />
-                              Reject
-                            </Button>
-                          </div>
-                        </div>
-
-                                                  {rejectingActivityId === act.id && (
-                                                    <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-2 text-xs">
-                                                      <Label className="font-bold text-rose-900">Rejection Reason</Label>
-                                                      <Input
-                                                        placeholder="State reason for rejection..."
-                                                        value={rejectionReasonInput}
-                                                        onChange={(e) => setRejectionReasonInput(e.target.value)}
-                                                        className="h-8 rounded-lg bg-white border-rose-300 text-xs"
-                                                      />
-                                                      <div className="flex justify-end gap-2">
-                                                        <Button
-                                                          size="sm"
-                                                          variant="ghost"
-                                                          onClick={() => {
-                                                            setRejectingActivityId(null);
-                                                            setRejectionReasonInput("");
-                                                          }}
-                                                          className="h-7 text-xs"
-                                                        >
-                                                          Cancel
-                                                        </Button>
-                                                        <Button
-                                                          size="sm"
-                                                          onClick={() =>
-                                                            verifyActivityMutation.mutate({
-                                                              activityId: act.id,
-                                                              action: "REJECT",
-                                                              rejectionReason: rejectionReasonInput,
-                                                            })
-                                                          }
-                                                          className="bg-rose-600 hover:bg-rose-700 text-white h-7 text-xs font-bold rounded-lg"
-                                                        >
-                                                          Confirm Rejection
-                                                        </Button>
-                                                      </div>
-                                                    </div>
-                                                  )}
-                                                </div>
-                    ))}
-                                              </div>
-                                              ) : (
-                                              <div className="py-12 text-center space-y-2">
-                                                <CheckCircle2 className="h-10 w-10 text-emerald-500 mx-auto" />
-                                                <h4 className="font-bold text-neutral-800 text-sm">
-                                                  {verificationSearch.trim() ? "No Matching Submissions" : "All Caught Up!"}
-                                                </h4>
-                                                <p className="text-xs text-neutral-400">
-                                                  {verificationSearch.trim()
-                                                    ? "Try a different employee name or deliverable keyword."
-                                                    : "There are no pending deliverable submissions waiting for verification."}
-                                                </p>
-                                              </div>
-                )}
-                                            </div>
-
-                                        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 p-4 border-t border-neutral-100 bg-neutral-50/70">
-                                          <div className="flex items-center gap-2 text-xs text-neutral-500">
-                                            <span>
-                                              Showing {filteredQueue.length === 0 ? 0 : (safeQueuePage - 1) * queuePageSize + 1}–{Math.min(safeQueuePage * queuePageSize, filteredQueue.length)} of {filteredQueue.length}
-                                            </span>
-                                            {queueTotalPages > 1 && (
-                                              <div className="flex items-center gap-1">
-                                                <Button
-                                                  type="button"
-                                                  size="sm"
-                                                  variant="outline"
-                                                  disabled={safeQueuePage <= 1}
-                                                  onClick={() => setVerificationPage((p) => Math.max(1, p - 1))}
-                                                  className="h-7 px-2.5 rounded-lg text-xs"
-                                                >
-                                                  Prev
-                                                </Button>
-                                                <span className="px-1.5 font-semibold text-neutral-700">
-                                                  {safeQueuePage}/{queueTotalPages}
-                                                </span>
-                                                <Button
-                                                  type="button"
-                                                  size="sm"
-                                                  variant="outline"
-                                                  disabled={safeQueuePage >= queueTotalPages}
-                                                  onClick={() => setVerificationPage((p) => Math.min(queueTotalPages, p + 1))}
-                                                  className="h-7 px-2.5 rounded-lg text-xs"
-                                                >
-                                                  Next
-                                                </Button>
-                                              </div>
-                                            )}
-                                          </div>
-                                          <Button
-                                            variant="outline"
-                                            onClick={() => setShowVerificationModal(false)}
-                                            className="rounded-xl text-xs font-bold"
-                                          >
-                                            Close Queue
-                                          </Button>
-                                        </div>
-                                      </div>
-          </div>
-                                );
-      })()}
-
-                                {/* SYNC TO PAYROLL MODAL */}
-                                {showSyncModal && selectedTarget && (
-                                  <div
-                                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-xs"
-                                    onClick={() => setShowSyncModal(false)}
-                                  >
-                                    <div
-                                      className="relative w-full max-w-md flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-                                      onClick={(e) => e.stopPropagation()}
-                                    >
-                                      <div className="shrink-0 flex items-center justify-between border-b border-neutral-100 p-4 sm:p-5 bg-white">
-                                        <div className="flex items-center gap-2">
-                                          <Banknote className="h-5 w-5 text-emerald-600" />
-                                          <h3 className="font-bold text-neutral-900 text-base">
-                                            Credit Bonus to Payroll
-                                          </h3>
-                                        </div>
-                                        <button
-                                          onClick={() => setShowSyncModal(false)}
-                                          className="text-neutral-400 hover:text-neutral-600 rounded-lg p-1"
-                                        >
-                                          <X className="h-5 w-5" />
-                                        </button>
-                                      </div>
-
-                                      <form onSubmit={handleSyncPayrollSubmit}>
-                                        <div className="p-4 sm:p-6 space-y-3">
-                                          {syncFeedback && (
-                                            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold">
-                                              {syncFeedback}
-                                            </div>
-                                          )}
-
-                                          <p className="text-xs text-neutral-600">
-                                            Credit performance incentive for{" "}
-                                            <strong>
-                                              {selectedTarget.employee.firstName} {selectedTarget.employee.lastName}
-                                            </strong>{" "}
-                                            into payroll adjustments.
-                                          </p>
-
-                                          <div className="space-y-1.5">
-                                            <Label className="text-xs font-semibold text-neutral-700">Bonus Amount (₹ INR)</Label>
-                                            <Input
-                                              type="number"
-                                              min="1"
-                                              value={customBonusAmount}
-                                              onChange={(e) => setCustomBonusAmount(e.target.value)}
-                                              required
-                                              className="rounded-xl border-neutral-200 text-sm font-bold text-emerald-800"
-                                            />
-                                          </div>
-                                        </div>
-
-                                        <div className="shrink-0 flex justify-end gap-2 p-4 border-t border-neutral-100 bg-neutral-50/70">
-                                          <Button
-                                            type="button"
-                                            variant="outline"
-                                            onClick={() => setShowSyncModal(false)}
-                                            className="rounded-xl text-xs font-bold"
-                                          >
-                                            Cancel
-                                          </Button>
-                                          <Button
-                                            type="submit"
-                                            disabled={syncBonusMutation.isPending}
-                                            className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold px-5"
-                                          >
-                                            {syncBonusMutation.isPending ? "Crediting..." : "Confirm & Sync"}
-                                          </Button>
-                                        </div>
-                                      </form>
+                              <div className="shrink-0 space-y-3 border-b border-neutral-100 p-4 sm:p-5 bg-white">
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                  <div className="flex items-center gap-2">
+                                    <FileCheck2 className="h-5 w-5 text-[#0284C7]" />
+                                    <div>
+                                      <h3 className="font-bold text-neutral-900 text-base">
+                                        Submissions &amp; Verification ({pendingCount} Pending)
+                                      </h3>
+                                      <p className="text-[11px] text-neutral-500">
+                                        Bulk-approve pending queues, or edit/delete approved &amp; rejected entries
+                                      </p>
                                     </div>
                                   </div>
+                                  <div className="flex items-center gap-2">
+                                    <Input
+                                      placeholder="Search employee or deliverable..."
+                                      value={verificationSearch}
+                                      onChange={(e) => {
+                                        setVerificationSearch(e.target.value);
+                                        setVerificationPage(1);
+                                      }}
+                                      className="h-8 w-full sm:w-56 rounded-xl border-neutral-200 text-xs"
+                                    />
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => {
+                                        refetchPending();
+                                        refetchAdminActivities();
+                                        utils.target.listAdmin.invalidate();
+                                      }}
+                                      className="h-8 px-2.5 rounded-xl text-xs font-semibold gap-1 shrink-0"
+                                    >
+                                      <RefreshCw className="h-3.5 w-3.5" />
+                                      Sync
+                                    </Button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setShowVerificationModal(false)}
+                                      className="text-neutral-400 hover:text-neutral-600 rounded-lg p-1 shrink-0"
+                                    >
+                                      <X className="h-5 w-5" />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* Status Tabs + Bulk Action Bar */}
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    {(["PENDING", "APPROVED", "REJECTED", "ALL"] as const).map((tab) => {
+                                      const activeTab = verificationStatusTab === tab;
+                                      return (
+                                        <button
+                                          key={tab}
+                                          type="button"
+                                          onClick={() => {
+                                            setVerificationStatusTab(tab);
+                                            setVerificationPage(1);
+                                            setSelectedActivityIds([]);
+                                            setEditingActivity(null);
+                                          }}
+                                          className={
+                                            activeTab
+                                              ? "px-3 py-1 rounded-lg text-xs font-bold bg-[#0284C7] text-white"
+                                              : "px-3 py-1 rounded-lg text-xs font-semibold bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+                                          }
+                                        >
+                                          {tab === "PENDING"
+                                            ? `Pending (${pendingCount})`
+                                            : tab === "ALL"
+                                              ? "All"
+                                              : tab.charAt(0) + tab.slice(1).toLowerCase()}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+
+                                  {verificationStatusTab === "PENDING" && filteredQueue.length > 0 && (
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-700 cursor-pointer select-none">
+                                        <input
+                                          type="checkbox"
+                                          checked={allPageSelected}
+                                          onChange={(e) => {
+                                            if (e.target.checked) {
+                                              setSelectedActivityIds((prev) => Array.from(new Set([...prev, ...pendingIdsOnPage])));
+                                            } else {
+                                              setSelectedActivityIds((prev) => prev.filter((id) => !pendingIdsOnPage.includes(id)));
+                                            }
+                                          }}
+                                          className="rounded border-neutral-300"
+                                        />
+                                        Select Page
+                                      </label>
+                                      {selectedActivityIds.length > 0 && (
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          disabled={bulkVerifyMutation.isPending}
+                                          onClick={() =>
+                                            bulkVerifyMutation.mutate({
+                                              activityIds: selectedActivityIds,
+                                              action: "APPROVE",
+                                            })
+                                          }
+                                          className="bg-emerald-600 hover:bg-emerald-700 text-white h-7 px-3 rounded-lg text-xs font-bold gap-1"
+                                        >
+                                          <Check className="h-3.5 w-3.5" />
+                                          Approve Selected ({selectedActivityIds.length})
+                                        </Button>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+                                {verificationStatusTab !== "PENDING" && loadingAdminActivities ? (
+                                  <div className="py-12 text-center text-xs text-neutral-500">Loading submissions...</div>
+                                ) : paginatedQueue.length > 0 ? (
+                  <div className="space-y-2.5">
+                    {paginatedQueue.map((act: any) => {
+                      const isChecked = selectedActivityIds.includes(act.id);
+                      const isEditingThis = editingActivity?.id === act.id;
+                      const statusPill =
+                        act.status === "APPROVED"
+                          ? "bg-emerald-100 text-emerald-700"
+                          : act.status === "REJECTED"
+                            ? "bg-rose-100 text-rose-700"
+                            : "bg-amber-100 text-amber-700";
+
+                      return (
+                        <div
+                          key={act.id}
+                          className="p-3.5 rounded-xl border border-neutral-200/80 bg-white hover:border-sky-300 transition-colors space-y-2.5"
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                            <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                              {act.status === "PENDING" && (
+                                <input
+                                  type="checkbox"
+                                  checked={isChecked}
+                                  onChange={(e) => {
+                                    if (e.target.checked) {
+                                      setSelectedActivityIds((prev) => [...prev, act.id]);
+                                    } else {
+                                      setSelectedActivityIds((prev) => prev.filter((id) => id !== act.id));
+                                    }
+                                  }}
+                                  className="mt-1 rounded border-neutral-300 shrink-0"
+                                />
+                              )}
+                              <div className="space-y-1.5 min-w-0 flex-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="font-bold text-xs text-neutral-900">
+                                    {act.employee?.firstName} {act.employee?.lastName}
+                                  </span>
+                                  <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-mono text-neutral-600">
+                                    {act.employee?.employeeCode}
+                                  </span>
+                                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${statusPill}`}>
+                                    {act.status}
+                                  </span>
+                                  <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-[#0284C7]">
+                                    {act.activityType?.replace(/_/g, " ")}
+                                  </span>
+                                  {act.targetItem?.title && (
+                                    <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
+                                      {act.targetItem.title}
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="text-xs text-neutral-800 font-semibold">
+                                  {act.title || act.targetItem?.title || "Deliverable submission"}
+                                </div>
+
+                                <div className="text-[11px] text-neutral-600 flex items-center gap-x-3 gap-y-1 flex-wrap">
+                                  <span className="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">
+                                    Qty: {act.quantity ?? 1} {act.targetItem?.unit || "units"}
+                                  </span>
+                                  {Number(act.revenueAmount || 0) > 0 && (
+                                    <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
+                                      Value: {formatCurrency(act.revenueAmount)}
+                                    </span>
+                                  )}
+                                  <span>Date: {formatDate(act.activityDate)}</span>
+                                  {act.projectName && <span>Project: <strong>{act.projectName}</strong></span>}
+                                  {act.clientName && <span>Client: <strong>{act.clientName}</strong></span>}
+                                  {(act.clientPhone || act.unitNumber) && (
+                                    <span>Contact/Unit: <strong>{act.clientPhone || act.unitNumber}</strong></span>
+                                  )}
+                                  {act.proofUrl && (
+                                    <a
+                                      href={act.proofUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 text-[#0284C7] font-bold hover:underline"
+                                    >
+                                      View Proof ↗
+                                    </a>
+                                  )}
+                                </div>
+
+                                {act.notes && (
+                                  <p className="text-[11px] text-neutral-500 bg-neutral-50 rounded-lg px-2.5 py-1.5 border border-neutral-100 break-words">
+                                    <strong className="text-neutral-700">Notes:</strong> {act.notes}
+                                  </p>
                                 )}
                               </div>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+                              {act.status === "PENDING" && (
+                                <>
+                                  <Button
+                                    size="sm"
+                                    disabled={verifyActivityMutation.isPending}
+                                    onClick={() =>
+                                      verifyActivityMutation.mutate({
+                                        activityId: act.id,
+                                        action: "APPROVE",
+                                      })
+                                    }
+                                    className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold h-8 px-3 gap-1"
+                                  >
+                                    <Check className="h-3.5 w-3.5" />
+                                    Approve
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={verifyActivityMutation.isPending}
+                                    onClick={() => setRejectingActivityId(act.id)}
+                                    className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-xl text-xs font-bold h-8 px-3 gap-1"
+                                  >
+                                    <X className="h-3.5 w-3.5" />
+                                    Reject
+                                  </Button>
+                                </>
+                              )}
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() =>
+                                  setEditingActivity(
+                                    isEditingThis
+                                      ? null
+                                      : {
+                                          id: act.id,
+                                          title: act.title || "",
+                                          quantity: String(act.quantity ?? 1),
+                                          revenueAmount: String(act.revenueAmount ?? 0),
+                                          projectName: act.projectName || "",
+                                          clientName: act.clientName || "",
+                                          notes: act.notes || "",
+                                        }
+                                  )
+                                }
+                                className="rounded-xl text-xs font-semibold h-8 px-2.5"
+                              >
+                                Edit
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={deleteActivityMutation.isPending}
+                                onClick={() => {
+                                  if (window.confirm("Delete this submission? Approved progress will be adjusted automatically.")) {
+                                    deleteActivityMutation.mutate({ id: act.id });
+                                  }
+                                }}
+                                className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-xl text-xs font-semibold h-8 px-2.5"
+                              >
+                                Delete
+                              </Button>
+                            </div>
+                          </div>
+
+                          {isEditingThis && editingActivity && (
+                            <div className="p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-2 text-xs">
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <div>
+                                  <Label className="text-[11px] font-bold">Title</Label>
+                                  <Input
+                                    value={editingActivity.title}
+                                    onChange={(e) => setEditingActivity({ ...editingActivity, title: e.target.value })}
+                                    className="h-8 bg-white text-xs"
+                                  />
+                                </div>
+                                <div>
+                                  <Label className="text-[11px] font-bold">Quantity</Label>
+                                  <Input
+                                    type="number"
+                                    step="0.01"
+                                    value={editingActivity.quantity}
+                                    onChange={(e) => setEditingActivity({ ...editingActivity, quantity: e.target.value })}
+                                    className="h-8 bg-white text-xs"
+                                  />
+                                </div>
+                                <div>
+                                  <Label className="text-[11px] font-bold">Revenue (INR)</Label>
+                                  <Input
+                                    type="number"
+                                    step="1"
+                                    value={editingActivity.revenueAmount}
+                                    onChange={(e) => setEditingActivity({ ...editingActivity, revenueAmount: e.target.value })}
+                                    className="h-8 bg-white text-xs"
+                                  />
+                                </div>
+                                <div>
+                                  <Label className="text-[11px] font-bold">Project</Label>
+                                  <Input
+                                    value={editingActivity.projectName}
+                                    onChange={(e) => setEditingActivity({ ...editingActivity, projectName: e.target.value })}
+                                    className="h-8 bg-white text-xs"
+                                  />
+                                </div>
+                                <div>
+                                  <Label className="text-[11px] font-bold">Client</Label>
+                                  <Input
+                                    value={editingActivity.clientName}
+                                    onChange={(e) => setEditingActivity({ ...editingActivity, clientName: e.target.value })}
+                                    className="h-8 bg-white text-xs"
+                                  />
+                                </div>
+                                <div>
+                                  <Label className="text-[11px] font-bold">Notes</Label>
+                                  <Input
+                                    value={editingActivity.notes}
+                                    onChange={(e) => setEditingActivity({ ...editingActivity, notes: e.target.value })}
+                                    className="h-8 bg-white text-xs"
+                                  />
+                                </div>
+                              </div>
+                              <div className="flex justify-end gap-2">
+                                <Button size="sm" variant="ghost" onClick={() => setEditingActivity(null)} className="h-7 text-xs">
+                                  Cancel
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  disabled={updateActivityMutation.isPending}
+                                  onClick={() =>
+                                    updateActivityMutation.mutate({
+                                      id: editingActivity.id,
+                                      title: editingActivity.title,
+                                      quantity: Math.max(0.01, parseFloat(editingActivity.quantity) || 1),
+                                      revenueAmount: Math.max(0, parseFloat(editingActivity.revenueAmount) || 0),
+                                      projectName: editingActivity.projectName,
+                                      clientName: editingActivity.clientName,
+                                      notes: editingActivity.notes,
+                                    })
+                                  }
+                                  className="bg-[#0284C7] hover:bg-[#0369A1] text-white h-7 text-xs font-bold rounded-lg"
+                                >
+                                  Save Changes
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+
+                          {rejectingActivityId === act.id && (
+                            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-2 text-xs">
+                              <Label className="font-bold text-rose-900">Rejection Reason</Label>
+                              <Input
+                                placeholder="State reason for rejection..."
+                                value={rejectionReasonInput}
+                                onChange={(e) => setRejectionReasonInput(e.target.value)}
+                                className="h-8 rounded-lg bg-white border-rose-300 text-xs"
+                              />
+                              <div className="flex justify-end gap-2">
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => {
+                                    setRejectingActivityId(null);
+                                    setRejectionReasonInput("");
+                                  }}
+                                  className="h-7 text-xs"
+                                >
+                                  Cancel
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  onClick={() =>
+                                    verifyActivityMutation.mutate({
+                                      activityId: act.id,
+                                      action: "REJECT",
+                                      rejectionReason: rejectionReasonInput,
+                                    })
+                                  }
+                                  className="bg-rose-600 hover:bg-rose-700 text-white h-7 text-xs font-bold rounded-lg"
+                                >
+                                  Confirm Rejection
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="py-12 text-center space-y-2">
+                    <CheckCircle2 className="h-10 w-10 text-emerald-500 mx-auto" />
+                    <h4 className="font-bold text-neutral-800 text-sm">
+                      {verificationSearch.trim() ? "No Matching Submissions" : "All Caught Up!"}
+                    </h4>
+                    <p className="text-xs text-neutral-400">
+                      {verificationSearch.trim()
+                        ? "Try a different employee name or deliverable keyword."
+                        : "There are no submissions in this tab."}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 p-4 border-t border-neutral-100 bg-neutral-50/70">
+                <div className="flex items-center gap-2 text-xs text-neutral-500">
+                  <span>
+                    Showing {filteredQueue.length === 0 ? 0 : (safeQueuePage - 1) * queuePageSize + 1}–{Math.min(safeQueuePage * queuePageSize, filteredQueue.length)} of {filteredQueue.length}
+                  </span>
+                  {queueTotalPages > 1 && (
+                    <div className="flex items-center gap-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={safeQueuePage <= 1}
+                        onClick={() => setVerificationPage((p) => Math.max(1, p - 1))}
+                        className="h-7 px-2.5 rounded-lg text-xs"
+                      >
+                        Prev
+                      </Button>
+                      <span className="px-1.5 font-semibold text-neutral-700">
+                        {safeQueuePage}/{queueTotalPages}
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={safeQueuePage >= queueTotalPages}
+                        onClick={() => setVerificationPage((p) => Math.min(queueTotalPages, p + 1))}
+                        className="h-7 px-2.5 rounded-lg text-xs"
+                      >
+                        Next
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                <Button
+                  variant="outline"
+                  onClick={() => setShowVerificationModal(false)}
+                  className="rounded-xl text-xs font-bold"
+                >
+                  Close Queue
+                </Button>
+              </div>
+            </div>
+                            </div>
                             );
+      })()}
+
+                            {/* SYNC TO PAYROLL MODAL */}
+                            {showSyncModal && selectedTarget && (
+                              <div
+                                className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-xs"
+                                onClick={() => setShowSyncModal(false)}
+                              >
+                                <div
+                                  className="relative w-full max-w-md flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <div className="shrink-0 flex items-center justify-between border-b border-neutral-100 p-4 sm:p-5 bg-white">
+                                    <div className="flex items-center gap-2">
+                                      <Banknote className="h-5 w-5 text-emerald-600" />
+                                      <h3 className="font-bold text-neutral-900 text-base">
+                                        Credit Bonus to Payroll
+                                      </h3>
+                                    </div>
+                                    <button
+                                      onClick={() => setShowSyncModal(false)}
+                                      className="text-neutral-400 hover:text-neutral-600 rounded-lg p-1"
+                                    >
+                                      <X className="h-5 w-5" />
+                                    </button>
+                                  </div>
+
+                                  <form onSubmit={handleSyncPayrollSubmit}>
+                                    <div className="p-4 sm:p-6 space-y-3">
+                                      {syncFeedback && (
+                                        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold">
+                                          {syncFeedback}
+                                        </div>
+                                      )}
+
+                                      <p className="text-xs text-neutral-600">
+                                        Credit performance incentive for{" "}
+                                        <strong>
+                                          {selectedTarget.employee.firstName} {selectedTarget.employee.lastName}
+                                        </strong>{" "}
+                                        into payroll adjustments.
+                                      </p>
+
+                                      <div className="space-y-1.5">
+                                        <Label className="text-xs font-semibold text-neutral-700">Bonus Amount (₹ INR)</Label>
+                                        <Input
+                                          type="number"
+                                          min="1"
+                                          value={customBonusAmount}
+                                          onChange={(e) => setCustomBonusAmount(e.target.value)}
+                                          required
+                                          className="rounded-xl border-neutral-200 text-sm font-bold text-emerald-800"
+                                        />
+                                      </div>
+                                    </div>
+
+                                    <div className="shrink-0 flex justify-end gap-2 p-4 border-t border-neutral-100 bg-neutral-50/70">
+                                      <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => setShowSyncModal(false)}
+                                        className="rounded-xl text-xs font-bold"
+                                      >
+                                        Cancel
+                                      </Button>
+                                      <Button
+                                        type="submit"
+                                        disabled={syncBonusMutation.isPending}
+                                        className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold px-5"
+                                      >
+                                        {syncBonusMutation.isPending ? "Crediting..." : "Confirm & Sync"}
+                                      </Button>
+                                    </div>
+                                  </form>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                          );
 }

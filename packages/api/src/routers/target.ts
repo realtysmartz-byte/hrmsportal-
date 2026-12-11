@@ -282,8 +282,8 @@ function resolveEffectiveTargetPeriod(t: {
   const effectiveYear = useEndMonth ? endD.getUTCFullYear() : t.year;
   const effectiveStartDate =
     useEndMonth &&
-    effectiveMonth !== null &&
-    (startD.getUTCMonth() + 1 !== effectiveMonth || startD.getUTCFullYear() !== effectiveYear)
+      effectiveMonth !== null &&
+      (startD.getUTCMonth() + 1 !== effectiveMonth || startD.getUTCFullYear() !== effectiveYear)
       ? new Date(Date.UTC(effectiveYear, effectiveMonth - 1, 1, 0, 0, 0, 0))
       : startD;
   return {
@@ -968,272 +968,272 @@ export const targetRouter = router({
           },
         });
 
-      let target: any;
-      let isNew = false;
+        let target: any;
+        let isNew = false;
 
-      if (existingTarget) {
-        // Update existing target so there are ZERO duplicate rows or conflicting sheets
-        target = await ctx.prisma.employeeTarget.update({
-          where: { id: existingTarget.id },
-          data: {
-            companyName,
-            title: input.title,
-            startDate: input.startDate,
-            endDate: input.endDate,
-            targetVisits: input.targetVisits || 0,
-            targetBookings: input.targetBookings || 0,
-            targetRevenue: input.targetRevenue || 0,
-            incentiveAmount: input.incentiveAmount || 0,
-            incentivePercent: input.incentivePercent || 0,
-            notes: input.notes,
-            status: "IN_PROGRESS",
-            updatedAt: new Date(),
-          },
-        });
-        // Clear old items to replace with updated deliverables
-        await ctx.prisma.targetItem.deleteMany({
-          where: { targetId: target.id },
-        });
-      } else {
-        isNew = true;
-        // 1. Create target parent record
-        target = await ctx.prisma.employeeTarget.create({
-          data: {
-            organizationId: orgId,
-            employeeId: empId,
-            companyName,
-            title: input.title,
-            periodType: input.periodType,
-            month: input.month,
-            year: input.year,
-            startDate: input.startDate,
-            endDate: input.endDate,
-            targetVisits: input.targetVisits || 0,
-            targetBookings: input.targetBookings || 0,
-            targetRevenue: input.targetRevenue || 0,
-            incentiveAmount: input.incentiveAmount || 0,
-            incentivePercent: input.incentivePercent || 0,
-            notes: input.notes,
-            createdById: ctx.session.user.id,
-            status: "IN_PROGRESS",
-          },
-        });
-      }
-
-      // 2. Prepare items: either user provided or role/department-informed defaults
-      let itemsToCreate = input.items || [];
-
-      if (itemsToCreate.length === 0) {
-        const deptName = (employee.department?.name || "").toLowerCase();
-        const desigName = (employee.designation?.title || "").toLowerCase();
-        const titleLower = (input.title || "").toLowerCase();
-
-        if (
-          deptName.includes("presales") ||
-          desigName.includes("presales") ||
-          titleLower.includes("presales")
-        ) {
-          // Presales Deliverables Preset
-          itemsToCreate = [
-            {
-              title: "Outbound Calling & Prospect Outreach",
-              category: "PRESALES",
-              targetValue: 500,
-              unit: "Calls",
-              weightPercent: 30,
-              notes: "Direct telephone outreach to prospective buyers",
+        if (existingTarget) {
+          // Update existing target so there are ZERO duplicate rows or conflicting sheets
+          target = await ctx.prisma.employeeTarget.update({
+            where: { id: existingTarget.id },
+            data: {
+              companyName,
+              title: input.title,
+              startDate: input.startDate,
+              endDate: input.endDate,
+              targetVisits: input.targetVisits || 0,
+              targetBookings: input.targetBookings || 0,
+              targetRevenue: input.targetRevenue || 0,
+              incentiveAmount: input.incentiveAmount || 0,
+              incentivePercent: input.incentivePercent || 0,
+              notes: input.notes,
+              status: "IN_PROGRESS",
+              updatedAt: new Date(),
             },
-            {
-              title: "Verified Hot & Warm Buyer Leads",
-              category: "PRESALES",
-              targetValue: 40,
-              unit: "Leads",
-              weightPercent: 35,
-              notes: "Qualified prospective buyers matched with project portfolio",
-            },
-            {
-              title: "Confirmed Site Visits Coordinated",
-              category: "PRESALES",
-              targetValue: 20,
-              unit: "Visits",
-              weightPercent: 25,
-              notes: "Client site visits scheduled with sales executives",
-            },
-          ];
-        } else if (
-          desigName.includes("lead") ||
-          desigName.includes("manager") ||
-          desigName.includes("tl") ||
-          titleLower.includes("team leader")
-        ) {
-          // Team Leader Deliverables Preset
-          itemsToCreate = [
-            {
-              title: "Team Gross Booked Revenue",
-              category: "SALES",
-              targetValue: input.targetRevenue || 15000000,
-              unit: "INR",
-              weightPercent: 40,
-              notes: "Total gross deal revenue closed by reporting team",
-            },
-            {
-              title: "Team Confirmed Bookings",
-              category: "SALES",
-              targetValue: input.targetBookings || 6,
-              unit: "Bookings",
-              weightPercent: 30,
-              notes: "Verified unit bookings closed across the team",
-            },
-            {
-              title: "Team Buyer Site Visits",
-              category: "SALES",
-              targetValue: input.targetVisits || 40,
-              unit: "Visits",
-              weightPercent: 20,
-              notes: "Total prospective buyer site inspections logged by team",
-            },
-          ];
-        } else if (deptName.includes("hr") || deptName.includes("human")) {
-          itemsToCreate = [
-            {
-              title: "New Candidate Joinings",
-              category: "HR",
-              targetValue: 3,
-              unit: "Hires",
-              weightPercent: 40,
-              notes: "Verified joining of hired candidates",
-            },
-            {
-              title: "Screenings & Interviews",
-              category: "HR",
-              targetValue: 25,
-              unit: "Interviews",
-              weightPercent: 30,
-              notes: "Candidate screening and coordination",
-            },
-            {
-              title: "HR Operations & Onboarding",
-              category: "HR",
-              targetValue: 10,
-              unit: "Tasks",
-              weightPercent: 20,
-              notes: "Documentation and compliance checklists",
-            },
-          ];
-        } else if (
-          deptName.includes("it") ||
-          deptName.includes("tech") ||
-          deptName.includes("develop")
-        ) {
-          itemsToCreate = [
-            {
-              title: "Sprint Tasks & Milestones",
-              category: "IT",
-              targetValue: 8,
-              unit: "Tasks",
-              weightPercent: 40,
-              notes: "Core development tasks shipped",
-            },
-            {
-              title: "Bug Fixes & Maintenance",
-              category: "IT",
-              targetValue: 12,
-              unit: "Fixes",
-              weightPercent: 30,
-              notes: "Resolution of reported bugs",
-            },
-            {
-              title: "Code Reviews & Documentation",
-              category: "IT",
-              targetValue: 5,
-              unit: "Deliverables",
-              weightPercent: 20,
-              notes: "Code reviews and architecture docs",
-            },
-          ];
+          });
+          // Clear old items to replace with updated deliverables
+          await ctx.prisma.targetItem.deleteMany({
+            where: { targetId: target.id },
+          });
         } else {
-          // Default Sales / Commercial Targets
-          itemsToCreate = [
-            {
-              title: "Site Visits & Client Walkthroughs",
-              category: "SALES",
-              targetValue: input.targetVisits || 15,
-              unit: "Visits",
-              weightPercent: 30,
-              notes: "Completed prospective buyer site visits",
+          isNew = true;
+          // 1. Create target parent record
+          target = await ctx.prisma.employeeTarget.create({
+            data: {
+              organizationId: orgId,
+              employeeId: empId,
+              companyName,
+              title: input.title,
+              periodType: input.periodType,
+              month: input.month,
+              year: input.year,
+              startDate: input.startDate,
+              endDate: input.endDate,
+              targetVisits: input.targetVisits || 0,
+              targetBookings: input.targetBookings || 0,
+              targetRevenue: input.targetRevenue || 0,
+              incentiveAmount: input.incentiveAmount || 0,
+              incentivePercent: input.incentivePercent || 0,
+              notes: input.notes,
+              createdById: ctx.session.user.id,
+              status: "IN_PROGRESS",
             },
-            {
-              title: "Closed Property Deals & Bookings",
-              category: "SALES",
-              targetValue: input.targetBookings || 2,
-              unit: "Bookings",
-              weightPercent: 30,
-              notes: "Confirmed deals with token / advance",
-            },
-            {
-              title: "Booked Deal Revenue Target",
-              category: "SALES",
-              targetValue: input.targetRevenue || 5000000,
-              unit: "INR",
-              weightPercent: 30,
-              notes: "Gross sales value closed",
-            },
-          ];
+          });
         }
-      }
 
-      // Bulk create items for this target
-      if (itemsToCreate.length > 0) {
-        await ctx.prisma.$transaction(
-          itemsToCreate.map((item) =>
-            ctx.prisma.targetItem.create({
-              data: {
-                targetId: target.id,
-                title: item.title,
-                category: item.category,
-                targetValue: item.targetValue,
-                unit: item.unit,
-                weightPercent: item.weightPercent,
-                notes: item.notes,
+        // 2. Prepare items: either user provided or role/department-informed defaults
+        let itemsToCreate = input.items || [];
+
+        if (itemsToCreate.length === 0) {
+          const deptName = (employee.department?.name || "").toLowerCase();
+          const desigName = (employee.designation?.title || "").toLowerCase();
+          const titleLower = (input.title || "").toLowerCase();
+
+          if (
+            deptName.includes("presales") ||
+            desigName.includes("presales") ||
+            titleLower.includes("presales")
+          ) {
+            // Presales Deliverables Preset
+            itemsToCreate = [
+              {
+                title: "Outbound Calling & Prospect Outreach",
+                category: "PRESALES",
+                targetValue: 500,
+                unit: "Calls",
+                weightPercent: 30,
+                notes: "Direct telephone outreach to prospective buyers",
               },
-            })
-          )
-        );
-      }
+              {
+                title: "Verified Hot & Warm Buyer Leads",
+                category: "PRESALES",
+                targetValue: 40,
+                unit: "Leads",
+                weightPercent: 35,
+                notes: "Qualified prospective buyers matched with project portfolio",
+              },
+              {
+                title: "Confirmed Site Visits Coordinated",
+                category: "PRESALES",
+                targetValue: 20,
+                unit: "Visits",
+                weightPercent: 25,
+                notes: "Client site visits scheduled with sales executives",
+              },
+            ];
+          } else if (
+            desigName.includes("lead") ||
+            desigName.includes("manager") ||
+            desigName.includes("tl") ||
+            titleLower.includes("team leader")
+          ) {
+            // Team Leader Deliverables Preset
+            itemsToCreate = [
+              {
+                title: "Team Gross Booked Revenue",
+                category: "SALES",
+                targetValue: input.targetRevenue || 15000000,
+                unit: "INR",
+                weightPercent: 40,
+                notes: "Total gross deal revenue closed by reporting team",
+              },
+              {
+                title: "Team Confirmed Bookings",
+                category: "SALES",
+                targetValue: input.targetBookings || 6,
+                unit: "Bookings",
+                weightPercent: 30,
+                notes: "Verified unit bookings closed across the team",
+              },
+              {
+                title: "Team Buyer Site Visits",
+                category: "SALES",
+                targetValue: input.targetVisits || 40,
+                unit: "Visits",
+                weightPercent: 20,
+                notes: "Total prospective buyer site inspections logged by team",
+              },
+            ];
+          } else if (deptName.includes("hr") || deptName.includes("human")) {
+            itemsToCreate = [
+              {
+                title: "New Candidate Joinings",
+                category: "HR",
+                targetValue: 3,
+                unit: "Hires",
+                weightPercent: 40,
+                notes: "Verified joining of hired candidates",
+              },
+              {
+                title: "Screenings & Interviews",
+                category: "HR",
+                targetValue: 25,
+                unit: "Interviews",
+                weightPercent: 30,
+                notes: "Candidate screening and coordination",
+              },
+              {
+                title: "HR Operations & Onboarding",
+                category: "HR",
+                targetValue: 10,
+                unit: "Tasks",
+                weightPercent: 20,
+                notes: "Documentation and compliance checklists",
+              },
+            ];
+          } else if (
+            deptName.includes("it") ||
+            deptName.includes("tech") ||
+            deptName.includes("develop")
+          ) {
+            itemsToCreate = [
+              {
+                title: "Sprint Tasks & Milestones",
+                category: "IT",
+                targetValue: 8,
+                unit: "Tasks",
+                weightPercent: 40,
+                notes: "Core development tasks shipped",
+              },
+              {
+                title: "Bug Fixes & Maintenance",
+                category: "IT",
+                targetValue: 12,
+                unit: "Fixes",
+                weightPercent: 30,
+                notes: "Resolution of reported bugs",
+              },
+              {
+                title: "Code Reviews & Documentation",
+                category: "IT",
+                targetValue: 5,
+                unit: "Deliverables",
+                weightPercent: 20,
+                notes: "Code reviews and architecture docs",
+              },
+            ];
+          } else {
+            // Default Sales / Commercial Targets
+            itemsToCreate = [
+              {
+                title: "Site Visits & Client Walkthroughs",
+                category: "SALES",
+                targetValue: input.targetVisits || 15,
+                unit: "Visits",
+                weightPercent: 30,
+                notes: "Completed prospective buyer site visits",
+              },
+              {
+                title: "Closed Property Deals & Bookings",
+                category: "SALES",
+                targetValue: input.targetBookings || 2,
+                unit: "Bookings",
+                weightPercent: 30,
+                notes: "Confirmed deals with token / advance",
+              },
+              {
+                title: "Booked Deal Revenue Target",
+                category: "SALES",
+                targetValue: input.targetRevenue || 5000000,
+                unit: "INR",
+                weightPercent: 30,
+                notes: "Gross sales value closed",
+              },
+            ];
+          }
+        }
 
-      const periodLabel = target.month ? `${target.month}/${target.year}` : `${target.year}`;
+        // Bulk create items for this target
+        if (itemsToCreate.length > 0) {
+          await ctx.prisma.$transaction(
+            itemsToCreate.map((item) =>
+              ctx.prisma.targetItem.create({
+                data: {
+                  targetId: target.id,
+                  title: item.title,
+                  category: item.category,
+                  targetValue: item.targetValue,
+                  unit: item.unit,
+                  weightPercent: item.weightPercent,
+                  notes: item.notes,
+                },
+              })
+            )
+          );
+        }
 
-      void sendEmployeePushNotification({
-        prisma: ctx.prisma,
-        employeeId: empId,
-        title: isNew ? "🎯 New Targets Assigned" : "🎯 Targets Updated",
-        body: `Your performance milestones for ${periodLabel} have been ${isNew ? "assigned" : "updated"}.`,
-        url: "/employee-portal/performance",
-        type: "target",
-      });
+        const periodLabel = target.month ? `${target.month}/${target.year}` : `${target.year}`;
 
-      if (employee?.email) {
-        const mailFn = isNew ? notifyTargetAssigned : notifyTargetUpdated;
-        void mailFn({
-          employeeName: `${employee.firstName} ${employee.lastName}`,
-          employeeEmail: employee.email,
-          employeeCode: employee.employeeCode,
-          title: target.title,
-          periodText: periodLabel,
-          companyName: target.companyName || undefined,
-          targetVisits: target.targetVisits,
-          targetBookings: target.targetBookings,
-          targetRevenue: target.targetRevenue,
-          notes: target.notes,
-          items: itemsToCreate,
+        void sendEmployeePushNotification({
+          prisma: ctx.prisma,
+          employeeId: empId,
+          title: isNew ? "🎯 New Targets Assigned" : "🎯 Targets Updated",
+          body: `Your performance milestones for ${periodLabel} have been ${isNew ? "assigned" : "updated"}.`,
+          url: "/employee-portal/performance",
+          type: "target",
         });
+
+        if (employee?.email) {
+          const mailFn = isNew ? notifyTargetAssigned : notifyTargetUpdated;
+          void mailFn({
+            employeeName: `${employee.firstName} ${employee.lastName}`,
+            employeeEmail: employee.email,
+            employeeCode: employee.employeeCode,
+            title: target.title,
+            periodText: periodLabel,
+            companyName: target.companyName || undefined,
+            targetVisits: target.targetVisits,
+            targetBookings: target.targetBookings,
+            targetRevenue: target.targetRevenue,
+            notes: target.notes,
+            items: itemsToCreate,
+          });
+        }
+
+        createdTargets.push(target);
       }
 
-      createdTargets.push(target);
-    }
-
-    return createdTargets[0] || null;
-  }),
+      return createdTargets[0] || null;
+    }),
 
   update: orgManageProcedure
     .input(updateTargetSchema)
@@ -1455,10 +1455,15 @@ export const targetRouter = router({
 
     if (!me) return null;
 
+    const titleLower = (me.designation?.title || "").toLowerCase();
     const isTL =
       (me.directReports && me.directReports.length > 0) ||
-      (me.designation?.title || "").toLowerCase().includes("lead") ||
-      (me.designation?.title || "").toLowerCase().includes("manager");
+    titleLower.includes("lead") ||
+      titleLower.includes("manager") ||
+      titleLower.includes("head") ||
+      titleLower.includes("director") ||
+      titleLower.includes("supervisor") ||
+      ctx.session.user.role === "HR";
 
     if (!isTL) return null;
 
@@ -1606,14 +1611,57 @@ export const targetRouter = router({
     }
 
     for (const t of latestTargetByEmp.values()) {
-      teamTargetRevenue += t.targetRevenue || 0;
-      teamAchievedRevenue += t.currentRevenue || 0;
-      teamTargetVisits += t.targetVisits || 0;
-      teamAchievedVisits += t.currentVisits || 0;
-      teamTargetBookings += t.targetBookings || 0;
-      teamAchievedBookings += t.currentBookings || 0;
+      const itemsList = t.items || [];
+      const itemVisitsTarget = itemsList
+        .filter((i) => i.title.toLowerCase().includes("visit"))
+        .reduce((s, i) => s + (i.targetValue || 0), 0);
+      const itemVisitsAchieved = itemsList
+        .filter((i) => i.title.toLowerCase().includes("visit"))
+        .reduce((s, i) => s + (i.achievedValue || 0), 0);
+      const itemBookingsTarget = itemsList
+        .filter((i) => i.title.toLowerCase().includes("booking"))
+        .reduce((s, i) => s + (i.targetValue || 0), 0);
+      const itemBookingsAchieved = itemsList
+        .filter((i) => i.title.toLowerCase().includes("booking"))
+        .reduce((s, i) => s + (i.achievedValue || 0), 0);
+      const itemRevTarget = itemsList
+        .filter((i) => (i.unit || "").toUpperCase() === "INR")
+        .reduce((s, i) => s + (i.targetValue || 0), 0);
+      const itemRevAchieved = itemsList
+        .filter((i) => (i.unit || "").toUpperCase() === "INR")
+        .reduce((s, i) => s + (i.achievedValue || 0), 0);
+
+      teamTargetRevenue += t.targetRevenue || itemRevTarget || 0;
+      teamAchievedRevenue += t.currentRevenue || itemRevAchieved || 0;
+      teamTargetVisits += t.targetVisits || itemVisitsTarget || 0;
+      teamAchievedVisits += t.currentVisits || itemVisitsAchieved || 0;
+      teamTargetBookings += t.targetBookings || itemBookingsTarget || 0;
+      teamAchievedBookings += t.currentBookings || itemBookingsAchieved || 0;
       scoreSum += t.totalScore || 0;
     }
+
+    const teamPendingActivities = reportIds.length
+      ? await ctx.prisma.targetActivity.findMany({
+        where: {
+          employeeId: { in: reportIds },
+          status: "PENDING",
+          target: { organizationId: orgId },
+        },
+        include: {
+          employee: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              employeeCode: true,
+            },
+          },
+          targetItem: { select: { id: true, title: true, unit: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 100,
+      })
+      : [];
 
     const teamAvgScore =
       latestTargetByEmp.size > 0
@@ -1629,6 +1677,7 @@ export const targetRouter = router({
       directReports: me.directReports,
       hierarchyMembers,
       teamTargets,
+      teamPendingActivities,
       summary: {
         teamTargetRevenue,
         teamAchievedRevenue,
@@ -1785,6 +1834,225 @@ export const targetRouter = router({
     });
   }),
 
+  // List all activities (Pending / Approved / Rejected / All) for Admin management
+  listActivitiesAdmin: orgManageProcedure
+    .input(
+      z
+        .object({
+          status: z.enum(["ALL", "PENDING", "APPROVED", "REJECTED"]).default("ALL"),
+        })
+        .optional()
+    )
+    .query(async ({ ctx, input }) => {
+      const orgId = ctx.session.user.organizationId || "org_default_realty";
+      const status = input?.status ?? "ALL";
+
+      return ctx.prisma.targetActivity.findMany({
+        where: {
+          ...(status !== "ALL" ? { status } : {}),
+          target: { organizationId: orgId },
+        },
+        include: {
+          employee: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              employeeCode: true,
+              department: { select: { name: true } },
+            },
+          },
+          target: {
+            select: {
+              id: true,
+              title: true,
+              month: true,
+              year: true,
+            },
+          },
+          targetItem: true,
+        },
+        orderBy: { createdAt: "desc" },
+        take: 250,
+      });
+    }),
+
+  // Bulk approve or reject multiple pending activities in 1 action
+  bulkVerifyActivities: protectedProcedure
+    .input(
+      z.object({
+        activityIds: z.array(z.string().min(1)).min(1).max(100),
+        action: z.enum(["APPROVE", "REJECT"]),
+        rejectionReason: z.string().optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const isAdmin = ctx.session.user.role === "ADMIN" || ctx.session.user.role === "HR";
+      const activities = await ctx.prisma.targetActivity.findMany({
+        where: { id: { in: input.activityIds }, status: "PENDING" },
+        include: { target: true, targetItem: true, employee: true },
+      });
+
+      let processed = 0;
+      for (const activity of activities) {
+        const isManager = activity.employee?.managerId === ctx.session.user.id;
+        if (!isAdmin && !isManager) continue;
+
+        if (input.action === "APPROVE") {
+          await ctx.prisma.targetActivity.update({
+            where: { id: activity.id },
+            data: {
+              status: "APPROVED",
+              verifiedById: ctx.session.user.id,
+              verifiedAt: new Date(),
+            },
+          });
+
+          const linkedItemIsInr = (activity.targetItem?.unit || "").toUpperCase() === "INR";
+          const revAmt = Number(activity.revenueAmount || 0);
+          if (activity.targetItemId) {
+            const incrementVal =
+              linkedItemIsInr && revAmt > 0 && activity.quantity <= 1
+                ? revAmt
+                : activity.quantity;
+            await ctx.prisma.targetItem.update({
+              where: { id: activity.targetItemId },
+              data: { achievedValue: { increment: incrementVal } },
+            });
+          }
+          if (revAmt > 0 && !linkedItemIsInr) {
+            await ctx.prisma.targetItem.updateMany({
+              where: { targetId: activity.targetId, unit: "INR" },
+              data: { achievedValue: { increment: revAmt } },
+            });
+          }
+          if (activity.activityType === "SITE_VISIT") {
+            await ctx.prisma.employeeTarget.update({
+              where: { id: activity.targetId },
+              data: { currentVisits: { increment: activity.quantity || 1 } },
+            });
+          } else if (activity.activityType === "BOOKING") {
+            await ctx.prisma.employeeTarget.update({
+              where: { id: activity.targetId },
+              data: {
+                currentBookings: { increment: activity.quantity || 1 },
+                currentRevenue: { increment: revAmt },
+              },
+            });
+          } else if (revAmt > 0) {
+            await ctx.prisma.employeeTarget.update({
+              where: { id: activity.targetId },
+              data: { currentRevenue: { increment: revAmt } },
+            });
+          }
+        } else {
+          await ctx.prisma.targetActivity.update({
+            where: { id: activity.id },
+            data: {
+              status: "REJECTED",
+              verifiedById: ctx.session.user.id,
+              verifiedAt: new Date(),
+              rejectionReason: input.rejectionReason || "Verification rejected by manager",
+            },
+          });
+        }
+        processed++;
+      }
+
+      return { success: true, processed };
+    }),
+
+  // Admin edits any submitted activity (even after approval) and syncs TargetItem totals
+  updateActivity: orgManageProcedure
+    .input(
+      z.object({
+        id: z.string().min(1),
+        title: z.string().optional(),
+        quantity: z.number().min(0.01).optional(),
+        revenueAmount: z.number().min(0).optional(),
+        projectName: z.string().optional(),
+        clientName: z.string().optional(),
+        notes: z.string().optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const existing = await ctx.prisma.targetActivity.findUnique({
+        where: { id: input.id },
+        include: { targetItem: true },
+      });
+      if (!existing) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Activity not found" });
+      }
+
+      const nextQty = input.quantity ?? existing.quantity;
+      const nextRev = input.revenueAmount ?? Number(existing.revenueAmount || 0);
+      const oldRev = Number(existing.revenueAmount || 0);
+
+      const updated = await ctx.prisma.targetActivity.update({
+        where: { id: input.id },
+        data: {
+          ...(input.title !== undefined ? { title: input.title } : {}),
+          ...(input.quantity !== undefined ? { quantity: nextQty } : {}),
+          ...(input.revenueAmount !== undefined ? { revenueAmount: nextRev } : {}),
+          ...(input.projectName !== undefined ? { projectName: input.projectName } : {}),
+          ...(input.clientName !== undefined ? { clientName: input.clientName } : {}),
+          ...(input.notes !== undefined ? { notes: input.notes } : {}),
+        },
+      });
+
+      if (existing.status === "APPROVED") {
+        const linkedItemIsInr = (existing.targetItem?.unit || "").toUpperCase() === "INR";
+        if (existing.targetItemId) {
+          const oldVal =
+            linkedItemIsInr && oldRev > 0 && existing.quantity <= 1 ? oldRev : existing.quantity;
+          const newVal =
+            linkedItemIsInr && nextRev > 0 && nextQty <= 1 ? nextRev : nextQty;
+          const diff = newVal - oldVal;
+          if (diff !== 0) {
+            const currentVal = existing.targetItem?.achievedValue ?? 0;
+            await ctx.prisma.targetItem.update({
+              where: { id: existing.targetItemId },
+              data: { achievedValue: Math.max(0, currentVal + diff) },
+            });
+          }
+        }
+        const revDiff = nextRev - oldRev;
+        if (revDiff !== 0 && !linkedItemIsInr) {
+          const inrItems = await ctx.prisma.targetItem.findMany({
+            where: { targetId: existing.targetId, unit: "INR" },
+          });
+          for (const item of inrItems) {
+            await ctx.prisma.targetItem.update({
+              where: { id: item.id },
+              data: { achievedValue: Math.max(0, (item.achievedValue || 0) + revDiff) },
+            });
+          }
+        }
+
+        const remainingApproved = await ctx.prisma.targetActivity.findMany({
+          where: { targetId: existing.targetId, status: "APPROVED" },
+        });
+        let currentVisits = 0;
+        let currentBookings = 0;
+        let currentRevenue = 0;
+        for (const act of remainingApproved) {
+          if (act.activityType === "SITE_VISIT") currentVisits += Number(act.quantity || 1);
+          if (act.activityType === "BOOKING") {
+            currentBookings += Number(act.quantity || 1);
+            currentRevenue += Number(act.revenueAmount || 0);
+          } else if (Number(act.revenueAmount || 0) > 0) {
+            currentRevenue += Number(act.revenueAmount || 0);
+          }
+        }
+        await ctx.prisma.employeeTarget.update({
+          where: { id: existing.targetId },
+          data: { currentVisits, currentBookings, currentRevenue },
+        });
+      }
+
+      return updated;
+    }),
+
   // Admin or Team Leader verifies or rejects an activity
   verifyActivity: protectedProcedure
     .input(verifyTargetActivitySchema)
@@ -1939,12 +2207,19 @@ export const targetRouter = router({
         });
       }
 
-      // If it was already approved, deduct its quantity from TargetItem
+      // If it was already approved, deduct its quantity/revenue from TargetItem safely (>= 0)
       if (activity.status === "APPROVED" && activity.targetItemId) {
+        const linkedItemIsInr = (activity.targetItem?.unit || "").toUpperCase() === "INR";
+        const revAmt = Number(activity.revenueAmount || 0);
+        const deductVal =
+          linkedItemIsInr && revAmt > 0 && activity.quantity <= 1
+            ? revAmt
+            : activity.quantity;
+        const currentVal = activity.targetItem?.achievedValue ?? 0;
         await ctx.prisma.targetItem.update({
           where: { id: activity.targetItemId },
           data: {
-            achievedValue: { decrement: activity.quantity },
+            achievedValue: Math.max(0, currentVal - deductVal),
           },
         });
       }
