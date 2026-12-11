@@ -18,7 +18,7 @@ export type StoredFix = {
 export type PunchFix = StoredFix & { accuracy: number };
 
 const FIX_MAX_AGE_MS = 60_000; // 60s prewarmed fix resolves in 0ms
-const WATCH_BUDGET_MS = 2500; // 2.5s GPS watch budget for mobile APK
+const WATCH_BUDGET_MS = 4500; // 4.5s GPS watch budget so indoor hardware GPS locks before coarse fallback
 const GOOD_ACCURACY_M = 100; // Resolve immediately on any normal indoor GPS/Wi-Fi fix (<=100m)
 
 let latestFix: StoredFix | null = null;

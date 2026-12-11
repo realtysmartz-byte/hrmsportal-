@@ -236,13 +236,14 @@ export async function resolvePunchGeofence(
 ): Promise<PunchGeofenceMatch> {
   const sites = await getPunchGeofenceSites(prisma, employeeId);
 
-  // 200m base radius + realistic indoor GPS measurement uncertainty allowance.
-  // Standard mobile GPS accuracy inside commercial buildings is 15-40m.
-  // We allow the device's reported accuracy radius (capped at 45m) so that employees
-  // physically inside the office are not falsely blocked by minor indoor signal drift.
+  // 200m base radius + tiered indoor GPS uncertainty allowance:
+  // - Accurate GPS (<=60m): strict 200m + up to 45m allowance (max 245m)
+  // - Coarse indoor Wi-Fi/cell fallback (>60m): up to 160m drift allowance (max 360m)
   const accuracyAllowanceM =
   typeof accuracyM === "number" && Number.isFinite(accuracyM) && accuracyM > 0
-    ? Math.min(accuracyM, 45)
+    ? accuracyM <= 60
+      ? Math.min(accuracyM, 45)
+      : Math.min(accuracyM, 160)
     : 20;
 
   let nearest = sites[0];
