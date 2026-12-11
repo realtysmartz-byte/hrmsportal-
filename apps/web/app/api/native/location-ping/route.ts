@@ -64,65 +64,75 @@ export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
   let employeeId = session?.user?.id;
   if (!employeeId) {
-      const candidateId = req.headers.get("x-employee-id") || (body as any)?.employeeId;
-      if (candidateId) {
-        employeeId = candidateId;
-      }
+    const candidateId = req.headers.get("x-employee-id") || (body as any)?.employeeId;
+    if (candidateId) {
+      employeeId = candidateId;
     }
+  }
 
-    if (!employeeId && (body as any)?.employeeEmail) {
-      const byEmail = await prisma.employee.findFirst({
-        where: { email: { equals: String((body as any).employeeEmail).trim(), mode: "insensitive" } },
-        select: { id: true },
-      });
-      if (byEmail) {
-        employeeId = byEmail.id;
-      }
+  if (!employeeId && (body as any)?.employeeEmail) {
+    const byEmail = await prisma.employee.findFirst({
+      where: { email: { equals: String((body as any).employeeEmail).trim(), mode: "insensitive" } },
+      select: { id: true },
+    });
+    if (byEmail) {
+      employeeId = byEmail.id;
     }
+  }
 
-    if (!employeeId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+  if (!employeeId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
-    const parsed = locationPingBodySchema.safeParse(body);
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: `Invalid location data: ${parsed.error.issues[0]?.message ?? "check GPS fix"}` },
-        { status: 400 }
-      );
-    }
-    const fix = parsed.data;
+  const parsed = locationPingBodySchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: `Invalid location data: ${parsed.error.issues[0]?.message ?? "check GPS fix"}` },
+      { status: 400 }
+    );
+  }
+  const fix = parsed.data;
 
-    // Handle location turned off event explicitly: record null with timestamp and alert email
-    if (fix.isLocationOff || (fix.lat === 0 && fix.lng === 0 && (body as any)?.isLocationOff)) {
-      const emp = await prisma.employee.findUnique({
-        where: { id: employeeId },
-        select: {
-          id: true,
-          firstName: true,
-          lastName: true,
-          employeeCode: true,
-          email: true,
-          department: { select: { name: true } },
-          manager: { select: { email: true } },
-        },
-      });
+  // Handle location turned off event explicitly: record null with timestamp and alert email
+  if (fix.isLocationOff || (fix.lat === 0 && fix.lng === 0 && (body as any)?.isLocationOff)) {
+    const emp = await prisma.employee.findUnique({
+      where: { id: employeeId },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        employeeCode: true,
+        email: true,
+        department: { select: { name: true } },
+        manager: { select: { email: true } },
+      },
+    });
 
-      if (emp) {
-        try {
-          const { notifyLocationDisabledAlert } = await import("@realty-smartz/api");
-          await notifyLocationDisabledAlert({
-            employeeName: `${emp.firstName} ${emp.lastName}`,
-            employeeEmail: emp.email,
-            employeeCode: emp.employeeCode,
-            departmentName: emp.department?.name,
-            attemptTime: new Date(),
-            reason: (body as any)?.address || "Device GPS location was turned off while on active duty",
-            deviceInfo: (body as any)?.deviceInfo || "Android Native HRMS App",
-            managerEmail: emp.manager?.email,
-          });
-        } catch (err) {
-          console.error("[location-ping:off] alert email error:", err);
+    if (emp) {
+        const recentOffPing = await prisma.locationPing.findFirst({
+          where: {
+            employeeId: emp.id,
+            address: { contains: "Location Services Switched OFF" },
+            capturedAt: { gte: new Date(Date.now() - 30 * 60 * 1000) },
+          },
+          select: { id: true },
+        });
+        if (!recentOffPing) {
+          try {
+            const { notifyLocationDisabledAlert } = await import("@realty-smartz/api");
+            await notifyLocationDisabledAlert({
+              employeeName: `${emp.firstName} ${emp.lastName}`,
+              employeeEmail: emp.email,
+              employeeCode: emp.employeeCode,
+              departmentName: emp.department?.name,
+              attemptTime: new Date(),
+              reason: (body as any)?.address || "Device GPS location was turned off while on active duty",
+              deviceInfo: (body as any)?.deviceInfo || "Android Native HRMS App",
+              managerEmail: emp.manager?.email,
+            });
+          } catch (err) {
+            console.error("[location-ping:off] alert email error:", err);
+          }
         }
 
         await prisma.locationPing.create({

@@ -39,8 +39,10 @@ export function AdminNotificationBell() {
   const router = useRouter();
 
   const { data, isLoading } = trpc.employee.notifications.useQuery(undefined, {
-    refetchInterval: 20000,
-    refetchOnWindowFocus: true,
+    staleTime: 60_000,
+    refetchInterval: 120_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: false,
   });
 
   const unreadCount = data?.unreadCount ?? 0;

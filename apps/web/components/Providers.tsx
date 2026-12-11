@@ -136,14 +136,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [trpcClient] = useState(() => getTRPCClient());
 
   return (
-    <SessionProvider refetchOnWindowFocus={true} refetchInterval={5 * 60}>
-      <AccountStatusGuard />
-      <trpc.Provider client={trpcClient} queryClient={queryClient}>
-        <QueryClientProvider client={queryClient}>
-          {children}
-          <Toaster />
-        </QueryClientProvider>
-      </trpc.Provider>
-    </SessionProvider>
-  );
+      <SessionProvider refetchOnWindowFocus={false} refetchInterval={15 * 60} refetchWhenOffline={false}>
+        <AccountStatusGuard />
+        <trpc.Provider client={trpcClient} queryClient={queryClient}>
+          <QueryClientProvider client={queryClient}>
+            {children}
+            <Toaster />
+          </QueryClientProvider>
+        </trpc.Provider>
+      </SessionProvider>
+      );
 }

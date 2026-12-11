@@ -57,8 +57,10 @@ export function EmployeeNotificationBell() {
   const router = useRouter();
 
   const { data, refetch } = trpc.employee.notifications.useQuery(undefined, {
-    refetchInterval: 15000,
-    refetchOnWindowFocus: true,
+    staleTime: 60_000,
+    refetchInterval: 120_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: false,
   });
 
   const savePush = trpc.attendance.savePushSubscription.useMutation();

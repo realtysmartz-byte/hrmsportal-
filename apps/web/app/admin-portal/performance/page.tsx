@@ -1647,49 +1647,41 @@ export default function AdminTargetsPage() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* 1. EMPLOYEE SCORECARD CARD (LEFT) */}
                 <div className="rounded-2xl border border-neutral-200/80 bg-white shadow-xs overflow-hidden flex flex-col justify-between">
-                  {/* Card Header Wave */}
-                  <div className="bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-800 p-5 text-white flex items-center justify-between gap-3">
-                    {/* Card Header Wave (Light, high-contrast) */}
-                    <div className="bg-gradient-to-r from-indigo-50 via-sky-50 to-violet-50 border-b border-indigo-100 p-5 text-neutral-900 flex items-center justify-between gap-3 flex-wrap">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/20 text-white font-black text-base shadow-sm ring-2 ring-white/30 backdrop-blur-xs">
-                          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-600 text-white font-black text-base shadow-sm ring-2 ring-indigo-200">
-                            {activeEmployeeTarget.employee.firstName.charAt(0)}
-                            {activeEmployeeTarget.employee.lastName.charAt(0)}
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-1.5">
-                              <h3 className="text-base font-black tracking-tight">
-                                <h3 className="text-base font-black tracking-tight text-neutral-900">
-                                  {activeEmployeeTarget.employee.firstName} {activeEmployeeTarget.employee.lastName}
-                                </h3>
-                                <span className="h-4 w-4 rounded-full bg-white text-indigo-600 flex items-center justify-center text-[10px] font-black">
-                                  <span className="h-4 w-4 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px] font-black">
-                                    ✓
-                                  </span>
+                            {/* Card Header Wave (Light, high-contrast) */}
+                            <div className="bg-gradient-to-r from-indigo-50 via-sky-50 to-violet-50 border-b border-indigo-100 p-5 text-neutral-900 flex items-center justify-between gap-3 flex-wrap">
+                              <div className="flex items-center gap-3">
+                                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-600 text-white font-black text-base shadow-sm ring-2 ring-indigo-200">
+                                  {activeEmployeeTarget.employee.firstName.charAt(0)}
+                                  {activeEmployeeTarget.employee.lastName.charAt(0)}
                                 </div>
-                                <div className="text-xs text-indigo-100 font-medium">
+                                <div>
+                                  <div className="flex items-center gap-1.5">
+                                    <h3 className="text-base font-black tracking-tight text-neutral-900">
+                                      {activeEmployeeTarget.employee.firstName} {activeEmployeeTarget.employee.lastName}
+                                    </h3>
+                                    <span className="h-4 w-4 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px] font-black">
+                                      ✓
+                                    </span>
+                                  </div>
                                   <div className="text-xs text-neutral-600 font-medium">
                                     {activeEmployeeTarget.employee.employeeCode || "EMP-1001"} | {activeEmployeeTarget.companyName || "Realty Smartz"}
                                   </div>
                                 </div>
-                            </div>
+                              </div>
 
                             <div className="flex items-center gap-2">
-                              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold bg-white text-indigo-800 shadow-2xs">
-                                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold bg-white text-indigo-700 border border-indigo-200 shadow-2xs">
-                                  <Building2 className="h-3.5 w-3.5 text-indigo-600" />
-                                  {activeEmployeeTarget.companyName || "Realty Smartz"}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedEmployeeId("")}
-                                  className="px-2.5 py-1 rounded-xl text-xs font-bold bg-white/20 hover:bg-white/30 text-white border border-white/30 transition-all hover:scale-[1.02]"
-                                  className="px-2.5 py-1 rounded-xl text-xs font-bold bg-white hover:bg-neutral-100 text-neutral-700 border border-neutral-200 transition-all hover:scale-[1.02]"
-                                  title="Close scorecard view"
-                                >
-                                  ✕ Close
-                                </button>
+                              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold bg-white text-indigo-700 border border-indigo-200 shadow-2xs">
+                                <Building2 className="h-3.5 w-3.5 text-indigo-600" />
+                                {activeEmployeeTarget.companyName || "Realty Smartz"}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedEmployeeId("")}
+                                className="px-2.5 py-1 rounded-xl text-xs font-bold bg-white hover:bg-neutral-100 text-neutral-700 border border-neutral-200 transition-all hover:scale-[1.02]"
+                                title="Close scorecard view"
+                              >
+                                ✕ Close
+                              </button>
                             </div>
                           </div>
 
