@@ -2154,6 +2154,297 @@ export default function AdminTargetsPage() {
                   </table>
                 </div>
               </Card>
+
+              {/* SECTION 7: EMPLOYEE SUBMITTED WORK / ACTIVITY LOGS (ADMIN VIEW + EDIT/DELETE/APPROVE) */}
+              <Card className="rounded-2xl border-neutral-200/80 bg-white shadow-xs overflow-hidden">
+                <div className="p-4 sm:p-5 border-b border-neutral-100 flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <div className="h-8 w-8 rounded-xl bg-sky-50 flex items-center justify-center text-[#0284C7]">
+                      <FileCheck2 className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-neutral-900">
+                        Submitted Work &amp; Activity Logs ({(activeEmployeeTarget.activities || []).length})
+                      </h3>
+                      <p className="text-[11px] text-neutral-500">
+                        Everything {activeEmployeeTarget.employee?.firstName} submitted &bull; Approve, Edit, or Delete entries anytime
+                      </p>
+                    </div>
+                  </div>
+                  {(() => {
+                    const empPendingIds = (activeEmployeeTarget.activities || [])
+                      .filter((a: any) => a.status === "PENDING")
+                      .map((a: any) => a.id);
+                    return empPendingIds.length > 0 ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={bulkVerifyMutation.isPending}
+                        onClick={() =>
+                          bulkVerifyMutation.mutate({
+                            activityIds: empPendingIds,
+                            action: "APPROVE",
+                          })
+                        }
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold h-8 px-3 gap-1.5"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        Approve All Pending ({empPendingIds.length})
+                      </Button>
+                    ) : null;
+                  })()}
+                </div>
+
+                {(activeEmployeeTarget.activities || []).length === 0 ? (
+                  <div className="p-8 text-center text-xs text-neutral-400">
+                    No work entries have been submitted by {activeEmployeeTarget.employee?.firstName} for this target yet.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-neutral-100">
+                    {(activeEmployeeTarget.activities || []).map((act: any) => {
+                      const linkedItem = (activeEmployeeTarget.items || []).find(
+                        (it: any) => it.id === act.targetItemId
+                      );
+                      const isEditingThis = editingActivity?.id === act.id;
+                      const statusBadge =
+                        act.status === "APPROVED"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : act.status === "REJECTED"
+                            ? "bg-rose-50 text-rose-700 border-rose-200"
+                            : "bg-amber-50 text-amber-700 border-amber-200";
+                      const qtyText =
+                        linkedItem?.unit === "INR"
+                          ? formatCurrency(act.revenueAmount || act.quantity || 0)
+                          : `${act.quantity ?? 1} ${linkedItem?.unit || "units"}`;
+
+                      return (
+                        <div key={act.id} className="p-4 space-y-2.5 hover:bg-neutral-50/50 transition-colors">
+                          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                            <div className="space-y-1.5 min-w-0 flex-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-xs sm:text-sm font-bold text-neutral-900">
+                                  {linkedItem?.title || act.title || act.activityType?.replace(/_/g, " ")}
+                                </span>
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusBadge}`}>
+                                  {act.status}
+                                </span>
+                                <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-bold">
+                                  {qtyText}
+                                </span>
+                                {Number(act.revenueAmount || 0) > 0 && linkedItem?.unit !== "INR" && (
+                                  <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold">
+                                    {formatCurrency(act.revenueAmount)}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-neutral-600">
+                                <span>
+                                  Date: <strong className="text-neutral-800">{formatDate(act.activityDate)}</strong>
+                                </span>
+                                {act.projectName && (
+                                  <span>
+                                    Project: <strong className="text-neutral-800">{act.projectName}</strong>
+                                  </span>
+                                )}
+                                {act.clientName && (
+                                  <span>
+                                    Client: <strong className="text-neutral-800">{act.clientName}</strong>
+                                  </span>
+                                )}
+                                {(act.clientPhone || act.unitNumber) && (
+                                  <span>
+                                    Contact/Unit: <strong className="text-neutral-800">{act.clientPhone || act.unitNumber}</strong>
+                                  </span>
+                                )}
+                                {act.proofUrl && (
+                                  <a
+                                    href={act.proofUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[#0284C7] font-bold hover:underline"
+                                  >
+                                    View Proof ↗
+                                  </a>
+                                )}
+                              </div>
+
+                              {act.notes && (
+                                <p className="text-[11px] text-neutral-500 bg-neutral-50 rounded-lg px-2.5 py-1.5 border border-neutral-100 break-words">
+                                  <strong className="text-neutral-700">Notes:</strong> {act.notes}
+                                </p>
+                              )}
+
+                              {act.status === "REJECTED" && act.rejectionReason && (
+                                <p className="text-[11px] font-semibold text-rose-700 bg-rose-50 rounded-lg px-2.5 py-1.5 border border-rose-200 break-words">
+                                  Rejection Reason: {act.rejectionReason}
+                                </p>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+                              {act.status === "PENDING" && (
+                                <>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    disabled={verifyActivityMutation.isPending}
+                                    onClick={() =>
+                                      verifyActivityMutation.mutate({
+                                        activityId: act.id,
+                                        action: "APPROVE",
+                                      })
+                                    }
+                                    className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold h-7 px-2.5 gap-1"
+                                  >
+                                    <Check className="h-3 w-3" />
+                                    Approve
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={verifyActivityMutation.isPending}
+                                    onClick={() =>
+                                      verifyActivityMutation.mutate({
+                                        activityId: act.id,
+                                        action: "REJECT",
+                                        rejectionReason: "Rejected by Admin",
+                                      })
+                                    }
+                                    className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-lg text-[11px] font-bold h-7 px-2.5"
+                                  >
+                                    Reject
+                                  </Button>
+                                </>
+                              )}
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() =>
+                                  setEditingActivity(
+                                    isEditingThis
+                                      ? null
+                                      : {
+                                          id: act.id,
+                                          title: act.title || linkedItem?.title || "",
+                                          quantity: String(act.quantity ?? 1),
+                                          revenueAmount: String(act.revenueAmount ?? 0),
+                                          projectName: act.projectName || "",
+                                          clientName: act.clientName || "",
+                                          notes: act.notes || "",
+                                        }
+                                  )
+                                }
+                                className="rounded-lg text-[11px] font-semibold h-7 px-2.5"
+                              >
+                                Edit
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={deleteActivityMutation.isPending}
+                                onClick={() => {
+                                  if (window.confirm("Delete this submission? Approved progress will update automatically.")) {
+                                    deleteActivityMutation.mutate({ id: act.id });
+                                  }
+                                }}
+                                className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-lg text-[11px] font-semibold h-7 px-2.5"
+                              >
+                                Delete
+                              </Button>
+                            </div>
+                          </div>
+
+                          {isEditingThis && editingActivity && (
+                            <div className="p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-2 text-xs">
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <div>
+                                  <Label className="text-[11px] font-bold">Title</Label>
+                                  <Input
+                                    value={editingActivity.title}
+                                    onChange={(e) => setEditingActivity({ ...editingActivity, title: e.target.value })}
+                                    className="h-8 bg-white text-xs"
+                                  />
+                                </div>
+                                <div>
+                                  <Label className="text-[11px] font-bold">Quantity</Label>
+                                  <Input
+                                    type="number"
+                                    step="0.01"
+                                    value={editingActivity.quantity}
+                                    onChange={(e) => setEditingActivity({ ...editingActivity, quantity: e.target.value })}
+                                    className="h-8 bg-white text-xs"
+                                  />
+                                </div>
+                                <div>
+                                  <Label className="text-[11px] font-bold">Revenue (INR)</Label>
+                                  <Input
+                                    type="number"
+                                    step="1"
+                                    value={editingActivity.revenueAmount}
+                                    onChange={(e) => setEditingActivity({ ...editingActivity, revenueAmount: e.target.value })}
+                                    className="h-8 bg-white text-xs"
+                                  />
+                                </div>
+                                <div>
+                                  <Label className="text-[11px] font-bold">Project</Label>
+                                  <Input
+                                    value={editingActivity.projectName}
+                                    onChange={(e) => setEditingActivity({ ...editingActivity, projectName: e.target.value })}
+                                    className="h-8 bg-white text-xs"
+                                  />
+                                </div>
+                                <div>
+                                  <Label className="text-[11px] font-bold">Client</Label>
+                                  <Input
+                                    value={editingActivity.clientName}
+                                    onChange={(e) => setEditingActivity({ ...editingActivity, clientName: e.target.value })}
+                                    className="h-8 bg-white text-xs"
+                                  />
+                                </div>
+                                <div>
+                                  <Label className="text-[11px] font-bold">Notes</Label>
+                                  <Input
+                                    value={editingActivity.notes}
+                                    onChange={(e) => setEditingActivity({ ...editingActivity, notes: e.target.value })}
+                                    className="h-8 bg-white text-xs"
+                                  />
+                                </div>
+                              </div>
+                              <div className="flex justify-end gap-2">
+                                <Button size="sm" variant="ghost" onClick={() => setEditingActivity(null)} className="h-7 text-xs">
+                                  Cancel
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  disabled={updateActivityMutation.isPending}
+                                  onClick={() =>
+                                    updateActivityMutation.mutate({
+                                      id: editingActivity.id,
+                                      title: editingActivity.title,
+                                      quantity: Math.max(0.01, parseFloat(editingActivity.quantity) || 1),
+                                      revenueAmount: Math.max(0, parseFloat(editingActivity.revenueAmount) || 0),
+                                      projectName: editingActivity.projectName,
+                                      clientName: editingActivity.clientName,
+                                      notes: editingActivity.notes,
+                                    })
+                                  }
+                                  className="bg-[#0284C7] hover:bg-[#0369A1] text-white h-7 text-xs font-bold rounded-lg"
+                                >
+                                  Save Changes
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </Card>
             </div>
           ) : filteredTargets.length === 0 ? (
             <Card className="rounded-2xl border-neutral-200 p-12 text-center bg-white shadow-xs">
