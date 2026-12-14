@@ -1287,12 +1287,12 @@ export default function EmployeeTargetsPage() {
                     </div>
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div className="grid grid-cols-4 sm:flex items-center gap-1.5 w-full sm:w-auto">
+                      <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
                         {(["ALL", "PENDING", "APPROVED", "REJECTED"] as const).map((tab) => {
                           const active = teamActivityFilter === tab;
                           const btnCls = active
-                            ? "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white text-center"
-                            : "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[var(--soft)] text-[var(--muted)] hover:text-[var(--ink)] text-center";
+                            ? "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white text-center whitespace-nowrap"
+                            : "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[var(--soft)] text-[var(--muted)] hover:text-[var(--ink)] text-center whitespace-nowrap";
                           return (
                             <button
                               key={tab}

@@ -98,32 +98,48 @@ export default function EmployeeDashboardPage() {
 
   const displayBirthdays = birthdays ?? [];
 
+  const { data: popupBanner } = trpc.companySettings.getPopupBanner.useQuery(undefined, {
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
+
   const [showDecPopup, setShowDecPopup] = useState(false);
+  const popupSessionKey = popupBanner
+    ? `dashboard_popup_dismissed_${popupBanner.updatedAt || "default"}`
+    : "dashboard_popup_dismissed";
 
   useEffect(() => {
+    if (!popupBanner || !popupBanner.isActive || !popupBanner.imageUrl) {
+      setShowDecPopup(false);
+      return;
+    }
     const todayIST = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-    if (todayIST >= "2026-12-01" && todayIST <= "2026-12-31") {
+    const afterStart = !popupBanner.startDate || todayIST >= popupBanner.startDate;
+    const beforeEnd = !popupBanner.endDate || todayIST <= popupBanner.endDate;
+    if (afterStart && beforeEnd) {
       try {
-        if (!sessionStorage.getItem("december_dhamaka_dismissed")) {
+        if (!sessionStorage.getItem(popupSessionKey)) {
           setShowDecPopup(true);
         }
       } catch {
         setShowDecPopup(true);
       }
+    } else {
+      setShowDecPopup(false);
     }
-  }, []);
+  }, [popupBanner, popupSessionKey]);
 
   const closeDecPopup = () => {
     setShowDecPopup(false);
     try {
-      sessionStorage.setItem("december_dhamaka_dismissed", "1");
+      sessionStorage.setItem(popupSessionKey, "1");
     } catch { }
   };
 
   return (
     <div className="w-full text-[var(--ink)]">
-      {/* December 1-5 Launch Popup Modal */}
-      {showDecPopup && (
+      {/* Dynamic Admin-Managed Announcement Popup Modal */}
+      {showDecPopup && popupBanner?.imageUrl && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
           onClick={closeDecPopup}
@@ -141,8 +157,8 @@ export default function EmployeeDashboardPage() {
               ✕
             </button>
             <img
-              src="/images/december-dhamaka.jpg"
-              alt="December Dhamaka Sales Challenge"
+              src={popupBanner.imageUrl}
+              alt={popupBanner.title || "Announcement Banner"}
               className="w-full h-auto max-h-[82vh] object-contain block"
             />
           </div>

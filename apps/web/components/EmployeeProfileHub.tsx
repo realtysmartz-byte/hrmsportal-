@@ -823,22 +823,22 @@ function LimitedColleagueProfileView({
         </Card >
       )}
 
-{/* Access Control Notice */ }
-<div className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-4 text-xs text-[var(--muted)] flex items-start gap-3">
-  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--field)] text-[var(--ink)]">
-    <ShieldCheck className="h-4 w-4" />
-  </div>
-  <div>
-    <p className="font-semibold text-[var(--ink)]">
-      Company Directory · Public Colleague Profile
-    </p>
-    <p className="mt-0.5 text-[var(--muted)] leading-relaxed">
-      Personal records (attendance logs, leave balances, performance reviews, and personal identity documents) are strictly confidential and accessible only to the employee, their direct reporting manager, and HR administrators.
-    </p>
-  </div>
-</div>
-            </div >
-            );
+      {/* Access Control Notice */}
+      <div className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-4 text-xs text-[var(--muted)] flex items-start gap-3">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--field)] text-[var(--ink)]">
+          <ShieldCheck className="h-4 w-4" />
+        </div>
+        <div>
+          <p className="font-semibold text-[var(--ink)]">
+            Company Directory · Public Colleague Profile
+          </p>
+          <p className="mt-0.5 text-[var(--muted)] leading-relaxed">
+            Personal records (attendance logs, leave balances, performance reviews, and personal identity documents) are strictly confidential and accessible only to the employee, their direct reporting manager, and HR administrators.
+          </p>
+        </div>
+      </div>
+    </div >
+  );
 }
 
 function InfoRow({
@@ -1146,140 +1146,140 @@ function JobTab({
   basePath: string;
 }) {
   return (
-            <div className="section-gap">
-              <div className="grid gap-4 lg:grid-cols-3">
-                <Card className="lg:col-span-2">
-                  <CardHeader className="border-b border-[var(--line)] pb-3">
-                    <CardTitle className="text-base">Job Details</CardTitle>
-                  </CardHeader>
-                  <CardContent className="grid gap-5 pt-5 sm:grid-cols-2">
-                    <DetailField
-                      label="Date of Joining"
-                      value={formatDate(emp.dateOfJoining)}
-                    />
-                    <DetailField
-                      label="Job Title"
-                      value={emp.designation?.title}
-                    />
-                    <DetailField label="Department" value={emp.department?.name} />
-                    <DetailField
-                      label="Location"
-                      value={emp.workLocationName || "Gurugram"}
-                    />
-                    <DetailField label="Worker Type" value="Full Time" />
-                    <DetailField
-                      label="Role"
-                      value={emp.role.replace("_", " ")}
-                    />
-                    <DetailField
-                      label="Employee Status"
-                      value={emp.status === "EXIT" ? "Absconding" : emp.status.replace("_", " ")}
-                    />
-                    {["RESIGNED", "TERMINATED", "EXIT"].includes(emp.status) && (
-                      <DetailField
-                        label={
-                          emp.status === "TERMINATED"
-                            ? "Termination Date"
-                            : emp.status === "RESIGNED"
-                              ? "Resignation Date"
-                              : "Absconding Date"
-                        }
-                        value={formatDate(emp.statusEffectiveDate)}
-                      />
-                    )}
-                    <DetailField label="Business Unit" value="Realty Smartz Private Limited" />
-                  </CardContent>
-                </Card>
+    <div className="section-gap">
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader className="border-b border-[var(--line)] pb-3">
+            <CardTitle className="text-base">Job Details</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-5 pt-5 sm:grid-cols-2">
+            <DetailField
+              label="Date of Joining"
+              value={formatDate(emp.dateOfJoining)}
+            />
+            <DetailField
+              label="Job Title"
+              value={emp.designation?.title}
+            />
+            <DetailField label="Department" value={emp.department?.name} />
+            <DetailField
+              label="Location"
+              value={emp.workLocationName || "Gurugram"}
+            />
+            <DetailField label="Worker Type" value="Full Time" />
+            <DetailField
+              label="Role"
+              value={emp.role.replace("_", " ")}
+            />
+            <DetailField
+              label="Employee Status"
+              value={emp.status === "EXIT" ? "Absconding" : emp.status.replace("_", " ")}
+            />
+            {["RESIGNED", "TERMINATED", "EXIT"].includes(emp.status) && (
+              <DetailField
+                label={
+                  emp.status === "TERMINATED"
+                    ? "Termination Date"
+                    : emp.status === "RESIGNED"
+                      ? "Resignation Date"
+                      : "Absconding Date"
+                }
+                value={formatDate(emp.statusEffectiveDate)}
+              />
+            )}
+            <DetailField label="Business Unit" value="Realty Smartz Private Limited" />
+          </CardContent>
+        </Card>
 
-                <Card>
-                  <CardHeader className="border-b border-[var(--line)] pb-3">
-                    <CardTitle className="text-base">Organization</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4 pt-5">
-                    <DetailField label="Business Unit" value="Realty Smartz Private Limited" />
-                    <DetailField label="Department" value={emp.department?.name} />
-                    <DetailField
-                      label="Location"
-                      value={emp.workLocationName || "Gurugram"}
-                    />
-                    <div>
-                      <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted)]">
-                        Reporting Manager
-                      </p>
-                      {emp.manager ? (
-                        <Link
-                          href={buildProfileLink(basePath, emp.manager.id)}
-                          className="mt-1 inline-flex items-center gap-2 text-sm font-medium text-teal-600 dark:text-teal-400 hover:underline"
-                        >
-                          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-50 dark:bg-teal-950/40 text-[10px] font-bold text-teal-800 dark:text-teal-300">
-                            {initials(emp.manager.firstName, emp.manager.lastName)}
-                          </span>
-                          {fullName(emp.manager.firstName, emp.manager.lastName)}
-                        </Link>
-                      ) : (
-                        <p className="mt-1 text-sm text-[var(--muted)]">—</p>
-                      )}
-                  </div>
-                </CardContent>
-              </Card>
+        <Card>
+          <CardHeader className="border-b border-[var(--line)] pb-3">
+            <CardTitle className="text-base">Organization</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 pt-5">
+            <DetailField label="Business Unit" value="Realty Smartz Private Limited" />
+            <DetailField label="Department" value={emp.department?.name} />
+            <DetailField
+              label="Location"
+              value={emp.workLocationName || "Gurugram"}
+            />
+            <div>
+              <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted)]">
+                Reporting Manager
+              </p>
+              {emp.manager ? (
+                <Link
+                  href={buildProfileLink(basePath, emp.manager.id)}
+                  className="mt-1 inline-flex items-center gap-2 text-sm font-medium text-teal-600 dark:text-teal-400 hover:underline"
+                >
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-50 dark:bg-teal-950/40 text-[10px] font-bold text-teal-800 dark:text-teal-300">
+                    {initials(emp.manager.firstName, emp.manager.lastName)}
+                  </span>
+                  {fullName(emp.manager.firstName, emp.manager.lastName)}
+                </Link>
+              ) : (
+                <p className="mt-1 text-sm text-[var(--muted)]">—</p>
+              )}
             </div>
+          </CardContent>
+        </Card>
+      </div>
 
-            <Card>
-              <CardHeader className="border-b border-[var(--line)] pb-3">
-                <CardTitle className="text-base">Employee Time</CardTitle>
-              </CardHeader>
-              <CardContent className="grid gap-5 pt-5 sm:grid-cols-2 lg:grid-cols-3">
-                <DetailField label="Weekly Off" value="Tuesday" />
-                <DetailField
-                  label="Working days"
-                  value="Mon, Wed, Thu, Fri, Sat, Sun"
-                />
-                <DetailField label="Leave Policy" value="General Policy" />
-                <DetailField
-                  label="Attendance Tracking"
-                  value="Enabled · every 30 min while signed in"
-                />
-                <DetailField label="Holiday List" value="National Holidays" />
-                <DetailField label="Shift" value="General Shift" />
-              </CardContent>
-            </Card>
+      <Card>
+        <CardHeader className="border-b border-[var(--line)] pb-3">
+          <CardTitle className="text-base">Employee Time</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-5 pt-5 sm:grid-cols-2 lg:grid-cols-3">
+          <DetailField label="Weekly Off" value="Tuesday" />
+          <DetailField
+            label="Working days"
+            value="Mon, Wed, Thu, Fri, Sat, Sun"
+          />
+          <DetailField label="Leave Policy" value="General Policy" />
+          <DetailField
+            label="Attendance Tracking"
+            value="Enabled · every 30 min while signed in"
+          />
+          <DetailField label="Holiday List" value="National Holidays" />
+          <DetailField label="Shift" value="General Shift" />
+        </CardContent>
+      </Card>
 
-            <Card>
-              <CardHeader className="border-b border-[var(--line)] pb-3">
-                <CardTitle className="text-base">Job history</CardTitle>
-              </CardHeader>
-              <CardContent className="pt-4">
-                {jobHistory.length === 0 ? (
-                  <EmptyState
-                    title="No job changes yet"
-                    description="Designation, department, and manager changes will appear here."
-                    className="border-0 bg-transparent py-8"
-                  />
-                ) : (
-                  <ul className="space-y-3">
-                    {jobHistory.map((h) => (
-                      <li
-                        key={h.id}
-                        className="rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
-                      >
-                        <p className="font-medium capitalize text-[var(--ink)]">
-                          {h.fieldChanged} changed
-                        </p>
-                        <p className="text-caption text-[var(--muted)]">
-                          {h.oldValue || "—"} → {h.newValue || "—"} ·{" "}
-                          {formatDate(h.effectiveDate)}
-                          {h.changedBy
-                            ? ` · by ${fullName(h.changedBy.firstName, h.changedBy.lastName)}`
-                            : ""}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
-          </div >
-          );
+      <Card>
+        <CardHeader className="border-b border-[var(--line)] pb-3">
+          <CardTitle className="text-base">Job history</CardTitle>
+        </CardHeader>
+        <CardContent className="pt-4">
+          {jobHistory.length === 0 ? (
+            <EmptyState
+              title="No job changes yet"
+              description="Designation, department, and manager changes will appear here."
+              className="border-0 bg-transparent py-8"
+            />
+          ) : (
+            <ul className="space-y-3">
+              {jobHistory.map((h) => (
+                <li
+                  key={h.id}
+                  className="rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+                >
+                  <p className="font-medium capitalize text-[var(--ink)]">
+                    {h.fieldChanged} changed
+                  </p>
+                  <p className="text-caption text-[var(--muted)]">
+                    {h.oldValue || "—"} → {h.newValue || "—"} ·{" "}
+                    {formatDate(h.effectiveDate)}
+                    {h.changedBy
+                      ? ` · by ${fullName(h.changedBy.firstName, h.changedBy.lastName)}`
+                      : ""}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    </div >
+  );
 }
 
 function DetailField({
@@ -1796,25 +1796,27 @@ function LeaveTab({
                             {r.status}
                           </span>
                         </TableCell>
-                        <TableCell className="max-w-[220px] text-xs text-[var(--muted)] line-clamp-2">
-                          {r.reason}
-                        </TableCell>
-                        <TableCell className="max-w-[200px] text-xs">
-                          {r.approvedBy ? (
-                            <div>
-                              <p className="font-semibold text-[var(--ink)]">
-                                {fullName(r.approvedBy.firstName, r.approvedBy.lastName)}
-                              </p>
-                              {r.approverNote && (
-                                <p className="text-[11px] text-[var(--muted)] italic mt-0.5">
-                                  {r.approverNote}
+                          <TableCell className="max-w-[260px] text-xs text-[var(--muted)] align-top">
+                            <p className="whitespace-normal break-words leading-relaxed" title={r.reason}>
+                              {r.reason}
+                            </p>
+                          </TableCell>
+                          <TableCell className="max-w-[200px] text-xs">
+                            {r.approvedBy ? (
+                              <div>
+                                <p className="font-semibold text-[var(--ink)]">
+                                  {fullName(r.approvedBy.firstName, r.approvedBy.lastName)}
                                 </p>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-[var(--muted)]">Awaiting review</span>
-                          )}
-                        </TableCell>
+                                {r.approverNote && (
+                                  <p className="text-[11px] text-[var(--muted)] italic mt-0.5">
+                                    {r.approverNote}
+                                  </p>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="text-[var(--muted)]">Awaiting review</span>
+                            )}
+                          </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

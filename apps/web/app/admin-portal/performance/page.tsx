@@ -2798,15 +2798,34 @@ export default function AdminTargetsPage() {
                                     <div className="text-[11px] text-neutral-500 flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5">
                                       <span>{emp.companyName || "Realty Smartz"}</span>
                                       {empTarget ? (
-                                        <>
-                                          <span>Visits: <strong>{empTarget.currentVisits}/{empTarget.targetVisits}</strong></span>
-                                          <span>Bookings: <strong>{empTarget.currentBookings}/{empTarget.targetBookings}</strong></span>
-                                          <span>Rev: <strong>{formatCurrency(empTarget.currentRevenue)}</strong></span>
-                                        </>
+                                        empTarget.items && empTarget.items.length > 0 ? (
+                                          empTarget.items.slice(0, 3).map((it: any) => (
+                                            <span key={it.id}>
+                                              {it.title}:{" "}
+                                              <strong>
+                                                {(it.unit || "").toUpperCase() === "INR"
+                                                  ? `${formatCurrency(it.achievedValue)}/${formatCurrency(it.targetValue)}`
+                                                  : `${it.achievedValue}/${it.targetValue} ${it.unit}`}
+                                              </strong>
+                                            </span>
+                                          ))
+                                        ) : (
+                                          <>
+                                            {(empTarget.targetVisits > 0 || empTarget.currentVisits > 0) && (
+                                              <span>Visits: <strong>{empTarget.currentVisits}/{empTarget.targetVisits}</strong></span>
+                                            )}
+                                            {(empTarget.targetBookings > 0 || empTarget.currentBookings > 0) && (
+                                              <span>Bookings: <strong>{empTarget.currentBookings}/{empTarget.targetBookings}</strong></span>
+                                            )}
+                                            {(empTarget.targetRevenue > 0 || empTarget.currentRevenue > 0) && (
+                                              <span>Rev: <strong>{formatCurrency(empTarget.currentRevenue)}</strong></span>
+                                            )}
+                                          </>
+                                        )
                                       ) : (
                                         <span className="italic text-neutral-400">No personal target</span>
                                       )}
-                                      {teamStats && (
+                                      {teamStats && (teamStats.targetBookings > 0 || teamStats.achievedRev > 0) && (
                                         <span className="text-[#0284C7] font-semibold">
                                           Team Sum → Bookings: {teamStats.bookings}/{teamStats.targetBookings} • Rev: {formatCurrency(teamStats.achievedRev)}
                                         </span>
@@ -2934,27 +2953,33 @@ export default function AdminTargetsPage() {
                                     </div>
                                   </div>
 
-                                  {/* Team Summary Numbers */}
-                                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                                    <div className="p-2 rounded-xl bg-neutral-50 border border-neutral-200/70 text-center">
-                                      <span className="text-[10px] text-neutral-400 font-bold uppercase block">Team Revenue</span>
-                                      <strong className="text-emerald-700 font-bold">
-                                        {formatCurrency(tl.teamStats.teamAchievedRevenue)}
-                                      </strong>
-                                    </div>
-                                    <div className="p-2 rounded-xl bg-neutral-50 border border-neutral-200/70 text-center">
-                                      <span className="text-[10px] text-neutral-400 font-bold uppercase block">Team Bookings</span>
-                                      <strong className="text-neutral-900 font-bold">
-                                        {tl.teamStats.teamAchievedBookings} / {tl.teamStats.teamTargetBookings}
-                                      </strong>
-                                    </div>
-                                    <div className="p-2 rounded-xl bg-neutral-50 border border-neutral-200/70 text-center">
-                                      <span className="text-[10px] text-neutral-400 font-bold uppercase block">Team Visits</span>
-                                      <strong className="text-neutral-900 font-bold">
-                                        {tl.teamStats.teamAchievedVisits} / {tl.teamStats.teamTargetVisits}
-                                      </strong>
-                                    </div>
-                                    <div className="p-2 rounded-xl bg-sky-50 border border-sky-100 text-center">
+                                  {/* Team Summary Numbers (Hide sales metrics for non-sales/HR teams with 0 sales targets) */}
+                                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                                    {(tl.teamStats.teamTargetRevenue > 0 || tl.teamStats.teamAchievedRevenue > 0) && (
+                                      <div className="p-2 min-w-[100px] rounded-xl bg-neutral-50 border border-neutral-200/70 text-center">
+                                        <span className="text-[10px] text-neutral-400 font-bold uppercase block">Team Revenue</span>
+                                        <strong className="text-emerald-700 font-bold">
+                                          {formatCurrency(tl.teamStats.teamAchievedRevenue)}
+                                        </strong>
+                                      </div>
+                                    )}
+                                    {(tl.teamStats.teamTargetBookings > 0 || tl.teamStats.teamAchievedBookings > 0) && (
+                                      <div className="p-2 min-w-[100px] rounded-xl bg-neutral-50 border border-neutral-200/70 text-center">
+                                        <span className="text-[10px] text-neutral-400 font-bold uppercase block">Team Bookings</span>
+                                        <strong className="text-neutral-900 font-bold">
+                                          {tl.teamStats.teamAchievedBookings} / {tl.teamStats.teamTargetBookings}
+                                        </strong>
+                                      </div>
+                                    )}
+                                    {(tl.teamStats.teamTargetVisits > 0 || tl.teamStats.teamAchievedVisits > 0) && (
+                                      <div className="p-2 min-w-[90px] rounded-xl bg-neutral-50 border border-neutral-200/70 text-center">
+                                        <span className="text-[10px] text-neutral-400 font-bold uppercase block">Team Visits</span>
+                                        <strong className="text-neutral-900 font-bold">
+                                          {tl.teamStats.teamAchievedVisits} / {tl.teamStats.teamTargetVisits}
+                                        </strong>
+                                      </div>
+                                    )}
+                                    <div className="p-2 min-w-[90px] rounded-xl bg-sky-50 border border-sky-100 text-center">
                                       <span className="text-[10px] text-sky-600 font-bold uppercase block">Team Score</span>
                                       <strong className="text-[#0284C7] font-black text-sm">
                                         {tl.teamStats.teamAvgScore}%
@@ -2991,12 +3016,14 @@ export default function AdminTargetsPage() {
 
                                             {member.hasTarget ? (
                                               <div className="pt-2 space-y-1">
-                                                <div className="flex justify-between text-[11px]">
-                                                  <span className="text-neutral-500">Revenue:</span>
-                                                  <strong className="text-emerald-700">
-                                                    {formatCurrency(member.achievedRevenue)} / {formatCurrency(member.targetRevenue)}
-                                                  </strong>
-                                                </div>
+                                                {(member.targetRevenue > 0 || member.achievedRevenue > 0) && (
+                                                  <div className="flex justify-between text-[11px]">
+                                                    <span className="text-neutral-500">Revenue:</span>
+                                                    <strong className="text-emerald-700">
+                                                      {formatCurrency(member.achievedRevenue)} / {formatCurrency(member.targetRevenue)}
+                                                    </strong>
+                                                  </div>
+                                                )}
                                                 <div className="flex justify-between text-[11px]">
                                                   <span className="text-neutral-500">Score:</span>
                                                   <strong className="text-[#0284C7] font-bold">

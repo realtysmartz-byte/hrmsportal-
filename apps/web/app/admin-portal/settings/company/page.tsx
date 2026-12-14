@@ -51,10 +51,14 @@ export default function CompanySettingsPage() {
   const role = (session?.user?.role ?? "EMPLOYEE") as Role;
   const allowed = canManageCompanySettings(role);
 
-  const [activeTab, setActiveTab] = useState<"branding" | "geofence" | "integrations" | "attendance-policy">("branding");
+  const [activeTab, setActiveTab] = useState<"branding" | "geofence" | "integrations" | "attendance-policy" | "popup-banner">("branding");
 
   // Geofence data & mutation
   const { data: geofenceData, isLoading: geofenceLoading } = trpc.companySettings.get.useQuery(undefined, {
+    enabled: allowed,
+  });
+  // Popup banner data
+  const { data: popupBannerData, isLoading: popupBannerLoading } = trpc.companySettings.getPopupBanner.useQuery(undefined, {
     enabled: allowed,
   });
   // Organization branding data & mutation
@@ -92,6 +96,16 @@ export default function CompanySettingsPage() {
   const [sandwichRuleEnabled, setSandwichRuleEnabled] = useState(true);
   const [policySuccess, setPolicySuccess] = useState("");
   const [policyError, setPolicyError] = useState("");
+
+  // Dashboard Popup Banner State
+  const [bannerActive, setBannerActive] = useState(true);
+  const [bannerTitle, setBannerTitle] = useState("");
+  const [bannerImageUrl, setBannerImageUrl] = useState("");
+  const [bannerStartDate, setBannerStartDate] = useState("");
+  const [bannerEndDate, setBannerEndDate] = useState("");
+  const [uploadingPopupBanner, setUploadingPopupBanner] = useState(false);
+  const [bannerSuccess, setBannerSuccess] = useState("");
+  const [bannerError, setBannerError] = useState("");
 
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>, type: "logo" | "banner") {
     const file = e.target.files?.[0];
@@ -170,6 +184,82 @@ export default function CompanySettingsPage() {
       setSandwichRuleEnabled(geofenceData.sandwichRuleEnabled !== false);
     }
   }, [geofenceData]);
+
+  useEffect(() => {
+    if (popupBannerData) {
+      setBannerActive(popupBannerData.isActive);
+      setBannerTitle(popupBannerData.title || "");
+      setBannerImageUrl(popupBannerData.imageUrl || "");
+      setBannerStartDate(popupBannerData.startDate || "");
+      setBannerEndDate(popupBannerData.endDate || "");
+    }
+  }, [popupBannerData]);
+
+  const updatePopupBanner = trpc.companySettings.updatePopupBanner.useMutation({
+    onSuccess: () => {
+      setBannerSuccess("Dashboard popup banner settings saved!");
+      setBannerError("");
+      utils.companySettings.getPopupBanner.invalidate();
+    },
+    onError: (err) => {
+      setBannerError(userFacingErrorMessage(err));
+      setBannerSuccess("");
+    },
+  });
+
+  function handlePopupBannerFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBannerError("");
+    setBannerSuccess("");
+
+    if (!file.type.startsWith("image/")) {
+      setBannerError("Please select a valid image file (JPG, PNG, WebP).");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      setBannerError("Image size must be under 3 MB.");
+      e.target.value = "";
+      return;
+    }
+
+    setUploadingPopupBanner(true);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setBannerImageUrl(reader.result);
+      }
+      setUploadingPopupBanner(false);
+    };
+    reader.onerror = () => {
+      setBannerError("Failed to read selected image.");
+      setUploadingPopupBanner(false);
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  }
+
+  function onSavePopupBanner(e: FormEvent) {
+    e.preventDefault();
+    setBannerError("");
+    setBannerSuccess("");
+    if (bannerActive && !bannerImageUrl.trim()) {
+      setBannerError("Please upload an image or enter an image URL before enabling the banner.");
+      return;
+    }
+    if (bannerStartDate && bannerEndDate && bannerEndDate < bannerStartDate) {
+      setBannerError("End date cannot be earlier than start date.");
+      return;
+    }
+    updatePopupBanner.mutate({
+      isActive: bannerActive,
+      title: bannerTitle.trim() || "Announcement Banner",
+      imageUrl: bannerImageUrl.trim(),
+      startDate: bannerStartDate.trim() || null,
+      endDate: bannerEndDate.trim() || null,
+    });
+  }
 
   const updatePolicy = trpc.companySettings.update.useMutation({
     onSuccess: () => {
@@ -339,6 +429,18 @@ export default function CompanySettingsPage() {
         >
           <Clock className="h-4 w-4" />
           Attendance & Leave Policy
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("popup-banner")}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+            activeTab === "popup-banner"
+              ? "bg-[var(--accent)] text-white shadow-sm"
+              : "text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100"
+          }`}
+        >
+          <ImageIcon className="h-4 w-4" />
+          Popup Banner
         </button>
       </div>
 
@@ -1076,6 +1178,194 @@ export default function CompanySettingsPage() {
               </form>
             </CardContent>
           </Card>
+        </div>
+      )}
+
+      {/* TAB 5: EMPLOYEE DASHBOARD POPUP BANNER */}
+      {activeTab === "popup-banner" && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-7">
+            <Card className="rounded-2xl border border-neutral-200/80 bg-white shadow-sm overflow-hidden">
+              <CardHeader className="p-5 sm:p-6 pb-3 border-b border-neutral-100 bg-neutral-50/50">
+                <CardTitle className="text-base font-bold text-neutral-900 flex items-center gap-2">
+                  <ImageIcon className="h-4 w-4 text-[var(--accent)]" />
+                  Employee Dashboard Popup Banner
+                </CardTitle>
+                <CardDescription className="text-xs text-neutral-500">
+                  Control the launch/announcement banner popup shown to employees when they open their dashboard.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="p-5 sm:p-6">
+                {popupBannerLoading ? (
+                  <div className="py-10 text-center text-xs text-neutral-500">Loading banner configuration...</div>
+                ) : (
+                  <form onSubmit={onSavePopupBanner} className="space-y-4">
+                    {bannerSuccess && (
+                      <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+                        {bannerSuccess}
+                      </div>
+                    )}
+                    {bannerError && (
+                      <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                        {bannerError}
+                      </div>
+                    )}
+
+                    {/* Active Switch */}
+                    <div className="flex items-center justify-between gap-4 rounded-xl border border-neutral-200 bg-neutral-50 p-3.5">
+                      <div>
+                        <p className="text-xs font-bold text-neutral-900">Show Popup Banner on Employee Dashboard</p>
+                        <p className="text-[11px] text-neutral-500">
+                          Turn off anytime to stop showing the banner without deleting it.
+                        </p>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                        <input
+                          type="checkbox"
+                          checked={bannerActive}
+                          onChange={(e) => setBannerActive(e.target.checked)}
+                          className="sr-only peer"
+                        />
+                        <div className="w-11 h-6 bg-neutral-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--accent)]"></div>
+                      </label>
+                    </div>
+
+                    {/* Title */}
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-neutral-700">Banner Title / Alt Text</Label>
+                      <Input
+                        value={bannerTitle}
+                        onChange={(e) => setBannerTitle(e.target.value)}
+                        placeholder="e.g. December Dhamaka Sales Challenge"
+                      />
+                    </div>
+
+                    {/* Upload Image File */}
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-neutral-700">Upload New Banner Image (Max 3 MB)</Label>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-neutral-300 bg-white hover:bg-neutral-50 text-xs font-bold text-neutral-700 cursor-pointer transition-colors">
+                          {uploadingPopupBanner ? (
+                            <Loader2 className="h-4 w-4 animate-spin text-[var(--accent)]" />
+                          ) : (
+                            <UploadCloud className="h-4 w-4 text-[var(--accent)]" />
+                          )}
+                          <span>{uploadingPopupBanner ? "Processing..." : "Choose Image File"}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handlePopupBannerFile}
+                            className="hidden"
+                          />
+                        </label>
+                        {bannerImageUrl && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setBannerImageUrl("");
+                              setBannerActive(false);
+                            }}
+                            className="text-rose-600 border-rose-200 hover:bg-rose-50 rounded-xl text-xs font-semibold"
+                          >
+                            Remove Image
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Image URL */}
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-neutral-700">Or Image Path / URL</Label>
+                      <Input
+                        value={bannerImageUrl.startsWith("data:") ? "[Uploaded Image Ready]" : bannerImageUrl}
+                        onChange={(e) => setBannerImageUrl(e.target.value)}
+                        readOnly={bannerImageUrl.startsWith("data:")}
+                        placeholder="/images/december-dhamaka.jpg or https://..."
+                      />
+                    </div>
+
+                    {/* Optional Schedule Window */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-semibold text-neutral-700">Start Date (Optional)</Label>
+                        <Input
+                          type="date"
+                          value={bannerStartDate}
+                          onChange={(e) => setBannerStartDate(e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-semibold text-neutral-700">End Date (Optional)</Label>
+                        <Input
+                          type="date"
+                          value={bannerEndDate}
+                          onChange={(e) => setBannerEndDate(e.target.value)}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end pt-2">
+                      <Button
+                        type="submit"
+                        disabled={updatePopupBanner.isPending || uploadingPopupBanner}
+                        className="bg-[var(--accent)] hover:brightness-110 text-white px-6 font-bold text-xs rounded-xl shadow-sm"
+                      >
+                        {updatePopupBanner.isPending ? "Saving Banner..." : "Save Banner Settings"}
+                      </Button>
+                    </div>
+                  </form>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Live Currently Uploaded Banner Preview */}
+          <div className="lg:col-span-5">
+            <Card className="rounded-2xl border border-neutral-200/80 bg-white shadow-sm overflow-hidden">
+              <CardHeader className="p-5 pb-3 border-b border-neutral-100 bg-neutral-50/50">
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle className="text-sm font-bold text-neutral-900 flex items-center gap-2">
+                    <Eye className="h-4 w-4 text-[var(--accent)]" />
+                    Currently Uploaded Banner
+                  </CardTitle>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      bannerActive && bannerImageUrl
+                        ? "bg-emerald-100 text-emerald-700"
+                        : "bg-neutral-100 text-neutral-600"
+                    }`}
+                  >
+                    {bannerActive && bannerImageUrl ? "Active" : "Disabled"}
+                  </span>
+                </div>
+                <CardDescription className="text-xs text-neutral-500">
+                  Live preview of what employees see on their dashboard
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="p-5 flex flex-col items-center justify-center">
+                {bannerImageUrl ? (
+                  <div className="w-full max-w-xs rounded-2xl overflow-hidden border border-neutral-200 bg-black shadow-md">
+                    <img
+                      src={bannerImageUrl}
+                      alt={bannerTitle || "Uploaded Banner"}
+                      className="w-full h-auto max-h-[380px] object-contain block"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-full py-14 text-center rounded-xl border border-dashed border-neutral-300 bg-neutral-50 text-xs text-neutral-500">
+                    No banner image currently uploaded.
+                  </div>
+                )}
+                {(bannerStartDate || bannerEndDate) && (
+                  <p className="text-[11px] text-neutral-500 mt-3 text-center">
+                    Active Window: <strong>{bannerStartDate || "Any"}</strong> &rarr; <strong>{bannerEndDate || "Any"}</strong>
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          </div>
         </div>
       )}
     </div>

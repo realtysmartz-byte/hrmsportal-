@@ -250,7 +250,7 @@ export function TeamLeaderComparisonChart({
   >();
   for (const m of members) {
     for (const it of m.items ?? []) {
-      const key = `${it.title.trim().toLowerCase()}|${(it.unit || "").trim().toUpperCase()}`;
+      const key = it.title.trim().toLowerCase();
       const existing = metricMap.get(key) || {
         title: it.title,
         unit: it.unit || "units",
