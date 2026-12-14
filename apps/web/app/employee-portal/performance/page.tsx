@@ -1235,557 +1235,564 @@ export default function EmployeeTargetsPage() {
                     targetBookings: mTarget?.targetBookings || itemBookingsTarget || 0,
                     revenue: mTarget?.currentRevenue || itemRevAchieved || 0,
                     targetRevenue: mTarget?.targetRevenue || itemRevTarget || 0,
+                    items: mItems.map((it: any) => ({
+                      id: it.id,
+                      title: it.title,
+                      unit: it.unit || "units",
+                      targetValue: Number(it.targetValue || 0),
+                      achievedValue: Number(it.achievedValue || 0),
+                    })),
                   };
                 })}
               />
 
-                        {/* Team Member Submissions & Complete Details (Client Name, Project, Proof, Notes, Status) */}
-                        {(() => {
-                          const allTeamActs = ((teamData as any).teamAllActivities ?? (teamData as any).teamPendingActivities ?? []) as any[];
-                          const pendingTeamActs = allTeamActs.filter((a) => a.status === "PENDING");
-                          const q = teamActivitySearch.trim().toLowerCase();
-                          const filteredTeamActs = allTeamActs.filter((act) => {
-                            if (teamActivityFilter !== "ALL" && act.status !== teamActivityFilter) return false;
-                            if (!q) return true;
-                            const hay = `${act.employee?.firstName || ""} ${act.employee?.lastName || ""} ${act.employee?.employeeCode || ""} ${act.targetItem?.title || ""} ${act.title || ""} ${act.projectName || ""} ${act.clientName || ""} ${act.clientPhone || ""} ${act.unitNumber || ""}`.toLowerCase();
-                            return hay.includes(q);
-                          });
+              {/* Team Member Submissions & Complete Details (Client Name, Project, Proof, Notes, Status) */}
+              {(() => {
+                const allTeamActs = ((teamData as any).teamAllActivities ?? (teamData as any).teamPendingActivities ?? []) as any[];
+                const pendingTeamActs = allTeamActs.filter((a) => a.status === "PENDING");
+                const q = teamActivitySearch.trim().toLowerCase();
+                const filteredTeamActs = allTeamActs.filter((act) => {
+                  if (teamActivityFilter !== "ALL" && act.status !== teamActivityFilter) return false;
+                  if (!q) return true;
+                  const hay = `${act.employee?.firstName || ""} ${act.employee?.lastName || ""} ${act.employee?.employeeCode || ""} ${act.targetItem?.title || ""} ${act.title || ""} ${act.projectName || ""} ${act.clientName || ""} ${act.clientPhone || ""} ${act.unitNumber || ""}`.toLowerCase();
+                  return hay.includes(q);
+                });
+
+                return (
+                  <div className="pt-4 border-t border-[var(--line)] space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <div>
+                        <h4 className="text-xs font-extrabold text-[var(--ink)] uppercase tracking-wider">
+                          Team Member Work &amp; Submissions ({allTeamActs.length})
+                        </h4>
+                        <p className="text-[11px] text-[var(--muted)]">
+                          View submitted deliverables, details, proof links &amp; verify pending entries
+                        </p>
+                      </div>
+                      {pendingTeamActs.length > 0 && (
+                        <button
+                          type="button"
+                          disabled={bulkVerifyTeamMutation.isLoading}
+                          onClick={() =>
+                            bulkVerifyTeamMutation.mutate({
+                              activityIds: pendingTeamActs.map((a: any) => a.id),
+                              action: "APPROVE",
+                            })
+                          }
+                          className="self-start sm:self-center px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition-colors shrink-0"
+                        >
+                          Approve All Pending ({pendingTeamActs.length})
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="grid grid-cols-4 sm:flex items-center gap-1.5 w-full sm:w-auto">
+                        {(["ALL", "PENDING", "APPROVED", "REJECTED"] as const).map((tab) => {
+                          const active = teamActivityFilter === tab;
+                          const btnCls = active
+                            ? "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white text-center"
+                            : "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[var(--soft)] text-[var(--muted)] hover:text-[var(--ink)] text-center";
+                          return (
+                            <button
+                              key={tab}
+                              type="button"
+                              onClick={() => setTeamActivityFilter(tab)}
+                              className={btnCls}
+                            >
+                              {tab === "ALL" ? `All (${allTeamActs.length})` : tab === "PENDING" ? `Pending (${pendingTeamActs.length})` : tab.charAt(0) + tab.slice(1).toLowerCase()}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="Search member, client, project..."
+                        value={teamActivitySearch}
+                        onChange={(e) => setTeamActivitySearch(e.target.value)}
+                        className="h-8 w-full sm:w-56 rounded-lg border border-[var(--line)] bg-[var(--field)] px-2.5 text-xs text-[var(--ink)] outline-none focus:border-indigo-500"
+                      />
+                    </div>
+
+                    {filteredTeamActs.length === 0 ? (
+                      <div className="py-6 text-center text-xs text-[var(--muted)] rounded-xl border border-[var(--line)] bg-[var(--soft)]">
+                        No team submissions match this filter yet.
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--soft)] px-3.5">
+                        {filteredTeamActs.slice(0, 25).map((act: any) => {
+                          const unitLabel = act.targetItem?.unit || "units";
+                          const qtyLabel =
+                            unitLabel === "INR"
+                              ? formatCurrency(act.revenueAmount || act.quantity || 0)
+                              : `${act.quantity ?? 1} ${unitLabel}`;
+                          const statusCls =
+                            act.status === "APPROVED"
+                              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+                              : act.status === "REJECTED"
+                                ? "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30"
+                                : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30";
 
                           return (
-                            <div className="pt-4 border-t border-[var(--line)] space-y-3">
-                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                                <div>
-                                  <h4 className="text-xs font-extrabold text-[var(--ink)] uppercase tracking-wider">
-                                    Team Member Work &amp; Client Details ({allTeamActs.length})
-                                  </h4>
-                                  <p className="text-[11px] text-[var(--muted)]">
-                                    View client names, project details, proof links &amp; verify pending entries
-                                  </p>
+                            <div key={act.id} className="py-3 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="text-xs font-extrabold text-[var(--ink)]">
+                                    {act.employee?.firstName} {act.employee?.lastName}
+                                  </span>
+                                  {act.employee?.employeeCode && (
+                                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--line)] text-[var(--muted)]">
+                                      {act.employee.employeeCode}
+                                    </span>
+                                  )}
+                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${statusCls}`}>
+                                    {act.status}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
+                                    {act.targetItem?.title || act.title || act.activityType}: {qtyLabel}
+                                  </span>
+                                  {Number(act.revenueAmount || 0) > 0 && unitLabel !== "INR" && (
+                                    <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
+                                      {formatCurrency(act.revenueAmount)}
+                                    </span>
+                                  )}
                                 </div>
-                                {pendingTeamActs.length > 0 && (
-                                  <button
-                                    type="button"
-                                    disabled={bulkVerifyTeamMutation.isLoading}
-                                    onClick={() =>
-                                      bulkVerifyTeamMutation.mutate({
-                                        activityIds: pendingTeamActs.map((a: any) => a.id),
-                                        action: "APPROVE",
-                                      })
-                                    }
-                                    className="self-start sm:self-center px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition-colors shrink-0"
-                                  >
-                                    Approve All Pending ({pendingTeamActs.length})
-                                  </button>
+
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted)]">
+                                  <span>
+                                    Date:{" "}
+                                    <strong className="text-[var(--ink)]">
+                                      {new Date(act.activityDate).toLocaleDateString("en-IN", {
+                                        day: "2-digit",
+                                        month: "short",
+                                        year: "numeric",
+                                      })}
+                                    </strong>
+                                  </span>
+                                  {act.projectName && (
+                                    <span>
+                                      Project: <strong className="text-[var(--ink)]">{act.projectName}</strong>
+                                    </span>
+                                  )}
+                                  {act.clientName && (
+                                    <span>
+                                      Client: <strong className="text-[var(--ink)]">{act.clientName}</strong>
+                                    </span>
+                                  )}
+                                  {act.clientPhone && (
+                                    <span>
+                                      Phone: <strong className="text-[var(--ink)]">{act.clientPhone}</strong>
+                                    </span>
+                                  )}
+                                  {act.unitNumber && (
+                                    <span>
+                                      Unit: <strong className="text-[var(--ink)]">{act.unitNumber}</strong>
+                                    </span>
+                                  )}
+                                  {act.proofUrl && (
+                                    <a
+                                      href={act.proofUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-bold hover:underline"
+                                    >
+                                      Proof <ExternalLink className="h-3 w-3" />
+                                    </a>
+                                  )}
+                                </div>
+
+                                {act.notes && (
+                                  <p className="text-[11px] text-[var(--muted)] bg-[var(--card)] rounded-lg px-2.5 py-1 border border-[var(--line)] break-words">
+                                    {act.notes}
+                                  </p>
+                                )}
+                                {act.status === "REJECTED" && act.rejectionReason && (
+                                  <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-300 break-words">
+                                    Rejection Reason: {act.rejectionReason}
+                                  </p>
                                 )}
                               </div>
 
-                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                <div className="grid grid-cols-4 sm:flex items-center gap-1.5 w-full sm:w-auto">
-                                  {(["ALL", "PENDING", "APPROVED", "REJECTED"] as const).map((tab) => {
-                                    const active = teamActivityFilter === tab;
-                                    const btnCls = active
-                                      ? "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white text-center"
-                                      : "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[var(--soft)] text-[var(--muted)] hover:text-[var(--ink)] text-center";
-                                    return (
-                                      <button
-                                        key={tab}
-                                        type="button"
-                                        onClick={() => setTeamActivityFilter(tab)}
-                                        className={btnCls}
-                                      >
-                                        {tab === "ALL" ? `All (${allTeamActs.length})` : tab === "PENDING" ? `Pending (${pendingTeamActs.length})` : tab.charAt(0) + tab.slice(1).toLowerCase()}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                                <input
-                                  type="text"
-                                  placeholder="Search member, client, project..."
-                                  value={teamActivitySearch}
-                                  onChange={(e) => setTeamActivitySearch(e.target.value)}
-                                  className="h-8 w-full sm:w-56 rounded-lg border border-[var(--line)] bg-[var(--field)] px-2.5 text-xs text-[var(--ink)] outline-none focus:border-indigo-500"
-                                />
-                              </div>
-
-                              {filteredTeamActs.length === 0 ? (
-                                <div className="py-6 text-center text-xs text-[var(--muted)] rounded-xl border border-[var(--line)] bg-[var(--soft)]">
-                                  No team submissions match this filter yet.
-                                </div>
-                              ) : (
-                                <div className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--soft)] px-3.5">
-                                  {filteredTeamActs.slice(0, 25).map((act: any) => {
-                                    const unitLabel = act.targetItem?.unit || "units";
-                                    const qtyLabel =
-                                      unitLabel === "INR"
-                                        ? formatCurrency(act.revenueAmount || act.quantity || 0)
-                                        : `${act.quantity ?? 1} ${unitLabel}`;
-                                    const statusCls =
-                                      act.status === "APPROVED"
-                                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
-                                        : act.status === "REJECTED"
-                                          ? "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30"
-                                          : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30";
-
-                                    return (
-                                      <div key={act.id} className="py-3 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
-                                        <div className="min-w-0 flex-1 space-y-1">
-                                          <div className="flex items-center gap-2 flex-wrap">
-                                            <span className="text-xs font-extrabold text-[var(--ink)]">
-                                              {act.employee?.firstName} {act.employee?.lastName}
-                                            </span>
-                                            {act.employee?.employeeCode && (
-                                              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--line)] text-[var(--muted)]">
-                                                {act.employee.employeeCode}
-                                              </span>
-                                            )}
-                                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${statusCls}`}>
-                                              {act.status}
-                                            </span>
-                                            <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
-                                              {act.targetItem?.title || act.title || act.activityType}: {qtyLabel}
-                                            </span>
-                                            {Number(act.revenueAmount || 0) > 0 && unitLabel !== "INR" && (
-                                              <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
-                                                {formatCurrency(act.revenueAmount)}
-                                              </span>
-                                            )}
-                                          </div>
-
-                                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted)]">
-                                            <span>
-                                              Date:{" "}
-                                              <strong className="text-[var(--ink)]">
-                                                {new Date(act.activityDate).toLocaleDateString("en-IN", {
-                                                  day: "2-digit",
-                                                  month: "short",
-                                                  year: "numeric",
-                                                })}
-                                              </strong>
-                                            </span>
-                                            {act.projectName && (
-                                              <span>
-                                                Project: <strong className="text-[var(--ink)]">{act.projectName}</strong>
-                                              </span>
-                                            )}
-                                            {act.clientName && (
-                                              <span>
-                                                Client: <strong className="text-[var(--ink)]">{act.clientName}</strong>
-                                              </span>
-                                            )}
-                                            {act.clientPhone && (
-                                              <span>
-                                                Phone: <strong className="text-[var(--ink)]">{act.clientPhone}</strong>
-                                              </span>
-                                            )}
-                                            {act.unitNumber && (
-                                              <span>
-                                                Unit: <strong className="text-[var(--ink)]">{act.unitNumber}</strong>
-                                              </span>
-                                            )}
-                                            {act.proofUrl && (
-                                              <a
-                                                href={act.proofUrl}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-bold hover:underline"
-                                              >
-                                                Proof <ExternalLink className="h-3 w-3" />
-                                              </a>
-                                            )}
-                                          </div>
-
-                                          {act.notes && (
-                                            <p className="text-[11px] text-[var(--muted)] bg-[var(--card)] rounded-lg px-2.5 py-1 border border-[var(--line)] break-words">
-                                              {act.notes}
-                                            </p>
-                                          )}
-                                          {act.status === "REJECTED" && act.rejectionReason && (
-                                            <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-300 break-words">
-                                              Rejection Reason: {act.rejectionReason}
-                                            </p>
-                                          )}
-                                        </div>
-
-                                        {act.status === "PENDING" && (
-                                          <div className="flex items-center gap-1.5 shrink-0">
-                                            <button
-                                              type="button"
-                                              disabled={verifyTeamActivityMutation.isLoading}
-                                              onClick={() => verifyTeamActivityMutation.mutate({ activityId: act.id, action: "APPROVE" })}
-                                              className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
-                                            >
-                                              Approve
-                                            </button>
-                                            <button
-                                              type="button"
-                                              disabled={verifyTeamActivityMutation.isLoading}
-                                              onClick={() =>
-                                                verifyTeamActivityMutation.mutate({
-                                                  activityId: act.id,
-                                                  action: "REJECT",
-                                                  rejectionReason: "Rejected by Team Leader",
-                                                })
-                                              }
-                                              className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 text-[11px] font-bold"
-                                            >
-                                              Reject
-                                            </button>
-                                          </div>
-                                        )}
-                                      </div>
-                                    );
-                                  })}
+                              {act.status === "PENDING" && (
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    disabled={verifyTeamActivityMutation.isLoading}
+                                    onClick={() => verifyTeamActivityMutation.mutate({ activityId: act.id, action: "APPROVE" })}
+                                    className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
+                                  >
+                                    Approve
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={verifyTeamActivityMutation.isLoading}
+                                    onClick={() =>
+                                      verifyTeamActivityMutation.mutate({
+                                        activityId: act.id,
+                                        action: "REJECT",
+                                        rejectionReason: "Rejected by Team Leader",
+                                      })
+                                    }
+                                    className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 text-[11px] font-bold"
+                                  >
+                                    Reject
+                                  </button>
                                 </div>
                               )}
                             </div>
-                    );
-              })()}
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
-                  )
+                );
+              })()}
+            </div>
+          )
         }
-                </div >
+      </div >
 
       {/* SUBMISSION / PERFORMANCE LOG MODAL (MATCHING MOCKUP SUCCESS SCREEN) */}
-              {
-                showLogModal && (
-                  <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-xs"
-                    onClick={handleCloseModal}
-                  >
+      {
+        showLogModal && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-xs"
+            onClick={handleCloseModal}
+          >
+            <div
+              className="relative w-full max-w-lg max-h-[92vh] flex flex-col rounded-2xl bg-[var(--card)] text-[var(--ink)] border border-[var(--line)] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Modal Header */}
+              <div className="shrink-0 flex items-center justify-between border-b border-[var(--line)] p-4 sm:p-5 bg-[var(--card)]">
+                <div className="flex items-center gap-2">
+                  <Target className="h-5 w-5 text-indigo-600" />
+                  <h3 className="font-extrabold text-[var(--ink)] text-base">
+                    {showSubmittedSuccess ? "Submission Status" : "Log Deliverable / Milestone"}
+                  </h3>
+                </div>
+                <button
+                  onClick={handleCloseModal}
+                  className="text-[var(--muted)] hover:text-[var(--ink)] rounded-lg p-1 transition-colors"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {/* Modal Body: Celebratory Congratulations Screen OR Input Form */}
+              {showSubmittedSuccess ? (
+                <div className="p-6 sm:p-8 text-center space-y-4 my-auto overflow-y-auto">
+                  {/* Celebratory Badge */}
+                  <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
                     <div
-                      className="relative w-full max-w-lg max-h-[92vh] flex flex-col rounded-2xl bg-[var(--card)] text-[var(--ink)] border border-[var(--line)] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-                      onClick={(e) => e.stopPropagation()}
+                      className={`absolute inset-0 rounded-full animate-ping opacity-30 ${submissionCelebration?.isTargetCompleted ? "bg-amber-200" : "bg-emerald-200"
+                        }`}
+                    />
+                    <div
+                      className={`h-16 w-16 rounded-full text-white flex items-center justify-center shadow-lg ${submissionCelebration?.isTargetCompleted
+                        ? "bg-gradient-to-br from-amber-400 to-emerald-500 shadow-amber-500/30"
+                        : "bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-500/30"
+                        }`}
                     >
-                      {/* Modal Header */}
-                      <div className="shrink-0 flex items-center justify-between border-b border-[var(--line)] p-4 sm:p-5 bg-[var(--card)]">
-                        <div className="flex items-center gap-2">
-                          <Target className="h-5 w-5 text-indigo-600" />
-                          <h3 className="font-extrabold text-[var(--ink)] text-base">
-                            {showSubmittedSuccess ? "Submission Status" : "Log Deliverable / Milestone"}
-                          </h3>
-                        </div>
-                        <button
-                          onClick={handleCloseModal}
-                          className="text-[var(--muted)] hover:text-[var(--ink)] rounded-lg p-1 transition-colors"
-                        >
-                          <X className="h-5 w-5" />
-                        </button>
-                      </div>
-
-                      {/* Modal Body: Celebratory Congratulations Screen OR Input Form */}
-                      {showSubmittedSuccess ? (
-                        <div className="p-6 sm:p-8 text-center space-y-4 my-auto overflow-y-auto">
-                          {/* Celebratory Badge */}
-                          <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
-                            <div
-                              className={`absolute inset-0 rounded-full animate-ping opacity-30 ${submissionCelebration?.isTargetCompleted ? "bg-amber-200" : "bg-emerald-200"
-                                }`}
-                            />
-                            <div
-                              className={`h-16 w-16 rounded-full text-white flex items-center justify-center shadow-lg ${submissionCelebration?.isTargetCompleted
-                                ? "bg-gradient-to-br from-amber-400 to-emerald-500 shadow-amber-500/30"
-                                : "bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-500/30"
-                                }`}
-                            >
-                              {submissionCelebration?.isTargetCompleted ? (
-                                <Trophy className="h-8 w-8 stroke-[2.2]" />
-                              ) : (
-                                <Sparkles className="h-8 w-8 stroke-[2.2]" />
-                              )}
-                            </div>
-                          </div>
-
-                          <div className="space-y-1.5">
-                            <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${submissionCelebration?.isTargetCompleted
-                                ? "bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30"
-                                : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30"
-                                }`}
-                            >
-                              {submissionCelebration?.isTargetCompleted
-                                ? "100% Target Achieved!"
-                                : "Great Progress!"}
-                            </span>
-                            <h4 className="text-xl font-black text-[var(--ink)] tracking-tight">
-                              {submissionCelebration?.isTargetCompleted
-                                ? "Congratulations! Target Completed!"
-                                : "Congratulations! Work Submitted!"}
-                            </h4>
-                            <p className="text-xs text-[var(--muted)] font-medium max-w-sm mx-auto">
-                              Submitted for <strong className="text-[var(--ink)]">{assignedCompany}</strong> • Sent to your manager for verification.
-                            </p>
-                          </div>
-
-                          {/* Logged Summary Pill */}
-                          {submissionCelebration && (
-                            <div className="rounded-xl border border-[var(--line)] bg-[var(--soft)] p-3 max-w-sm mx-auto text-left space-y-1.5">
-                              <div className="flex items-center justify-between gap-2 text-xs">
-                                <span className="font-bold text-[var(--ink)] truncate">
-                                  {submissionCelebration.itemTitle}
-                                </span>
-                                <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-extrabold shrink-0">
-                                  {submissionCelebration.loggedLabel}
-                                </span>
-                              </div>
-                              {submissionCelebration.progressLabel && (
-                                <div className="flex items-center justify-between text-[11px] text-[var(--muted)]">
-                                  <span>Projected Progress</span>
-                                  <span className="font-bold text-[var(--ink)]">
-                                    {submissionCelebration.progressLabel}
-                                    {submissionCelebration.projectedPct != null
-                                      ? ` (${submissionCelebration.projectedPct}%)`
-                                      : ""}
-                                  </span>
-                                </div>
-                              )}
-                            </div>
-                          )}
-
-                          {/* Motivational Quote Box */}
-                          {submissionCelebration?.quote && (
-                            <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 px-4 py-3 max-w-sm mx-auto">
-                              <p className="text-xs italic font-semibold text-[var(--ink)] leading-relaxed">
-                                &ldquo;{submissionCelebration.quote}&rdquo;
-                              </p>
-                            </div>
-                          )}
-
-                          <div className="pt-1">
-                            <Button
-                              onClick={handleCloseModal}
-                              className="w-full sm:w-auto px-6 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow-xs"
-                            >
-                              Keep Going &rarr;
-                            </Button>
-                          </div>
-                        </div>
+                      {submissionCelebration?.isTargetCompleted ? (
+                        <Trophy className="h-8 w-8 stroke-[2.2]" />
                       ) : (
-                        <form onSubmit={handleSubmitActivity} className="flex-1 flex flex-col min-h-0 overflow-hidden">
-                          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 text-xs font-semibold">
-                            {formError && (
-                              <div className="p-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">
-                                {formError}
-                              </div>
-                            )}
-
-                            {/* Active Milestone Card */}
-                            {selectedMilestoneItem && (
-                              <div className="rounded-xl border border-[var(--line)] bg-[var(--soft)] p-3 space-y-1.5">
-                                <div className="flex items-center justify-between gap-2 flex-wrap">
-                                  <div className="flex items-center gap-1.5 min-w-0">
-                                    <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                                      Selected Deliverable:
-                                    </span>
-                                    <span className="text-xs font-black text-[var(--ink)] truncate">
-                                      {selectedMilestoneItem.title}
-                                    </span>
-                                  </div>
-                                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 shrink-0">
-                                    {selectedMilestoneItem.category} • {selectedMilestoneItem.weightPercent}% Weight
-                                  </span>
-                                </div>
-                                <div className="flex items-center justify-between text-xs text-[var(--muted)] pt-1 border-t border-[var(--line)]">
-                                  <span>Current Achieved / Target:</span>
-                                  <strong className="text-[var(--ink)]">
-                                    {selectedMilestoneItem.unit === "INR"
-                                      ? `${formatCurrency(selectedMilestoneItem.achievedValue)} / ${formatCurrency(selectedMilestoneItem.targetValue)}`
-                                      : `${selectedMilestoneItem.achievedValue} / ${selectedMilestoneItem.targetValue} ${selectedMilestoneItem.unit}`}
-                                  </strong>
-                                </div>
-                              </div>
-                            )}
-
-                            {/* Linked Item Dropdown */}
-                            {activeTarget?.items && activeTarget.items.length > 0 && (
-                              <div className="space-y-1">
-                                <Label className="text-xs font-bold text-[var(--ink)]">
-                                  Target Milestone / Deliverable *
-                                </Label>
-                                <select
-                                  value={selectedItemId || activeTarget.items[0]?.id || ""}
-                                  onChange={(e) => handleLinkedItemChange(e.target.value)}
-                                  required
-                                  className="w-full rounded-xl border border-[var(--line)] bg-[var(--soft)] px-3 py-2 text-xs font-bold text-[var(--ink)] focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                                >
-                                  {activeTarget.items.map((it: any) => (
-                                    <option key={it.id} value={it.id}>
-                                      {it.title} ({it.unit} • Target: {it.targetValue} • {it.weightPercent}% weight)
-                                    </option>
-                                  ))}
-                                </select>
-                              </div>
-                            )}
-
-                            {/* Deliverable Title */}
-                            <div className="space-y-1">
-                              <Label className="text-xs font-bold text-[var(--ink)]">
-                                Deliverable Description / Activity *
-                              </Label>
-                              <Input
-                                placeholder={`e.g. Completed ${selectedMilestoneItem ? selectedMilestoneItem.title : "milestone"}...`}
-                                value={deliverableTitle}
-                                onChange={(e) => setDeliverableTitle(e.target.value)}
-                                required
-                                className="rounded-xl border-[var(--line)] text-xs"
-                              />
-                            </div>
-
-                            {/* Quantity & Revenue Grid */}
-                            <div className={`grid gap-3 ${(selectedMilestoneItem?.unit === "INR" || activityType === "BOOKING") ? "grid-cols-2" : "grid-cols-1"}`}>
-                              <div className="space-y-1">
-                                <Label className="text-xs font-bold text-[var(--ink)]">
-                                  Quantity / Count ({selectedMilestoneItem?.unit || "units"}) *
-                                </Label>
-                                <Input
-                                  type="number"
-                                  step="any"
-                                  min="0"
-                                  placeholder="1"
-                                  value={quantity}
-                                  onChange={(e) => setQuantity(e.target.value)}
-                                  required
-                                  className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
-                                />
-                              </div>
-                              {(selectedMilestoneItem?.unit === "INR" || activityType === "BOOKING") && (
-                                <div className="space-y-1">
-                                  <Label className="text-xs font-bold text-[var(--ink)]">
-                                    Revenue Amount (₹)
-                                  </Label>
-                                  <Input
-                                    type="number"
-                                    step="any"
-                                    min="0"
-                                    placeholder="Optional for INR deals"
-                                    value={revenueAmount}
-                                    onChange={(e) => setRevenueAmount(e.target.value)}
-                                    className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
-                                  />
-                                </div>
-                              )}
-                            </div>
-
-                            {(() => {
-                              const cat = (selectedMilestoneItem?.category || "").toUpperCase();
-                              const isSalesOrPresales =
-                                cat === "SALES" ||
-                                cat === "PRESALES" ||
-                                activityType === "BOOKING" ||
-                                activityType === "SITE_VISIT" ||
-                                activityType === "CALL_LEAD" ||
-                                activityType === "QUALIFIED_LEAD";
-                              return (
-                                <>
-                                  {/* Date & (optional Sales/Presales) Project Grid */}
-                                  <div className={`grid gap-3 ${isSalesOrPresales ? "grid-cols-2" : "grid-cols-1"}`}>
-                                    <div className="space-y-1">
-                                      <Label className="text-xs font-bold text-[var(--ink)]">Activity Date *</Label>
-                                      <Input
-                                        type="date"
-                                        value={activityDate}
-                                        onChange={(e) => setActivityDate(e.target.value)}
-                                        required
-                                        className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
-                                      />
-                                    </div>
-                                    {isSalesOrPresales && (
-                                      <div className="space-y-1">
-                                        <Label className="text-xs font-bold text-[var(--ink)]">Project Name</Label>
-                                        <Input
-                                          placeholder="e.g. Omaxe Chowk"
-                                          value={projectName}
-                                          onChange={(e) => setProjectName(e.target.value)}
-                                          className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
-                                        />
-                                      </div>
-                                    )}
-                                  </div>
-
-                                  {/* Client Name & Phone Grid (only for Sales / Presales) */}
-                                  {isSalesOrPresales && (
-                                    <div className="grid grid-cols-2 gap-3">
-                                      <div className="space-y-1">
-                                        <Label className="text-xs font-bold text-[var(--ink)]">Client Name</Label>
-                                        <Input
-                                          placeholder="Client name"
-                                          value={clientName}
-                                          onChange={(e) => setClientName(e.target.value)}
-                                          className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
-                                        />
-                                      </div>
-                                      <div className="space-y-1">
-                                        <Label className="text-xs font-bold text-[var(--ink)]">Client Contact / Unit</Label>
-                                        <Input
-                                          placeholder="Phone or Unit No"
-                                          value={clientPhone}
-                                          onChange={(e) => setClientPhone(e.target.value)}
-                                          className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
-                                        />
-                                      </div>
-                                    </div>
-                                  )}
-                                </>
-                              );
-                            })()}
-
-                            {/* Proof Link / Evidence */}
-                            <div className="space-y-1">
-                              <Label className="text-xs font-bold text-[var(--ink)]">
-                                Proof URL / Drive / CRM Link
-                              </Label>
-                              <Input
-                                type="url"
-                                placeholder="https://drive.google.com/..."
-                                value={proofUrl}
-                                onChange={(e) => setProofUrl(e.target.value)}
-                                className="rounded-xl border-[var(--line)] text-xs"
-                              />
-                            </div>
-
-                            {/* Notes */}
-                            <div className="space-y-1">
-                              <Label className="text-xs font-bold text-[var(--ink)]">Notes / Remarks</Label>
-                              <textarea
-                                rows={2}
-                                placeholder="Add any context for your manager..."
-                                value={notes}
-                                onChange={(e) => setNotes(e.target.value)}
-                                className="w-full rounded-xl border border-[var(--line)] bg-[var(--card)] p-2.5 text-xs text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                              />
-                            </div>
-                          </div>
-
-                          {/* Modal Footer */}
-                          <div className="shrink-0 flex items-center justify-end gap-2 border-t border-[var(--line)] p-4 bg-[var(--soft)]">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              onClick={handleCloseModal}
-                              className="rounded-xl text-xs font-bold"
-                            >
-                              Cancel
-                            </Button>
-                            <Button
-                              type="submit"
-                              disabled={logActivityMutation.isPending}
-                              className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-bold shadow-xs hover:from-indigo-700 hover:to-violet-700"
-                            >
-                              {logActivityMutation.isPending ? (
-                                <>
-                                  <Loader2 className="h-4 w-4 animate-spin mr-1.5" />
-                                  Submitting...
-                                </>
-                              ) : (
-                                "Submit for Verification"
-                              )}
-                            </Button>
-                          </div>
-                        </form>
+                        <Sparkles className="h-8 w-8 stroke-[2.2]" />
                       )}
                     </div>
                   </div>
-                )
-              }
-            </div >
-          );
+
+                  <div className="space-y-1.5">
+                    <span
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${submissionCelebration?.isTargetCompleted
+                        ? "bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30"
+                        : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30"
+                        }`}
+                    >
+                      {submissionCelebration?.isTargetCompleted
+                        ? "100% Target Achieved!"
+                        : "Great Progress!"}
+                    </span>
+                    <h4 className="text-xl font-black text-[var(--ink)] tracking-tight">
+                      {submissionCelebration?.isTargetCompleted
+                        ? "Congratulations! Target Completed!"
+                        : "Congratulations! Work Submitted!"}
+                    </h4>
+                    <p className="text-xs text-[var(--muted)] font-medium max-w-sm mx-auto">
+                      Submitted for <strong className="text-[var(--ink)]">{assignedCompany}</strong> • Sent to your manager for verification.
+                    </p>
+                  </div>
+
+                  {/* Logged Summary Pill */}
+                  {submissionCelebration && (
+                    <div className="rounded-xl border border-[var(--line)] bg-[var(--soft)] p-3 max-w-sm mx-auto text-left space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-bold text-[var(--ink)] truncate">
+                          {submissionCelebration.itemTitle}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-extrabold shrink-0">
+                          {submissionCelebration.loggedLabel}
+                        </span>
+                      </div>
+                      {submissionCelebration.progressLabel && (
+                        <div className="flex items-center justify-between text-[11px] text-[var(--muted)]">
+                          <span>Projected Progress</span>
+                          <span className="font-bold text-[var(--ink)]">
+                            {submissionCelebration.progressLabel}
+                            {submissionCelebration.projectedPct != null
+                              ? ` (${submissionCelebration.projectedPct}%)`
+                              : ""}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Motivational Quote Box */}
+                  {submissionCelebration?.quote && (
+                    <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 px-4 py-3 max-w-sm mx-auto">
+                      <p className="text-xs italic font-semibold text-[var(--ink)] leading-relaxed">
+                        &ldquo;{submissionCelebration.quote}&rdquo;
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="pt-1">
+                    <Button
+                      onClick={handleCloseModal}
+                      className="w-full sm:w-auto px-6 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow-xs"
+                    >
+                      Keep Going &rarr;
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmitActivity} className="flex-1 flex flex-col min-h-0 overflow-hidden">
+                  <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 text-xs font-semibold">
+                    {formError && (
+                      <div className="p-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">
+                        {formError}
+                      </div>
+                    )}
+
+                    {/* Active Milestone Card */}
+                    {selectedMilestoneItem && (
+                      <div className="rounded-xl border border-[var(--line)] bg-[var(--soft)] p-3 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                              Selected Deliverable:
+                            </span>
+                            <span className="text-xs font-black text-[var(--ink)] truncate">
+                              {selectedMilestoneItem.title}
+                            </span>
+                          </div>
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 shrink-0">
+                            {selectedMilestoneItem.category} • {selectedMilestoneItem.weightPercent}% Weight
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-xs text-[var(--muted)] pt-1 border-t border-[var(--line)]">
+                          <span>Current Achieved / Target:</span>
+                          <strong className="text-[var(--ink)]">
+                            {selectedMilestoneItem.unit === "INR"
+                              ? `${formatCurrency(selectedMilestoneItem.achievedValue)} / ${formatCurrency(selectedMilestoneItem.targetValue)}`
+                              : `${selectedMilestoneItem.achievedValue} / ${selectedMilestoneItem.targetValue} ${selectedMilestoneItem.unit}`}
+                          </strong>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Linked Item Dropdown */}
+                    {activeTarget?.items && activeTarget.items.length > 0 && (
+                      <div className="space-y-1">
+                        <Label className="text-xs font-bold text-[var(--ink)]">
+                          Target Milestone / Deliverable *
+                        </Label>
+                        <select
+                          value={selectedItemId || activeTarget.items[0]?.id || ""}
+                          onChange={(e) => handleLinkedItemChange(e.target.value)}
+                          required
+                          className="w-full rounded-xl border border-[var(--line)] bg-[var(--soft)] px-3 py-2 text-xs font-bold text-[var(--ink)] focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        >
+                          {activeTarget.items.map((it: any) => (
+                            <option key={it.id} value={it.id}>
+                              {it.title} ({it.unit} • Target: {it.targetValue} • {it.weightPercent}% weight)
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    {/* Deliverable Title */}
+                    <div className="space-y-1">
+                      <Label className="text-xs font-bold text-[var(--ink)]">
+                        Deliverable Description / Activity *
+                      </Label>
+                      <Input
+                        placeholder={`e.g. Completed ${selectedMilestoneItem ? selectedMilestoneItem.title : "milestone"}...`}
+                        value={deliverableTitle}
+                        onChange={(e) => setDeliverableTitle(e.target.value)}
+                        required
+                        className="rounded-xl border-[var(--line)] text-xs"
+                      />
+                    </div>
+
+                    {/* Quantity & Revenue Grid */}
+                    <div className={`grid gap-3 ${(selectedMilestoneItem?.unit === "INR" || activityType === "BOOKING") ? "grid-cols-2" : "grid-cols-1"}`}>
+                      <div className="space-y-1">
+                        <Label className="text-xs font-bold text-[var(--ink)]">
+                          Quantity / Count ({selectedMilestoneItem?.unit || "units"}) *
+                        </Label>
+                        <Input
+                          type="number"
+                          step="any"
+                          min="0"
+                          placeholder="1"
+                          value={quantity}
+                          onChange={(e) => setQuantity(e.target.value)}
+                          required
+                          className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
+                        />
+                      </div>
+                      {(selectedMilestoneItem?.unit === "INR" || activityType === "BOOKING") && (
+                        <div className="space-y-1">
+                          <Label className="text-xs font-bold text-[var(--ink)]">
+                            Revenue Amount (₹)
+                          </Label>
+                          <Input
+                            type="number"
+                            step="any"
+                            min="0"
+                            placeholder="Optional for INR deals"
+                            value={revenueAmount}
+                            onChange={(e) => setRevenueAmount(e.target.value)}
+                            className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    {(() => {
+                      const cat = (selectedMilestoneItem?.category || "").toUpperCase();
+                      const isSalesOrPresales =
+                        cat === "SALES" ||
+                        cat === "PRESALES" ||
+                        activityType === "BOOKING" ||
+                        activityType === "SITE_VISIT" ||
+                        activityType === "CALL_LEAD" ||
+                        activityType === "QUALIFIED_LEAD";
+                      return (
+                        <>
+                          {/* Date & (optional Sales/Presales) Project Grid */}
+                          <div className={`grid gap-3 ${isSalesOrPresales ? "grid-cols-2" : "grid-cols-1"}`}>
+                            <div className="space-y-1">
+                              <Label className="text-xs font-bold text-[var(--ink)]">Activity Date *</Label>
+                              <Input
+                                type="date"
+                                value={activityDate}
+                                onChange={(e) => setActivityDate(e.target.value)}
+                                required
+                                className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
+                              />
+                            </div>
+                            {isSalesOrPresales && (
+                              <div className="space-y-1">
+                                <Label className="text-xs font-bold text-[var(--ink)]">Project Name</Label>
+                                <Input
+                                  placeholder="e.g. Omaxe Chowk"
+                                  value={projectName}
+                                  onChange={(e) => setProjectName(e.target.value)}
+                                  className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
+                                />
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Client Name & Phone Grid (only for Sales / Presales) */}
+                          {isSalesOrPresales && (
+                            <div className="grid grid-cols-2 gap-3">
+                              <div className="space-y-1">
+                                <Label className="text-xs font-bold text-[var(--ink)]">Client Name</Label>
+                                <Input
+                                  placeholder="Client name"
+                                  value={clientName}
+                                  onChange={(e) => setClientName(e.target.value)}
+                                  className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <Label className="text-xs font-bold text-[var(--ink)]">Client Contact / Unit</Label>
+                                <Input
+                                  placeholder="Phone or Unit No"
+                                  value={clientPhone}
+                                  onChange={(e) => setClientPhone(e.target.value)}
+                                  className="rounded-xl border-[var(--line)] bg-[var(--field)] text-[var(--ink)] text-xs"
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </>
+                      );
+                    })()}
+
+                    {/* Proof Link / Evidence */}
+                    <div className="space-y-1">
+                      <Label className="text-xs font-bold text-[var(--ink)]">
+                        Proof URL / Drive / CRM Link
+                      </Label>
+                      <Input
+                        type="url"
+                        placeholder="https://drive.google.com/..."
+                        value={proofUrl}
+                        onChange={(e) => setProofUrl(e.target.value)}
+                        className="rounded-xl border-[var(--line)] text-xs"
+                      />
+                    </div>
+
+                    {/* Notes */}
+                    <div className="space-y-1">
+                      <Label className="text-xs font-bold text-[var(--ink)]">Notes / Remarks</Label>
+                      <textarea
+                        rows={2}
+                        placeholder="Add any context for your manager..."
+                        value={notes}
+                        onChange={(e) => setNotes(e.target.value)}
+                        className="w-full rounded-xl border border-[var(--line)] bg-[var(--card)] p-2.5 text-xs text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Modal Footer */}
+                  <div className="shrink-0 flex items-center justify-end gap-2 border-t border-[var(--line)] p-4 bg-[var(--soft)]">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleCloseModal}
+                      className="rounded-xl text-xs font-bold"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      disabled={logActivityMutation.isPending}
+                      className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-bold shadow-xs hover:from-indigo-700 hover:to-violet-700"
+                    >
+                      {logActivityMutation.isPending ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin mr-1.5" />
+                          Submitting...
+                        </>
+                      ) : (
+                        "Submit for Verification"
+                      )}
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+        )
+      }
+    </div >
+  );
 }

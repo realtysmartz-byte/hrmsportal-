@@ -202,6 +202,14 @@ export function TargetVsActualBarChart({
 }
 
 // --- 3. TEAM MEMBERS COMPARISON BAR CHART (FOR TEAM LEADERS) ---
+interface TeamMemberMetricItem {
+  id: string;
+  title: string;
+  unit: string;
+  targetValue: number;
+  achievedValue: number;
+}
+
 interface TeamMemberMetric {
   id: string;
   name: string;
@@ -213,6 +221,7 @@ interface TeamMemberMetric {
   targetBookings: number;
   revenue: number;
   targetRevenue: number;
+  items?: TeamMemberMetricItem[];
 }
 
 export function TeamLeaderComparisonChart({
@@ -234,55 +243,125 @@ export function TeamLeaderComparisonChart({
 }) {
   if (!members || members.length === 0) return null;
 
+  // Aggregate actual assigned deliverables across team members (e.g. HR drives/offers OR Sales visits/bookings)
+  const metricMap = new Map<
+    string,
+    { title: string; unit: string; target: number; achieved: number }
+  >();
+  for (const m of members) {
+    for (const it of m.items ?? []) {
+      const key = `${it.title.trim().toLowerCase()}|${(it.unit || "").trim().toUpperCase()}`;
+      const existing = metricMap.get(key) || {
+        title: it.title,
+        unit: it.unit || "units",
+        target: 0,
+        achieved: 0,
+      };
+      existing.target += Number(it.targetValue || 0);
+      existing.achieved += Number(it.achievedValue || 0);
+      metricMap.set(key, existing);
+    }
+  }
+  const dynamicSummaryMetrics = Array.from(metricMap.values()).slice(0, 4);
+  const showLegacySalesSummary =
+    dynamicSummaryMetrics.length === 0 &&
+    (teamTargetVisits > 0 ||
+      teamAchievedVisits > 0 ||
+      teamTargetBookings > 0 ||
+      teamAchievedBookings > 0 ||
+      teamTargetRevenue > 0 ||
+      teamAchievedRevenue > 0);
+
   return (
     <div className="space-y-4">
-      {/* Top Rollup Summary Cards */}
-      <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="p-2.5 rounded-xl border border-sky-100 bg-sky-50/50">
-          <span className="text-[10px] font-bold uppercase text-sky-800 block">Team Visits</span>
-          <span className="text-sm sm:text-base font-black text-sky-950">
-            {teamAchievedVisits} <span className="text-[10px] text-sky-600 font-normal">/ {teamTargetVisits}</span>
-          </span>
-          <div className="mt-1 h-1.5 w-full rounded-full bg-sky-200 overflow-hidden">
-            <div
-              className="h-full bg-[#0284c7] rounded-full"
-              style={{
-                width: `${Math.min(100, teamTargetVisits > 0 ? (teamAchievedVisits / teamTargetVisits) * 100 : 0)}%`,
-              }}
-            />
-          </div>
+      {/* Top Rollup Summary Cards (Dynamic per assigned team deliverables) */}
+      {dynamicSummaryMetrics.length > 0 ? (
+        <div
+          className={`grid gap-2 text-center ${
+            dynamicSummaryMetrics.length === 1
+              ? "grid-cols-1"
+              : dynamicSummaryMetrics.length === 2
+                ? "grid-cols-2"
+                : dynamicSummaryMetrics.length === 4
+                  ? "grid-cols-2 sm:grid-cols-4"
+                  : "grid-cols-1 sm:grid-cols-3"
+          }`}
+        >
+          {dynamicSummaryMetrics.map((dm, idx) => {
+            const pct = Math.min(100, dm.target > 0 ? (dm.achieved / dm.target) * 100 : 0);
+            const isInr = dm.unit.toUpperCase() === "INR";
+            const palette =
+              idx % 3 === 0
+                ? { box: "border-indigo-100 bg-indigo-50/50", title: "text-indigo-800", val: "text-indigo-950", sub: "text-indigo-600", track: "bg-indigo-200", bar: "bg-indigo-600" }
+                : idx % 3 === 1
+                  ? { box: "border-sky-100 bg-sky-50/50", title: "text-sky-800", val: "text-sky-950", sub: "text-sky-600", track: "bg-sky-200", bar: "bg-[#0284c7]" }
+                  : { box: "border-emerald-100 bg-emerald-50/50", title: "text-emerald-800", val: "text-emerald-950", sub: "text-emerald-600", track: "bg-emerald-200", bar: "bg-emerald-600" };
+            return (
+              <div key={`${dm.title}-${idx}`} className={`p-2.5 rounded-xl border ${palette.box}`}>
+                <span className={`text-[10px] font-bold uppercase block truncate ${palette.title}`}>
+                  {dm.title}
+                </span>
+                <span className={`text-xs sm:text-sm font-black block mt-0.5 truncate ${palette.val}`}>
+                  {isInr ? formatCurrency(dm.achieved) : dm.achieved}{" "}
+                  <span className={`text-[10px] font-normal ${palette.sub}`}>
+                    / {isInr ? formatCurrency(dm.target) : `${dm.target} ${dm.unit}`}
+                  </span>
+                </span>
+                <div className={`mt-1.5 h-1.5 w-full rounded-full overflow-hidden ${palette.track}`}>
+                  <div className={`h-full rounded-full ${palette.bar}`} style={{ width: `${pct}%` }} />
+                </div>
+              </div>
+            );
+          })}
         </div>
+      ) : showLegacySalesSummary ? (
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="p-2.5 rounded-xl border border-sky-100 bg-sky-50/50">
+            <span className="text-[10px] font-bold uppercase text-sky-800 block">Team Visits</span>
+            <span className="text-sm sm:text-base font-black text-sky-950">
+              {teamAchievedVisits} <span className="text-[10px] text-sky-600 font-normal">/ {teamTargetVisits}</span>
+            </span>
+            <div className="mt-1 h-1.5 w-full rounded-full bg-sky-200 overflow-hidden">
+              <div
+                className="h-full bg-[#0284c7] rounded-full"
+                style={{
+                  width: `${Math.min(100, teamTargetVisits > 0 ? (teamAchievedVisits / teamTargetVisits) * 100 : 0)}%`,
+                }}
+              />
+            </div>
+          </div>
 
-        <div className="p-2.5 rounded-xl border border-indigo-100 bg-indigo-50/50">
-          <span className="text-[10px] font-bold uppercase text-indigo-800 block">Team Bookings</span>
-          <span className="text-sm sm:text-base font-black text-indigo-950">
-            {teamAchievedBookings} <span className="text-[10px] text-indigo-600 font-normal">/ {teamTargetBookings}</span>
-          </span>
-          <div className="mt-1 h-1.5 w-full rounded-full bg-indigo-200 overflow-hidden">
-            <div
-              className="h-full bg-indigo-600 rounded-full"
-              style={{
-                width: `${Math.min(100, teamTargetBookings > 0 ? (teamAchievedBookings / teamTargetBookings) * 100 : 0)}%`,
-              }}
-            />
+          <div className="p-2.5 rounded-xl border border-indigo-100 bg-indigo-50/50">
+            <span className="text-[10px] font-bold uppercase text-indigo-800 block">Team Bookings</span>
+            <span className="text-sm sm:text-base font-black text-indigo-950">
+              {teamAchievedBookings} <span className="text-[10px] text-indigo-600 font-normal">/ {teamTargetBookings}</span>
+            </span>
+            <div className="mt-1 h-1.5 w-full rounded-full bg-indigo-200 overflow-hidden">
+              <div
+                className="h-full bg-indigo-600 rounded-full"
+                style={{
+                  width: `${Math.min(100, teamTargetBookings > 0 ? (teamAchievedBookings / teamTargetBookings) * 100 : 0)}%`,
+                }}
+              />
+            </div>
           </div>
-        </div>
 
-        <div className="p-2.5 rounded-xl border border-emerald-100 bg-emerald-50/50">
-          <span className="text-[10px] font-bold uppercase text-emerald-800 block">Team Revenue</span>
-          <span className="text-xs sm:text-sm font-black text-emerald-950 truncate block">
-            {formatCurrency(teamAchievedRevenue)}
-          </span>
-          <div className="mt-1 h-1.5 w-full rounded-full bg-emerald-200 overflow-hidden">
-            <div
-              className="h-full bg-emerald-600 rounded-full"
-              style={{
-                width: `${Math.min(100, teamTargetRevenue > 0 ? (teamAchievedRevenue / teamTargetRevenue) * 100 : 0)}%`,
-              }}
-            />
+          <div className="p-2.5 rounded-xl border border-emerald-100 bg-emerald-50/50">
+            <span className="text-[10px] font-bold uppercase text-emerald-800 block">Team Revenue</span>
+            <span className="text-xs sm:text-sm font-black text-emerald-950 truncate block">
+              {formatCurrency(teamAchievedRevenue)}
+            </span>
+            <div className="mt-1 h-1.5 w-full rounded-full bg-emerald-200 overflow-hidden">
+              <div
+                className="h-full bg-emerald-600 rounded-full"
+                style={{
+                  width: `${Math.min(100, teamTargetRevenue > 0 ? (teamAchievedRevenue / teamTargetRevenue) * 100 : 0)}%`,
+                }}
+              />
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
 
       {/* Side-by-side Member Performance Comparison Visual Bars */}
       <div className="space-y-2.5">
@@ -301,6 +380,7 @@ export function TeamLeaderComparisonChart({
               : score >= 50
                 ? "bg-amber-100 text-amber-800"
                 : "bg-rose-100 text-rose-800";
+          const memberItems = m.items ?? [];
 
           return (
             <div
@@ -325,17 +405,43 @@ export function TeamLeaderComparisonChart({
                 />
               </div>
 
-              {/* Targets Summary Line */}
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] pt-1 border-t border-[var(--line)] text-[var(--muted)]">
-                <span>
-                  Visits: <strong className="text-[var(--ink)]">{m.visits}/{m.targetVisits}</strong>
-                </span>
-                <span>
-                  Bookings: <strong className="text-[var(--ink)]">{m.bookings}/{m.targetBookings}</strong>
-                </span>
-                <span>
-                  Rev: <strong className="text-emerald-700">{formatCurrency(m.revenue)}</strong>
-                </span>
+              {/* Dynamic Assigned Targets Summary Line */}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] pt-1 border-t border-[var(--line)] text-[var(--muted)]">
+                {memberItems.length > 0 ? (
+                  memberItems.map((it) => {
+                    const isInr = (it.unit || "").toUpperCase() === "INR";
+                    return (
+                      <span key={it.id}>
+                        {it.title}:{" "}
+                        <strong className={isInr ? "text-emerald-700" : "text-[var(--ink)]"}>
+                          {isInr
+                            ? `${formatCurrency(it.achievedValue)}/${formatCurrency(it.targetValue)}`
+                            : `${it.achievedValue}/${it.targetValue} ${it.unit}`}
+                        </strong>
+                      </span>
+                    );
+                  })
+                ) : m.targetVisits > 0 || m.targetBookings > 0 || m.targetRevenue > 0 ? (
+                  <>
+                    {m.targetVisits > 0 && (
+                      <span>
+                        Visits: <strong className="text-[var(--ink)]">{m.visits}/{m.targetVisits}</strong>
+                      </span>
+                    )}
+                    {m.targetBookings > 0 && (
+                      <span>
+                        Bookings: <strong className="text-[var(--ink)]">{m.bookings}/{m.targetBookings}</strong>
+                      </span>
+                    )}
+                    {m.targetRevenue > 0 && (
+                      <span>
+                        Rev: <strong className="text-emerald-700">{formatCurrency(m.revenue)}</strong>
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span>No deliverable target assigned yet</span>
+                )}
               </div>
             </div>
           );
