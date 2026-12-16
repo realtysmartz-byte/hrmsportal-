@@ -614,13 +614,13 @@ export const attendanceRouter = router({
       if (input.isMockLocation) {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "Fake GPS / Mock Location detected! Please disable mock location apps in your device settings to clock in.",
+          message: "Mock location detected. Please turn off fake GPS.",
         });
       }
       if ((input.lat === 0 && input.lng === 0) || Math.abs(input.lat) > 90 || Math.abs(input.lng) > 180) {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "Invalid GPS coordinates detected. Please turn on device GPS for an accurate location fix.",
+          message: "Invalid GPS location. Please enable GPS and try again.",
         });
       }
 
@@ -661,10 +661,9 @@ export const attendanceRouter = router({
       const withinGeofence = geo.withinGeofence;
 
       if (!withinGeofence || !workLocation) {
-        const names = geo.sites.map((s) => s.name).join(" or ");
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: `Punch-in blocked: you are ~${Math.round(geo.distanceM)}m from ${geo.nearest.name}. You must be within ${geo.nearest.radiusM}m of ${names}.`,
+          message: `You are outside the boundary (~${Math.round(geo.distanceM)}m away).`,
         });
       }
 
@@ -897,7 +896,7 @@ export const attendanceRouter = router({
         );
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: `You just clocked in! Please wait ${waitSec}s before clocking out (accidental double-tap prevented).`,
+          message: `Just clocked in. Please wait ${waitSec}s before clocking out.`,
         });
       }
 

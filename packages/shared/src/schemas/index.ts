@@ -127,13 +127,13 @@ export const checkInOutSchema = z.object({
   if (t > now + allowedClockSkewMs) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      message: "Device clock appears ahead of server time. Please enable Automatic Date & Time and retry.",
+      message: "Please check your device time settings and try again.",
       path: ["fixTimestamp"],
     });
   } else if (now - t > 10 * 60_000) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      message: "GPS location is outdated — please tap Refresh GPS and try again.",
+      message: "Location expired. Please refresh GPS and try again.",
       path: ["fixTimestamp"],
     });
   }
