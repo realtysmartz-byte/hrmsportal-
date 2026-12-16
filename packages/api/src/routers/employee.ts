@@ -885,16 +885,14 @@ export const employeeRouter = router({
         throw new TRPCError({ code: "NOT_FOUND", message: "Employee not found" });
       }
 
-      if (data.email && data.email !== existing.email) {
-        const normalizedInputEmail = data.email?.trim().toLowerCase();
-        if (
-          normalizedInputEmail &&
-          normalizedInputEmail !== existing.email.trim().toLowerCase()
-        ) {
-          const emailTaken = await ctx.prisma.employee.findUnique({
-            where: { email: data.email },
-            where: { email: normalizedInputEmail },
-          });
+            const normalizedInputEmail = data.email?.trim().toLowerCase();
+            if(
+              normalizedInputEmail &&
+            normalizedInputEmail !== existing.email.trim().toLowerCase()
+          ) {
+            const emailTaken = await ctx.prisma.employee.findUnique({
+              where: { email: normalizedInputEmail },
+            });
           if (emailTaken) {
             throw new TRPCError({
               code: "CONFLICT",
@@ -928,7 +926,6 @@ export const employeeRouter = router({
         if (data.employeeCode) updateData.employeeCode = data.employeeCode;
         if (data.firstName !== undefined) updateData.firstName = data.firstName;
         if (data.lastName !== undefined) updateData.lastName = data.lastName;
-        if (data.email !== undefined) updateData.email = data.email;
         if (normalizedInputEmail !== undefined) updateData.email = normalizedInputEmail;
         if (data.phone !== undefined) updateData.phone = data.phone || null;
         if (data.gender !== undefined) updateData.gender = data.gender || null;
