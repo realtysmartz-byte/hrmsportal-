@@ -92,6 +92,7 @@ type EmployeeFormProps = {
 
 export function EmployeeForm({ mode, employeeId, initial, onCreated }: EmployeeFormProps) {
   const router = useRouter();
+  const utils = trpc.useUtils();
   const searchParams = useSearchParams();
   const pageParam = searchParams.get("page") || (typeof window !== "undefined" ? sessionStorage.getItem("admin_employees_page") : null);
   const pageQuery = pageParam && Number(pageParam) > 1 ? `?page=${pageParam}` : "";
@@ -189,24 +190,39 @@ export function EmployeeForm({ mode, employeeId, initial, onCreated }: EmployeeF
   }, [managers, managerSearch, employeeId]);
 
   const createMutation = trpc.employee.create.useMutation({
-    onSuccess: (emp) => {
-      onCreated?.();
-      router.push(`/admin-portal/employees/${emp.id}${pageQuery}`);
-    },
-    onError: (err) => setError(userFacingErrorMessage(err)),
+      onSuccess: async (emp) => {
+        await Promise.allSettled([
+          utils.employee.list.invalidate(),
+          utils.department.list.invalidate(),
+          utils.employee.managerOptions.invalidate(),
+        ]);
+        onCreated?.();
+        router.push(`/admin-portal/employees/${emp.id}${pageQuery}`);
+        router.refresh();
+      },
+        onError: (err) => setError(userFacingErrorMessage(err)),
   });
 
   const updateMutation = trpc.employee.update.useMutation({
-    onSuccess: (emp) => {
-      if (emp.statusEmailSent === false) {
-        setError(
-          "Employee details were saved, but the status email could not be sent. Check SMTP configuration and server mail logs."
-        );
-        return;
-      }
-      router.push(`/admin-portal/employees/${emp.id}${pageQuery}`);
-    },
-    onError: (err) => setError(userFacingErrorMessage(err)),
+      onSuccess: async (emp) => {
+        await Promise.allSettled([
+          utils.employee.byId.invalidate({ id: emp.id }),
+          utils.employee.profileHub.invalidate({ id: emp.id }),
+          utils.employee.list.invalidate(),
+          utils.department.list.invalidate(),
+          utils.employee.managerOptions.invalidate(),
+          utils.target.invalidate(),
+        ]);
+        if (emp.statusEmailSent === false) {
+          setError(
+            "Employee details were saved, but the status email could not be sent. Check SMTP configuration and server mail logs."
+          );
+          return;
+        }
+        router.push(`/admin-portal/employees/${emp.id}${pageQuery}`);
+        router.refresh();
+      },
+        onError: (err) => setError(userFacingErrorMessage(err)),
   });
 
   async function onPhotoSelected(e: React.ChangeEvent<HTMLInputElement>) {

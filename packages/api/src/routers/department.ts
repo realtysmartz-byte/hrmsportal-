@@ -29,7 +29,7 @@ export const departmentRouter = router({
     .mutation(async ({ ctx, input }) => {
       const orgId = ctx.session.user.organizationId || "org_default_realty";
       const existing = await ctx.prisma.department.findFirst({
-        where: { name: input.name, organizationId: orgId },
+        where: { name: { equals: input.name, mode: "insensitive" }, organizationId: orgId },
       });
       if (existing) {
         throw new TRPCError({
@@ -57,7 +57,11 @@ export const departmentRouter = router({
       }
 
       const nameTaken = await ctx.prisma.department.findFirst({
-        where: { name: input.name, organizationId: orgId, NOT: { id: input.id } },
+        where: {
+          name: { equals: input.name, mode: "insensitive" },
+          organizationId: orgId,
+          NOT: { id: input.id },
+        },
       });
       if (nameTaken) {
         throw new TRPCError({

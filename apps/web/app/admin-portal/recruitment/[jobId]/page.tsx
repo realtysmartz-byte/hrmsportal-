@@ -4,6 +4,7 @@ import { userFacingErrorMessage } from "@/lib/user-facing-error";
 import Link from "next/link";
 import { FormEvent, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -50,6 +51,13 @@ export default function JobDetailPage() {
   });
   const updateStage = trpc.recruitment.updateStage.useMutation({
     onSuccess: () => utils.recruitment.jobById.invalidate({ id: params.jobId }),
+  });
+  const deleteCandidate = trpc.recruitment.deleteCandidate.useMutation({
+    onSuccess: () => {
+      void utils.recruitment.jobById.invalidate({ id: params.jobId });
+      void utils.recruitment.jobList.invalidate();
+    },
+    onError: (err) => setError(userFacingErrorMessage(err)),
   });
 
   const byStage = useMemo(() => {
@@ -207,68 +215,84 @@ export default function JobDetailPage() {
 
       <div className="flex gap-3 overflow-x-auto pb-2">
         {PIPELINE_STAGES.map((stage) => (
-            <div
-              key={stage}
-              className="w-64 shrink-0 rounded-xl border border-neutral-200 bg-neutral-50/80"
-            >
-              <div className="border-b border-neutral-200 px-3 py-2">
-                <p className="text-caption font-semibold text-neutral-600">
-                  {stage.replace("_", " ")} ({byStage[stage]?.length ?? 0})
-                </p>
-              </div>
-              <div className="space-y-2 p-2">
-                {(byStage[stage] ?? []).map((c) => (
-                  <div
-                    key={c.id}
-                    className="rounded-xl border border-neutral-200 bg-white p-3"
-                  >
+          <div
+            key={stage}
+            className="w-64 shrink-0 rounded-xl border border-neutral-200 bg-neutral-50/80"
+          >
+            <div className="border-b border-neutral-200 px-3 py-2">
+              <p className="text-caption font-semibold text-neutral-600">
+                {stage.replace("_", " ")} ({byStage[stage]?.length ?? 0})
+              </p>
+            </div>
+            <div className="space-y-2 p-2">
+              {(byStage[stage] ?? []).map((c) => (
+                <div
+                  key={c.id}
+                  className="rounded-xl border border-neutral-200 bg-white p-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
                     <Link
                       href={`/admin-portal/recruitment/${params.jobId}/candidates/${c.id}`}
-                      className="font-medium text-teal-800 hover:underline"
+                      className="font-medium text-teal-800 hover:underline min-w-0 truncate"
                     >
                       {c.fullName}
                     </Link>
-                    <p className="text-caption text-neutral-500">
-                      {c.source}
-                      {c.referredBy
-                        ? ` · ref ${c.referredBy.firstName}`
-                        : ""}
-                    </p>
-                    <Select
-                      className="mt-2 h-9 text-caption"
-                      value={c.currentStage}
-                      onChange={(e) =>
-                        updateStage.mutate({
-                          id: c.id,
-                          currentStage: e.target
-                            .value as (typeof PIPELINE_STAGES)[number],
-                        })
+                    <button
+                      type="button"
+                      disabled={deleteCandidate.isLoading}
+                      onClick={() => {
+                        if (confirm(`Delete candidate "${c.fullName}"?`)) {
+                          deleteCandidate.mutate({ id: c.id });
+                        }
+                      }}
+                      className="p-1 rounded text-neutral-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0 disabled:opacity-40"
+                      title="Delete candidate"
+                      aria-label={`Delete ${c.fullName}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <p className="text-caption text-neutral-500">
+                    {c.source}
+                    {c.referredBy
+                      ? ` · ref ${c.referredBy.firstName}`
+                      : ""}
+                  </p>
+                  <Select
+                    className="mt-2 h-9 text-caption"
+                    value={c.currentStage}
+                    onChange={(e) =>
+                      updateStage.mutate({
+                        id: c.id,
+                        currentStage: e.target
+                          .value as (typeof PIPELINE_STAGES)[number],
+                      })
+                    }
+                  >
+                    {PIPELINE_STAGES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </Select>
+                  {c.currentStage === "OFFER" && (
+                    <Button
+                      size="sm"
+                      className="mt-2 w-full"
+                      onClick={() =>
+                        router.push(
+                          `/admin-portal/employees/new?hireFrom=${c.id}&name=${encodeURIComponent(c.fullName)}&email=${encodeURIComponent(c.email)}&phone=${encodeURIComponent(c.phone)}`
+                        )
                       }
                     >
-                      {PIPELINE_STAGES.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </Select>
-                    {c.currentStage === "OFFER" && (
-                      <Button
-                        size="sm"
-                        className="mt-2 w-full"
-                        onClick={() =>
-                          router.push(
-                            `/admin-portal/employees/new?hireFrom=${c.id}&name=${encodeURIComponent(c.fullName)}&email=${encodeURIComponent(c.email)}&phone=${encodeURIComponent(c.phone)}`
-                          )
-                        }
-                      >
-                        Mark as Hired → Create employee
-                      </Button>
-                    )}
-                  </div>
-                ))}
-              </div>
+                      Mark as Hired → Create employee
+                    </Button>
+                  )}
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
+        ))}
       </div>
     </div>
   );

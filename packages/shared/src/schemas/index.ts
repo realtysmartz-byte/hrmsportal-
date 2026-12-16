@@ -41,6 +41,7 @@ export const createEmployeeSchema = z.object({
   profilePhotoUrl: z
     .union([
       z.string().url().max(2048),
+      z.string().trim().max(2048).regex(/^\/[^\s]*$/, "Invalid photo path"),
       z
         .string()
         .max(200_000, "Photo is too large")

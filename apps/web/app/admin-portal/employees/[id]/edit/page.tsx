@@ -38,6 +38,7 @@ export default function EditEmployeePage() {
       emergencyContactPhone: emp.emergencyContactPhone ?? "",
       bloodGroup: emp.bloodGroup ?? "",
       role: emp.role,
+      companyName: emp.companyName ?? "Realty Smartz",
       designationId: emp.designationId ?? "",
       departmentId: emp.departmentId ?? "",
       managerId: emp.managerId ?? "",

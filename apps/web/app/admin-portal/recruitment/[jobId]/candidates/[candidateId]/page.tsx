@@ -4,6 +4,7 @@ import { userFacingErrorMessage } from "@/lib/user-facing-error";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,6 +34,16 @@ export default function CandidateDetailPage() {
   const updateStage = trpc.recruitment.updateStage.useMutation({
     onSuccess: () =>
       utils.recruitment.candidateById.invalidate({ id: params.candidateId }),
+  });
+  const deleteCandidate = trpc.recruitment.deleteCandidate.useMutation({
+    onSuccess: async () => {
+      await Promise.allSettled([
+        utils.recruitment.jobById.invalidate({ id: params.jobId }),
+        utils.recruitment.jobList.invalidate(),
+      ]);
+      router.push(`/admin-portal/recruitment/${params.jobId}`);
+    },
+    onError: (err) => setError(userFacingErrorMessage(err)),
   });
   const addNote = trpc.recruitment.addNote.useMutation({
     onSuccess: () => {
@@ -101,6 +112,20 @@ export default function CandidateDetailPage() {
               Mark as Hired
             </Button>
           )}
+          <Button
+            type="button"
+            variant="outline"
+            disabled={deleteCandidate.isLoading}
+            onClick={() => {
+              if (confirm(`Delete candidate "${c.fullName}"?`)) {
+                deleteCandidate.mutate({ id: c.id });
+              }
+            }}
+            className="text-rose-600 border-rose-200 hover:bg-rose-50 gap-1.5"
+          >
+            <Trash2 className="h-4 w-4" />
+            {deleteCandidate.isLoading ? "Deleting..." : "Delete"}
+          </Button>
         </div>
       </div>
 

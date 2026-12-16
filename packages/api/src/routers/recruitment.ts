@@ -332,6 +332,29 @@ export const recruitmentRouter = router({
       });
     }),
 
+  deleteCandidate: hrAdminProcedure
+    .input(z.object({ id: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      const orgId = ctx.session.user.organizationId || "org_default_realty";
+      const candidate = await ctx.prisma.candidate.findUnique({
+        where: { id: input.id },
+        include: {
+          jobPosting: {
+            select: { postedBy: { select: { organizationId: true } } },
+          },
+        },
+      });
+      if (!candidate || candidate.jobPosting.postedBy.organizationId !== orgId) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Candidate not found" });
+      }
+      await ctx.prisma.$transaction(async (tx) => {
+        await tx.interviewRound.deleteMany({ where: { candidateId: input.id } });
+        await tx.candidateNote.deleteMany({ where: { candidateId: input.id } });
+        await tx.candidate.delete({ where: { id: input.id } });
+      });
+      return { success: true };
+    }),
+
   addNote: hrAdminProcedure
     .input(addCandidateNoteSchema)
     .mutation(async ({ ctx, input }) => {

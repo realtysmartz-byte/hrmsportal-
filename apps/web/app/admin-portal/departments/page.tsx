@@ -45,7 +45,8 @@ export default function DepartmentsPage() {
     onSuccess: () => {
       setName("");
       setError("");
-      utils.department.list.invalidate();
+      void utils.department.list.invalidate();
+      void utils.employee.list.invalidate();
     },
     onError: (err) => setError(userFacingErrorMessage(err)),
   });
@@ -54,13 +55,21 @@ export default function DepartmentsPage() {
     onSuccess: () => {
       setEditingId(null);
       setError("");
-      utils.department.list.invalidate();
+      void utils.department.list.invalidate();
+      void utils.employee.list.invalidate();
+      void utils.employee.byId.invalidate();
+      void utils.employee.profileHub.invalidate();
+      void utils.target.invalidate();
     },
     onError: (err) => setError(userFacingErrorMessage(err)),
   });
 
   const deleteMutation = trpc.department.delete.useMutation({
-    onSuccess: () => utils.department.list.invalidate(),
+    onSuccess: () => {
+      setError("");
+      void utils.department.list.invalidate();
+      void utils.employee.list.invalidate();
+    },
     onError: (err) => setError(userFacingErrorMessage(err)),
   });
 
@@ -157,13 +166,16 @@ export default function DepartmentsPage() {
                       />
                       <button
                         type="button"
-                        onClick={() =>
+                        disabled={updateMutation.isLoading || !editName.trim()}
+                        onClick={() => {
+                          if (!editName.trim() || updateMutation.isLoading) return;
+                          setError("");
                           updateMutation.mutate({
                             id: dept.id,
                             name: editName.trim(),
-                          })
-                        }
-                        className="rounded-lg bg-emerald-600 p-2 text-white hover:bg-emerald-700"
+                          });
+                        }}
+                        className="rounded-lg bg-emerald-600 p-2 text-white hover:bg-emerald-700 disabled:opacity-50"
                         title="Save changes"
                       >
                         <Check className="h-3.5 w-3.5" />
@@ -201,6 +213,7 @@ export default function DepartmentsPage() {
                         <button
                           type="button"
                           onClick={() => {
+                            setError("");
                             setEditingId(dept.id);
                             setEditName(dept.name);
                           }}
@@ -227,9 +240,9 @@ export default function DepartmentsPage() {
                 </TableCell>
               </TableRow>
             ))}
-          </TableBody>
-        </Table>
-      </div>
+        </TableBody>
+      </Table>
     </div>
+    </div >
   );
 }
