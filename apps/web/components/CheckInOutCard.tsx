@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MapPin, Loader2, AlertCircle, CalendarClock, ArrowDownLeft, Sparkles, RefreshCw } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { trpc } from "@/lib/trpc";
@@ -28,6 +28,7 @@ import {
   getISTDateParts,
 } from "@realty-smartz/shared";
 import { cn } from "@/lib/utils";
+import { ClockInMapModal, type ClockInPayload } from "@/components/ClockInMapModal";
 
 function formatDuration(totalSeconds: number) {
   const h = Math.floor(totalSeconds / 3600);
@@ -68,6 +69,11 @@ export function CheckInOutCard() {
   const [punchQuote, setPunchQuote] = useState<string | null>(null);
   const [gpsStatus, setGpsStatus] = useState<"active" | "ready" | "denied" | "prompt" | "unsupported">("prompt");
   const [refreshingGps, setRefreshingGps] = useState(false);
+  const [justCheckedIn, setJustCheckedIn] = useState(false);
+  const [confirmEarlyOut, setConfirmEarlyOut] = useState(false);
+  const [showClockInMap, setShowClockInMap] = useState(false);
+  const punchLockRef = useRef(false);
+  const justCheckedInTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   async function handleCardRefresh() {
     if (refreshingGps || busy) return;
@@ -158,7 +164,10 @@ export function CheckInOutCard() {
 
   useEffect(() => {
     startPunchLocationPrewarm();
-    return () => stopPunchLocationPrewarm();
+    return () => {
+      stopPunchLocationPrewarm();
+      if (justCheckedInTimerRef.current) clearTimeout(justCheckedInTimerRef.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -169,11 +178,23 @@ export function CheckInOutCard() {
 
   const onCheckInSuccess = (res?: { quote?: string | null; status?: string }) => {
     setError("");
+    setConfirmEarlyOut(false);
+    setJustCheckedIn(true);
+    if (justCheckedInTimerRef.current) clearTimeout(justCheckedInTimerRef.current);
+    justCheckedInTimerRef.current = setTimeout(() => setJustCheckedIn(false), 8_000);
     const now = new Date();
     if (res?.quote) {
       setPunchQuote(res.quote);
     }
     utils.attendance.today.setData(undefined, (old) => {
+      const tempPunch = {
+        id: "temp-" + Date.now(),
+        checkInTime: now,
+        checkOutTime: null,
+        attendanceLogId: old?.id ?? "temp",
+        checkInAddress: null,
+        checkOutAddress: null,
+      };
       if (!old) {
         return {
           id: "optimistic-" + Date.now(),
@@ -193,16 +214,19 @@ export function CheckInOutCard() {
           notes: null,
           createdAt: now,
           updatedAt: now,
-          punches: [{ id: "temp", checkInTime: now, checkOutTime: null, attendanceLogId: "temp", checkInAddress: null, checkOutAddress: null }],
+          punches: [tempPunch],
           quote: res?.quote ?? null,
         } as unknown as typeof old;
       }
+      const prevPunches = ((old as { punches?: unknown[] }).punches ?? []) as Array<{ checkOutTime?: unknown }>;
+      const hasOpenPunch = prevPunches.some((p) => !p.checkOutTime);
       return {
         ...old,
         checkInTime: old.checkInTime || now,
         checkOutTime: null,
         status: (res?.status as any) || old.status,
         quote: res?.quote ?? old.quote,
+        punches: hasOpenPunch ? prevPunches : [...prevPunches, tempPunch],
       } as unknown as typeof old;
     });
     void utils.attendance.today.invalidate();
@@ -212,6 +236,8 @@ export function CheckInOutCard() {
 
   const onCheckOutSuccess = () => {
     setError("");
+    setJustCheckedIn(false);
+    setConfirmEarlyOut(false);
     const now = new Date();
     utils.attendance.today.setData(undefined, (old) => {
       if (!old) return old;
@@ -228,8 +254,40 @@ export function CheckInOutCard() {
   const checkIn = trpc.attendance.checkIn.useMutation({ onSuccess: onCheckInSuccess });
   const checkOut = trpc.attendance.checkOut.useMutation({ onSuccess: onCheckOutSuccess });
 
-  async function punch(mode: "in" | "out") {
-    if (busy) return;
+  async function handleConfirmClockInFromMap(payload: ClockInPayload) {
+    if (punchLockRef.current || busy) return;
+    punchLockRef.current = true;
+    setError("");
+    setBusy(true);
+    setPhase("saving");
+    try {
+      setGpsStatus("active");
+      const res = await checkIn.mutateAsync(payload);
+      try { localStorage.setItem("rs_last_location_ping_at", String(Date.now())); } catch { }
+      if (res && "quote" in res && typeof res.quote === "string") {
+        setPunchQuote(res.quote);
+      }
+      const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      void startNativeDutyTracking({
+        employeeId: session?.user?.id,
+        employeeEmail: session?.user?.email ?? undefined,
+      });
+      void notifyClockIn({
+        employeeName: session?.user?.name || undefined,
+        timeStr,
+        locationName: "Realty Smartz Pvt Ltd",
+      });
+      setShowClockInMap(false);
+    } finally {
+      punchLockRef.current = false;
+      setBusy(false);
+      setPhase("idle");
+    }
+  }
+
+  async function punch(mode: "in" | "out", confirmedEarly = false) {
+    if (punchLockRef.current || busy) return;
+    if (mode === "out" && justCheckedIn) return;
     setError("");
 
     if (mode === "in") {
@@ -238,12 +296,25 @@ export function CheckInOutCard() {
         setError("Clock-in is not allowed after 7:00 PM. Shift ends at 7:00 PM.");
         return;
       }
+      setShowClockInMap(true);
+      return;
     }
 
+    if (mode === "out" && !confirmedEarly && activeElapsedSec < 5 * 60) {
+      setConfirmEarlyOut(true);
+      return;
+    }
+
+    punchLockRef.current = true;
+    setConfirmEarlyOut(false);
     setBusy(true);
     setPhase("locating");
     try {
-      const fix = await acquirePunchFix();
+      let fix = await acquirePunchFix();
+      if (Date.now() - fix.timestamp > 120_000) {
+        clearStoredPunchFix();
+        fix = await acquirePunchFix({ forceFresh: true });
+      }
       const lat = fix.lat;
       const lng = fix.lng;
       const isMockLocation = await getNativeMockLocationFlag(fix);
@@ -266,35 +337,17 @@ export function CheckInOutCard() {
         isMockLocation,
       };
 
-      setGpsStatus(mode === "in" ? "active" : "ready");
-      if (mode === "in") {
-        const res = await checkIn.mutateAsync(payload);
-        try { localStorage.setItem("rs_last_location_ping_at", String(Date.now())); } catch { }
-        if (res && "quote" in res && typeof res.quote === "string") {
-          setPunchQuote(res.quote);
-        }
-        const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-        void startNativeDutyTracking({
-          employeeId: session?.user?.id,
-          employeeEmail: session?.user?.email ?? undefined,
-        });
-        void notifyClockIn({
-          employeeName: session?.user?.name || undefined,
-          timeStr,
-          locationName: "Realty Smartz Pvt Ltd",
-        });
-      } else {
-        await checkOut.mutateAsync(payload);
-        try { localStorage.setItem("rs_last_location_ping_at", String(Date.now())); } catch { }
-        const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-        const durationStr = elapsed > 0 ? formatDuration(elapsed) : undefined;
-        void stopNativeDutyTracking();
-        void notifyClockOut({
-          employeeName: session?.user?.name || undefined,
-          timeStr,
-          durationStr,
-        });
-      }
+      setGpsStatus("ready");
+      await checkOut.mutateAsync(payload);
+      try { localStorage.setItem("rs_last_location_ping_at", String(Date.now())); } catch { }
+      const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const durationStr = elapsed > 0 ? formatDuration(elapsed) : undefined;
+      void stopNativeDutyTracking();
+      void notifyClockOut({
+        employeeName: session?.user?.name || undefined,
+        timeStr,
+        durationStr,
+      });
     } catch (err: unknown) {
       clearStoredPunchFix();
       if ((err as { code?: number })?.code === 1) {
@@ -308,6 +361,7 @@ export function CheckInOutCard() {
       setError(message);
       if (!(err instanceof TRPCClientError)) toast("error", message);
     } finally {
+      punchLockRef.current = false;
       setBusy(false);
       setPhase("idle");
     }
@@ -455,14 +509,42 @@ export function CheckInOutCard() {
         <div className="w-full h-[54px] my-4 mb-3.5 rounded-[4px] bg-[var(--soft)] text-[var(--muted)] border border-[var(--line)] text-[14px] font-semibold flex items-center justify-center gap-2 select-none cursor-not-allowed">
           Shift ended at 7:00 PM · Clock-in closed
         </div>
+      ) : confirmEarlyOut && isOnDuty ? (
+        <div className="my-4 mb-3.5 rounded-[4px] border border-[var(--warn)]/40 bg-[var(--warn)]/10 p-3 space-y-2.5">
+          <div className="text-[12px] font-semibold text-[var(--ink)]">
+            You clocked in less than 5 minutes ago. Are you sure you want to Clock Out now?
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void punch("out", true)}
+              className="flex-1 h-9 rounded-[3px] bg-[var(--danger)] text-white text-[12px] font-semibold hover:brightness-95 transition-all cursor-pointer disabled:opacity-50"
+            >
+              {busy ? "Saving…" : "Yes, Clock Out"}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setConfirmEarlyOut(false)}
+              className="flex-1 h-9 rounded-[3px] border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] text-[12px] font-semibold hover:bg-[var(--soft)] transition-all cursor-pointer"
+            >
+              Stay Clocked In
+            </button>
+          </div>
+        </div>
       ) : (
         <button
           type="button"
-          disabled={busy || isLoading}
-          onClick={() => punch(isOnDuty ? "out" : "in")}
+          disabled={busy || isLoading || (isOnDuty && justCheckedIn)}
+          onClick={() => void punch(isOnDuty ? "out" : "in")}
           className={cn(
-            "w-full h-[54px] my-4 mb-3.5 border-0 text-white text-[16px] font-semibold cursor-pointer active:brightness-92 transition-all flex items-center justify-center gap-2 select-none",
-            isOnDuty ? "bg-[var(--danger)]" : "bg-[var(--accent)]"
+            "w-full h-[54px] my-4 mb-3.5 border-0 text-white text-[16px] font-semibold cursor-pointer active:brightness-92 transition-all flex items-center justify-center gap-2 select-none disabled:cursor-not-allowed",
+            isOnDuty && justCheckedIn
+              ? "bg-[var(--ok)] opacity-95"
+              : isOnDuty
+                ? "bg-[var(--danger)]"
+                : "bg-[var(--accent)]"
           )}
           style={{
             clipPath:
@@ -473,11 +555,13 @@ export function CheckInOutCard() {
           <span>
             {busyLabel
               ? busyLabel
-              : isOnDuty
-                ? "Clock Out"
-                : hasCompletedSession
-                  ? "Clock In Again"
-                  : "Clock In"}
+              : isOnDuty && justCheckedIn
+                ? "Clocked In ✓"
+                : isOnDuty
+                  ? "Clock Out"
+                  : hasCompletedSession
+                    ? "Clock In Again"
+                    : "Clock In"}
           </span>
         </button>
       )}
@@ -562,6 +646,24 @@ export function CheckInOutCard() {
           </div>
         </div>
       )}
+
+      <ClockInMapModal
+        open={showClockInMap}
+        sites={workLoc?.sites ?? []}
+        submitting={busy}
+        hasCompletedSession={hasCompletedSession}
+        onClose={() => {
+          if (!busy) setShowClockInMap(false);
+        }}
+        onConfirmClockIn={handleConfirmClockInFromMap}
+        onLocationDenied={() => {
+          setGpsStatus("denied");
+          reportLocationDisabled.mutate({
+            reason: "Location permission denied during punch attempt",
+            deviceInfo: navigator.userAgent,
+          });
+        }}
+      />
     </section>
   );
 }

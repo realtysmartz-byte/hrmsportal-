@@ -99,6 +99,7 @@ export const authOptions: NextAuthOptions = {
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
+        orgSlug: { label: "Workspace", type: "text" },
       },
       async authorize(credentials, req) {
         try {
@@ -109,12 +110,14 @@ export const authOptions: NextAuthOptions = {
           if (!parsed.success) return null;
 
           const emailKey = parsed.data.email;
+          const requestedSlug = credentials?.orgSlug?.toString().trim().toLowerCase() || null;
 
           const hostHeader =
             (req?.headers as Record<string, string> | undefined)?.["x-forwarded-host"] ||
             (req?.headers as Record<string, string> | undefined)?.["host"];
           const tenant = await getTenantFromHost(
-            typeof hostHeader === "string" ? hostHeader : undefined
+            typeof hostHeader === "string" ? hostHeader : undefined,
+            requestedSlug
           );
 
           let employee = await prisma.employee.findFirst({
@@ -201,7 +204,7 @@ export const authOptions: NextAuthOptions = {
             );
             if (attempt.locked) {
               throw new Error(
-                "Too many failed login attempts. Account temporarily locked for 15 minutes."
+                `Too many failed login attempts. Account temporarily locked for ${Math.ceil(attempt.retryAfterSeconds / 60)} minutes.`
               );
             }
             return null;

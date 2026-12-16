@@ -4,13 +4,14 @@ import { getTenantFromHost, invalidateTenantCache } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
 
-// Device/IP In-Memory Lockout Store (5 failed attempts => 5 minutes lockout)
+// Device/IP In-Memory Cooldown Store (isolated per deviceId so office Wi-Fi never locks coworkers)
 type LockoutRecord = {
   failedAttempts: number;
   lockedUntil: number; // timestamp in ms
 };
 
 const companyCodeLockTable = new Map<string, LockoutRecord>();
+const WORKSPACE_COOLDOWN_MS = 60 * 1000; // 60 seconds cooldown (prevents annoying 5-min lockouts)
 
 // Periodic cleanup of expired entries (every 60s)
 if (typeof setInterval !== "undefined") {
@@ -24,11 +25,13 @@ if (typeof setInterval !== "undefined") {
   }, 60_000).unref?.();
 }
 
-function getClientIdentifier(req: NextRequest): string {
+function getClientIdentifier(req: NextRequest): { key: string; hasDeviceId: boolean } {
   const forwarded = req.headers.get("x-forwarded-for");
   const ip = forwarded ? forwarded.split(",")[0].trim() : req.headers.get("x-real-ip") || "127.0.0.1";
-  const deviceId = req.headers.get("x-device-id") || req.nextUrl.searchParams.get("deviceId") || "";
-  return deviceId ? `${ip}:${deviceId}` : ip;
+  const deviceId = (req.headers.get("x-device-id") || req.nextUrl.searchParams.get("deviceId") || "").trim();
+  return deviceId
+    ? { key: `${ip}:${deviceId}`, hasDeviceId: true }
+    : { key: ip, hasDeviceId: false };
 }
 
 export async function GET(req: NextRequest) {
@@ -36,6 +39,7 @@ export async function GET(req: NextRequest) {
     const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
     const orgParam = req.nextUrl.searchParams.get("org");
     const isFresh = req.nextUrl.searchParams.get("fresh") === "1";
+    const isAutoLookup = req.nextUrl.searchParams.get("auto") === "1";
 
     if (isFresh) {
       invalidateTenantCache(orgParam || undefined);
@@ -44,16 +48,17 @@ export async function GET(req: NextRequest) {
     // 1. If user is verifying a specific company workspace code
     if (orgParam && orgParam.trim()) {
       const cleanSlug = orgParam.toLowerCase().trim();
-      const clientKey = getClientIdentifier(req);
+      const { key: clientKey, hasDeviceId } = getClientIdentifier(req);
+      const maxAttempts = hasDeviceId ? 10 : 30;
       const now = Date.now();
 
-      // Check if this device/IP is currently locked out
+      // Check if this device/IP is currently in cooldown
       const lockRecord = companyCodeLockTable.get(clientKey);
-      if (lockRecord && lockRecord.lockedUntil > now) {
+      if (lockRecord && lockRecord.lockedUntil > now && !isAutoLookup) {
         const remainingSeconds = Math.ceil((lockRecord.lockedUntil - now) / 1000);
         return NextResponse.json(
           {
-            error: `Too many invalid attempts. Your device is temporarily locked for 5 minutes. Please try again in ${Math.ceil(remainingSeconds / 60)} minute(s).`,
+            error: `Too many invalid workspace attempts. Please wait ${remainingSeconds} seconds and try again.`,
             retryAfterSeconds: remainingSeconds,
             locked: true,
           },
@@ -88,29 +93,35 @@ export async function GET(req: NextRequest) {
 
       // If company code is INVALID / NOT FOUND
       if (!org) {
+        if (isAutoLookup) {
+          return NextResponse.json(
+            { error: `Saved company code "${orgParam}" not found.`, notFound: true },
+            { status: 404 }
+          );
+        }
+
         const currentFailed =
           ((lockRecord && lockRecord.lockedUntil <= now) ? 0 : lockRecord?.failedAttempts || 0) + 1;
 
-        if (currentFailed >= 5) {
-          // Lock device for 5 minutes (300,000 ms)
-          const lockedUntil = now + 5 * 60 * 1000;
+        if (currentFailed >= maxAttempts) {
+          const lockedUntil = now + WORKSPACE_COOLDOWN_MS;
           companyCodeLockTable.set(clientKey, { failedAttempts: currentFailed, lockedUntil });
           return NextResponse.json(
             {
-              error: "Too many failed attempts. Your device has been locked for 5 minutes to prevent unauthorized access.",
-              retryAfterSeconds: 300,
+              error: "Too many invalid workspace attempts. Please wait 60 seconds and try again.",
+              retryAfterSeconds: Math.ceil(WORKSPACE_COOLDOWN_MS / 1000),
               locked: true,
             },
             {
               status: 429,
               headers: {
-                "Retry-After": "300",
+                "Retry-After": String(Math.ceil(WORKSPACE_COOLDOWN_MS / 1000)),
               },
             }
           );
         } else {
           companyCodeLockTable.set(clientKey, { failedAttempts: currentFailed, lockedUntil: 0 });
-          const attemptsLeft = 5 - currentFailed;
+          const attemptsLeft = maxAttempts - currentFailed;
           return NextResponse.json(
             {
               error: `Company code "${orgParam}" not found. Please verify with HR.`,

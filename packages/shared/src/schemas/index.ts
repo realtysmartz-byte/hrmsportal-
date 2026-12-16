@@ -123,17 +123,17 @@ export const checkInOutSchema = z.object({
 }).superRefine((val, ctx) => {
   const t = val.fixTimestamp.getTime();
   const now = Date.now();
-  const allowedClockSkewMs = 2 * 60_000;
+  const allowedClockSkewMs = 3 * 60_000;
   if (t > now + allowedClockSkewMs) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      message: "Location fix timestamp is more than 2 minutes in the future",
+      message: "Device clock appears ahead of server time. Please enable Automatic Date & Time and retry.",
       path: ["fixTimestamp"],
     });
-  } else if (now - t > 5 * 60_000) {
+  } else if (now - t > 10 * 60_000) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      message: "Location fix is older than 5 minutes — refresh GPS and try again",
+      message: "GPS location is outdated — please tap Refresh GPS and try again.",
       path: ["fixTimestamp"],
     });
   }

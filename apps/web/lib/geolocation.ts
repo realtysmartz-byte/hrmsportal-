@@ -18,6 +18,8 @@ export type StoredFix = {
 export type PunchFix = StoredFix & { accuracy: number };
 
 const FIX_MAX_AGE_MS = 60_000; // 60s prewarmed fix resolves in 0ms
+const HARD_FIX_MAX_AGE_MS = 3 * 60_000; // Fast paths prefer fresh fixes <= 3 minutes old
+const RESCUE_FIX_MAX_AGE_MS = 8 * 60_000; // Rescue fallback accepts up to 8m stationary indoor OS fix (server allows 10m)
 const WATCH_BUDGET_MS = 4500; // 4.5s GPS watch budget so indoor hardware GPS locks before coarse fallback
 const GOOD_ACCURACY_M = 100; // Resolve immediately on any normal indoor GPS/Wi-Fi fix (<=100m)
 
@@ -104,16 +106,23 @@ function storeFix(pos: GeolocationPosition) {
   };
 }
 
-function isUsablePunchFix(fix: StoredFix | null): fix is PunchFix {
+function isUsablePunchFix(
+  fix: StoredFix | null,
+  maxAgeMs = HARD_FIX_MAX_AGE_MS
+): fix is PunchFix {
+  if (!fix) return false;
+  const ageMs = Date.now() - fix.timestamp;
   return Boolean(
-    fix &&
     fix.accuracy != null &&
     Number.isFinite(fix.accuracy) &&
     fix.accuracy > 0 &&
     fix.accuracy < 50_000 &&
     !(fix.lat === 0 && fix.lng === 0) &&
     Math.abs(fix.lat) <= 90 &&
-    Math.abs(fix.lng) <= 180
+    Math.abs(fix.lng) <= 180 &&
+    Number.isFinite(fix.timestamp) &&
+    ageMs >= -60_000 &&
+    ageMs <= maxAgeMs
   );
 }
 
@@ -159,9 +168,9 @@ export function startPunchLocationPrewarm() {
   prewarmUsers += 1;
   if (prewarmUsers > 1) return;
 
-  // Background quick attempt + native APK fix prewarm (up to 10m old native OS fix)
-  void getNativePunchFix(10 * 60_000).then((nativeFix) => {
-    if (nativeFix && isUsablePunchFix(nativeFix) && !latestFix) {
+  // Background quick attempt + native APK fix prewarm (up to 3m old native OS fix)
+  void getNativePunchFix(3 * 60_000).then((nativeFix) => {
+    if (nativeFix && isUsablePunchFix(nativeFix, 3 * 60_000) && !latestFix) {
       latestFix = nativeFix;
     }
   });
@@ -252,7 +261,7 @@ export function acquirePunchFix(options?: { forceFresh?: boolean }): Promise<Pun
 
     // Fast-path 0: Native Android Fused/LocationManager fix in parallel (instant in APK)
     void getNativePunchFix(options?.forceFresh ? 15_000 : 120_000).then((nativeFix) => {
-      if (settled || !nativeFix || !isUsablePunchFix(nativeFix)) return;
+      if (settled || !nativeFix || !isUsablePunchFix(nativeFix, options?.forceFresh ? 120_000 : HARD_FIX_MAX_AGE_MS)) return;
       if (!best || (nativeFix.accuracy != null && best.accuracy != null && nativeFix.accuracy < best.accuracy)) {
         best = nativeFix;
         latestFix = nativeFix;
@@ -274,8 +283,8 @@ export function acquirePunchFix(options?: { forceFresh?: boolean }): Promise<Pun
             accuracy: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null,
             timestamp: pos.timestamp || Date.now(),
           };
-          storeFix(pos);
           if (!isUsablePunchFix(fix)) return;
+          storeFix(pos);
           if (!best || (fix.accuracy != null && best.accuracy != null && fix.accuracy < best.accuracy)) {
             best = fix;
           }
@@ -287,7 +296,7 @@ export function acquirePunchFix(options?: { forceFresh?: boolean }): Promise<Pun
           }
         },
         () => { },
-        { enableHighAccuracy: true, maximumAge: options?.forceFresh ? 5_000 : 15_000, timeout: 2500 }
+        { enableHighAccuracy: true, maximumAge: options?.forceFresh ? 0 : 15_000, timeout: 2500 }
       );
     } catch { }
 
@@ -308,7 +317,7 @@ export function acquirePunchFix(options?: { forceFresh?: boolean }): Promise<Pun
           }
         },
         () => { },
-        { enableHighAccuracy: false, maximumAge: options?.forceFresh ? 10_000 : 30_000, timeout: 2000 }
+        { enableHighAccuracy: false, maximumAge: options?.forceFresh ? 0 : 30_000, timeout: 2000 }
       );
     } catch { }
 
@@ -321,8 +330,8 @@ export function acquirePunchFix(options?: { forceFresh?: boolean }): Promise<Pun
           accuracy: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null,
           timestamp: pos.timestamp || Date.now(),
         };
-        storeFix(pos);
         if (!isUsablePunchFix(fix)) return;
+        storeFix(pos);
         if (!best || (fix.accuracy != null && best.accuracy != null && fix.accuracy < best.accuracy)) {
           best = fix;
         }
@@ -341,7 +350,7 @@ export function acquirePunchFix(options?: { forceFresh?: boolean }): Promise<Pun
           reject(err);
         }
       },
-      { enableHighAccuracy: true, maximumAge: options?.forceFresh ? 5_000 : 10_000, timeout: 3500 }
+      { enableHighAccuracy: true, maximumAge: options?.forceFresh ? 0 : 10_000, timeout: 3500 }
     );
 
     watchTimer = setTimeout(() => {
@@ -353,11 +362,11 @@ export function acquirePunchFix(options?: { forceFresh?: boolean }): Promise<Pun
         return;
       }
 
-      // Rescue fallback: race native LocationManager fix + relaxed browser cache
+      // Rescue fallback: race native LocationManager fix + relaxed browser cache (strictly < 8 min old!)
       let rescueDone = false;
       const finishRescue = (fix: PunchFix | null) => {
         if (rescueDone || settled) return;
-        if (fix && isUsablePunchFix(fix)) {
+        if (fix && isUsablePunchFix(fix, RESCUE_FIX_MAX_AGE_MS)) {
           rescueDone = true;
           settled = true;
           cleanup();
@@ -366,8 +375,8 @@ export function acquirePunchFix(options?: { forceFresh?: boolean }): Promise<Pun
         }
       };
 
-      void getNativePunchFix(60 * 60_000).then((nativeFix) => {
-        if (nativeFix && isUsablePunchFix(nativeFix)) finishRescue(nativeFix);
+      void getNativePunchFix(RESCUE_FIX_MAX_AGE_MS).then((nativeFix) => {
+        if (nativeFix && isUsablePunchFix(nativeFix, RESCUE_FIX_MAX_AGE_MS)) finishRescue(nativeFix);
       });
 
       try {
@@ -379,10 +388,10 @@ export function acquirePunchFix(options?: { forceFresh?: boolean }): Promise<Pun
               accuracy: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : 100,
               timestamp: pos.timestamp || Date.now(),
             };
-            if (isUsablePunchFix(fix)) finishRescue(fix);
+            if (isUsablePunchFix(fix, RESCUE_FIX_MAX_AGE_MS)) finishRescue(fix);
           },
           () => { },
-          { enableHighAccuracy: false, maximumAge: 600_000, timeout: 2000 }
+          { enableHighAccuracy: false, maximumAge: RESCUE_FIX_MAX_AGE_MS, timeout: 2500 }
         );
       } catch { }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { userFacingErrorMessage } from "@/lib/user-facing-error";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import {
   Clock,
@@ -250,6 +250,7 @@ export function KekaAttendancePanel({
   const [busy, setBusy] = useState(false);
   const [punchPhase, setPunchPhase] = useState<"idle" | "locating" | "saving">("idle");
   const [punchError, setPunchError] = useState("");
+  const punchLockRef = useRef(false);
 
   useEffect(() => {
     if (isTargetMode) return;
@@ -303,14 +304,19 @@ export function KekaAttendancePanel({
       : currentUserWorkLoc?.name ?? "Realty Smartz Pvt Ltd";
 
   async function handlePunch(mode: "in" | "out") {
-    if (busy) return;
+    if (punchLockRef.current || busy) return;
+    punchLockRef.current = true;
     if (mode === "in") void subscribeToLocationReminders(savePush.mutateAsync).catch(() => { });
     setPunchError("");
     setBusy(true);
     setPunchPhase("locating");
 
     try {
-      const fix = await acquirePunchFix();
+      let fix = await acquirePunchFix();
+      if (Date.now() - fix.timestamp > 120_000) {
+        clearStoredPunchFix();
+        fix = await acquirePunchFix({ forceFresh: true });
+      }
       const lat = fix.lat;
       const lng = fix.lng;
       const isMockLocation = await getNativeMockLocationFlag(fix);
@@ -359,6 +365,7 @@ export function KekaAttendancePanel({
       setPunchError(message);
       if (!(err instanceof TRPCClientError)) toast("error", message);
     } finally {
+      punchLockRef.current = false;
       setBusy(false);
       setPunchPhase("idle");
     }

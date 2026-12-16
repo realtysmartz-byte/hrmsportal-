@@ -47,6 +47,7 @@ const MIN_TRACKING_PING_GAP_MS = 45 * 60 * 1000; // 45 minutes debounce for 1 ho
 /** Flag for admin review when GPS accuracy is worse than this (meters). */
 const REVIEW_ACCURACY_M = 100;
 const PUNCH_RATE_LIMIT = 10;
+const PUNCH_IP_RATE_LIMIT = 150;
 const PUNCH_RATE_WINDOW_MS = 60_000;
 
 function enforcePunchRateLimit(employeeId: string, ip?: string | null) {
@@ -65,7 +66,7 @@ function enforceEmployeeAndIpRateLimit(
   );
   const ipHit = assertRateLimit(
     `${namespace}:ip:${ip || "unknown"}`,
-    PUNCH_RATE_LIMIT,
+    PUNCH_IP_RATE_LIMIT,
     PUNCH_RATE_WINDOW_MS
   );
   if (!empHit.ok || !ipHit.ok) {
@@ -878,11 +879,27 @@ export const attendanceRouter = router({
       const checkInTime = existing.checkInTime;
       const now = new Date(); // SERVER time
 
-      // Fetch all existing punches to compute accurate total work hours without double counting
+      // Fetch all existing punches to guard against accidental immediate double-tap clock-out
+      // and compute accurate total work hours without double counting.
       const existingPunches = await ctx.prisma.attendancePunch.findMany({
         where: { attendanceLogId: existing.id },
         orderBy: { checkInTime: "asc" },
       });
+
+      const latestOpenPunch = existingPunches.filter((p) => !p.checkOutTime).pop();
+      const activeSessionStart = latestOpenPunch?.checkInTime ?? checkInTime;
+      const elapsedSinceCheckInMs = now.getTime() - activeSessionStart.getTime();
+      const MIN_CHECKOUT_AFTER_CHECKIN_MS = 30 * 1000; // 30s server double-tap guard
+      if (elapsedSinceCheckInMs < MIN_CHECKOUT_AFTER_CHECKIN_MS) {
+        const waitSec = Math.max(
+          1,
+          Math.ceil((MIN_CHECKOUT_AFTER_CHECKIN_MS - elapsedSinceCheckInMs) / 1000)
+        );
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: `You just clocked in! Please wait ${waitSec}s before clocking out (accidental double-tap prevented).`,
+        });
+      }
 
       let totalWorkMs = 0;
       let hasOpenPunch = false;

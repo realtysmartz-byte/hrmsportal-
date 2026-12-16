@@ -80,6 +80,23 @@ function HexagonLogoMark() {
   );
 }
 
+function getOrCreateLoginDeviceId(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    let id = localStorage.getItem("rs_device_id");
+    if (!id) {
+      id =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `dev_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      localStorage.setItem("rs_device_id", id);
+    }
+    return id;
+  } catch {
+    return "";
+  }
+}
+
 function LoginForm() {
   const router = useRouter();
   const pathname = usePathname();
@@ -117,8 +134,13 @@ function LoginForm() {
       org = localStorage.getItem("rs_tenant_slug");
     }
 
+    const deviceId = getOrCreateLoginDeviceId();
     if (org && org.trim()) {
-      fetch(`/api/tenant?org=${encodeURIComponent(org.trim())}`)
+      const qs = new URLSearchParams({ org: org.trim(), auto: "1" });
+      if (deviceId) qs.set("deviceId", deviceId);
+      fetch(`/api/tenant?${qs.toString()}`, {
+        headers: deviceId ? { "x-device-id": deviceId } : undefined,
+      })
         .then(async (res) => {
           if (!res.ok) throw new Error("Tenant lookup failed");
           return res.json();
@@ -161,12 +183,17 @@ function LoginForm() {
     setWorkspaceCodeError("");
 
     try {
-      const res = await fetch(`/api/tenant?org=${encodeURIComponent(raw)}`);
+      const deviceId = getOrCreateLoginDeviceId();
+      const qs = new URLSearchParams({ org: raw });
+      if (deviceId) qs.set("deviceId", deviceId);
+      const res = await fetch(`/api/tenant?${qs.toString()}`, {
+        headers: deviceId ? { "x-device-id": deviceId } : undefined,
+      });
       const data = await res.json();
 
       if (res.status === 429 || data.locked) {
         setWorkspaceCodeError(
-          data.error || "Too many failed attempts. Your device is locked for 5 minutes."
+          data.error || "Too many invalid workspace attempts. Please wait a minute and try again."
         );
         setVerifyingCode(false);
         return;
@@ -175,7 +202,7 @@ function LoginForm() {
       if (!res.ok || data.notFound || !data.slug) {
         const attemptsMsg =
           typeof data.attemptsLeft === "number"
-            ? ` (${data.attemptsLeft} attempt${data.attemptsLeft === 1 ? "" : "s"} remaining before 5-minute lockout)`
+            ? ` (${data.attemptsLeft} attempt${data.attemptsLeft === 1 ? "" : "s"} remaining)`
             : "";
         setWorkspaceCodeError(
           data.error || `Company code "${raw}" not found. Please verify with HR.${attemptsMsg}`
@@ -272,6 +299,7 @@ function LoginForm() {
       const result = await signIn("credentials", {
         email: cleanEmail,
         password: cleanPassword,
+        orgSlug: tenant.slug,
         redirect: false,
         callbackUrl:
           callbackParam && callbackParam.startsWith("/") && !callbackParam.includes("/login")
@@ -313,7 +341,7 @@ function LoginForm() {
       }
 
       try {
-        const session = await waitForSession(2);
+        const session = await waitForSession(5);
         if (session?.user?.role) {
           const role = session.user.role as Role;
           if (destination === "/" || destination.includes("/login")) {

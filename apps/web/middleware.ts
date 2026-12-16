@@ -239,14 +239,24 @@ export async function middleware(req: NextRequest) {
     );
   }
 
-  // 9. Sliding-Window Rate Limiter
-  const isAuthRoute = path.startsWith("/api/auth") || path === "/login";
+  // 9. Sliding-Window Rate Limiter (office-NAT safe per route class)
+  const isAuthSubmit = req.method === "POST" && path.startsWith("/api/auth/callback");
   const isIntegrationRoute = path.startsWith("/api/integrations") || path.startsWith("/api/native");
-  const isSensitiveRoute = isAuthRoute || isIntegrationRoute;
+  const bucketType = isAuthSubmit
+    ? "auth-submit"
+    : isIntegrationRoute
+      ? "integration"
+      : "general";
 
-  // 25 requests/min for sensitive auth/integration/native routes, 100 requests/min for general app
-  const rateLimit = isSensitiveRoute ? 25 : 100;
-  const rateLimitKey = `${clientIp}:${isSensitiveRoute ? "sensitive" : "general"}`;
+  // Behind a shared office Wi-Fi IP, dozens of staff sign in & use portals concurrently.
+  // Keep credential submissions capped per IP while auth.ts enforces strict per-email lockouts.
+  const rateLimit =
+    bucketType === "auth-submit"
+      ? 120
+      : bucketType === "integration"
+        ? 300
+        : 1000;
+  const rateLimitKey = `${clientIp}:${bucketType}`;
   const rateResult = checkRateLimit(rateLimitKey, rateLimit);
 
   if (!rateResult.ok) {
@@ -292,9 +302,16 @@ export async function middleware(req: NextRequest) {
     return applySecurityHeaders(NextResponse.next(), origin, isAllowed);
   }
 
+  const hasSecureCookie = req.cookies.has("__Secure-next-auth.session-token");
+  const hasPlainCookie = req.cookies.has("next-auth.session-token");
   const token = await getToken({
     req,
     secret: process.env.NEXTAUTH_SECRET,
+    ...(hasSecureCookie
+      ? { secureCookie: true }
+      : hasPlainCookie
+        ? { secureCookie: false }
+        : {}),
   });
 
   if (!token || token.error || !token.id) {

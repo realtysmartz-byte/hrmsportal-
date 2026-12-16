@@ -1,7 +1,7 @@
 /**
  * In-memory rate limiter for authentication endpoints.
  * Tracks failed attempts per identifier (e.g., lowercase email).
- * Limit: 5 failed attempts within 15 minutes leads to lockout for 15 minutes.
+ * Limit: 8 failed attempts within 10 minutes leads to lockout for 3 minutes.
  */
 
 interface AttemptRecord {
@@ -10,9 +10,9 @@ interface AttemptRecord {
   lockedUntil: number | null;
 }
 
-const MAX_FAILED_ATTEMPTS = 5;
-const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
-const LOCKOUT_MS = 15 * 60 * 1000; // 15 minutes lockout
+const MAX_FAILED_ATTEMPTS = 8;
+const WINDOW_MS = 10 * 60 * 1000; // 10 minutes
+const LOCKOUT_MS = 3 * 60 * 1000; // 3 minutes cooldown
 
 const attempts = new Map<string, AttemptRecord>();
 
