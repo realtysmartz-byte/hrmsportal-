@@ -305,8 +305,8 @@ function classifyMetricBucket(title?: string | null, unit?: string | null): stri
   if (t.includes("call")) return "CALL";
   if (t.includes("lead")) return "LEAD";
   if (t.includes("meeting")) return "MEETING";
-  if (t.includes("interview")) return "INTERVIEW";
-  if (t.includes("joining") || t.includes("hire") || t.includes("onboard")) return "JOINING";
+  if (t.includes("interview") || u === "INTERVIEWS" || u === "INTERVIEW") return "INTERVIEW";
+  if (t.includes("joining") || t.includes("hire") || t.includes("onboard") || u === "HIRES" || u === "HIRE") return "JOINING";
   if (t.includes("offer")) return "OFFER";
   if (t.includes("drive") || t.includes("college")) return "DRIVE";
   return null;

@@ -381,28 +381,50 @@ export default function EmployeeTargetsPage() {
     });
   }
 
+  function inferActivityTypeForItem(
+    targetItem?: { title?: string | null; unit?: string | null; category?: string | null } | null
+  ) {
+    if (!targetItem) return "TASK_COMPLETION" as const;
+    const cat = (targetItem.category || "").toUpperCase();
+    const titleLower = (targetItem.title || "").toLowerCase();
+    const unitLower = (targetItem.unit || "").toLowerCase();
+
+    if (
+      titleLower.includes("joining") ||
+      titleLower.includes("hire") ||
+      titleLower.includes("onboard") ||
+      unitLower.includes("hire") ||
+      unitLower.includes("joining")
+    ) {
+      return "JOINING" as const;
+    }
+    if (
+      titleLower.includes("interview") ||
+      titleLower.includes("screen") ||
+      unitLower.includes("interview")
+    ) {
+      return "INTERVIEW" as const;
+    }
+    if (
+      titleLower.includes("booking") ||
+      titleLower.includes("closure") ||
+      titleLower.includes("revenue") ||
+      targetItem.unit === "INR"
+    ) {
+      return "BOOKING" as const;
+    }
+    if (titleLower.includes("visit")) return "SITE_VISIT" as const;
+    if (cat === "PRESALES" || titleLower.includes("call")) return "CALL_LEAD" as const;
+    if (titleLower.includes("lead")) return "QUALIFIED_LEAD" as const;
+    return "TASK_COMPLETION" as const;
+  }
+
   function openLogModalForItem(item?: any) {
     const targetItem = item || activeTarget?.items?.[0] || null;
     if (targetItem) {
       setSelectedItemId(targetItem.id);
       setDeliverableTitle(`${targetItem.title} - Update`);
-      const cat = (targetItem.category || "").toUpperCase();
-      const titleLower = (targetItem.title || "").toLowerCase();
-      if (cat === "HR" || titleLower.includes("interview")) {
-        setActivityType("INTERVIEW");
-      } else if (titleLower.includes("joining") || titleLower.includes("hire") || titleLower.includes("onboard")) {
-        setActivityType("JOINING");
-      } else if (cat === "PRESALES" || titleLower.includes("call")) {
-        setActivityType("CALL_LEAD");
-      } else if (titleLower.includes("lead")) {
-        setActivityType("QUALIFIED_LEAD");
-      } else if (titleLower.includes("booking") || titleLower.includes("revenue") || targetItem.unit === "INR") {
-        setActivityType("BOOKING");
-      } else if (titleLower.includes("visit")) {
-        setActivityType("SITE_VISIT");
-      } else {
-        setActivityType("TASK_COMPLETION");
-      }
+      setActivityType(inferActivityTypeForItem(targetItem));
     } else {
       setSelectedItemId("");
       setActivityType("TASK_COMPLETION");
@@ -434,23 +456,7 @@ export default function EmployeeTargetsPage() {
     const targetItem = activeTarget?.items?.find((it: any) => it.id === itemId);
     if (targetItem) {
       setDeliverableTitle(`${targetItem.title} - Update`);
-      const cat = (targetItem.category || "").toUpperCase();
-      const titleLower = (targetItem.title || "").toLowerCase();
-      if (cat === "HR" || titleLower.includes("interview")) {
-        setActivityType("INTERVIEW");
-      } else if (titleLower.includes("joining") || titleLower.includes("hire") || titleLower.includes("onboard")) {
-        setActivityType("JOINING");
-      } else if (cat === "PRESALES" || titleLower.includes("call")) {
-        setActivityType("CALL_LEAD");
-      } else if (titleLower.includes("lead")) {
-        setActivityType("QUALIFIED_LEAD");
-      } else if (titleLower.includes("booking") || titleLower.includes("revenue") || targetItem.unit === "INR") {
-        setActivityType("BOOKING");
-      } else if (titleLower.includes("visit")) {
-        setActivityType("SITE_VISIT");
-      } else {
-        setActivityType("TASK_COMPLETION");
-      }
+      setActivityType(inferActivityTypeForItem(targetItem));
     }
   }
 
