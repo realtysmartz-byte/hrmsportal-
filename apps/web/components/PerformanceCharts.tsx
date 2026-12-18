@@ -250,7 +250,7 @@ export function TeamLeaderComparisonChart({
   >();
   for (const m of members) {
     for (const it of m.items ?? []) {
-      const safeTitle = (it.title || "Target").trim();
+      const safeTitle = String(it.title || "Target").trim();
       const key = safeTitle.toLowerCase();
       const existing = metricMap.get(key) || {
         title: safeTitle,
@@ -279,12 +279,12 @@ export function TeamLeaderComparisonChart({
       {dynamicSummaryMetrics.length > 0 ? (
         <div
           className={`grid gap-2 text-center ${dynamicSummaryMetrics.length === 1
-              ? "grid-cols-1"
-              : dynamicSummaryMetrics.length === 2
-                ? "grid-cols-2"
-                : dynamicSummaryMetrics.length === 4
-                  ? "grid-cols-2 sm:grid-cols-4"
-                  : "grid-cols-1 sm:grid-cols-3"
+            ? "grid-cols-1"
+            : dynamicSummaryMetrics.length === 2
+              ? "grid-cols-2"
+              : dynamicSummaryMetrics.length === 4
+                ? "grid-cols-2 sm:grid-cols-4"
+                : "grid-cols-1 sm:grid-cols-3"
             }`}
         >
           {dynamicSummaryMetrics.map((dm, idx) => {
@@ -768,7 +768,7 @@ export function PerformanceOverviewAreaChart({
           {/* X-Axis Month Labels */}
           {points.map((p, i) => (
             <text
-              key={`label-${p.month}`}
+              key={`label-${p.month}-${i}`}
               x={getX(i)}
               y={height - 8}
               textAnchor="middle"
