@@ -115,16 +115,16 @@ export async function sendDevicePushNotification(options: PushNotificationOption
     return false;
   }
 
-  let permission = Notification.permission;
-  if (permission === "default") {
-    permission = await Notification.requestPermission();
-  }
-
-  if (permission !== "granted") {
-    return false;
-  }
-
   try {
+    let permission = Notification.permission;
+    if (permission === "default") {
+      permission = await Notification.requestPermission();
+    }
+
+    if (permission !== "granted") {
+      return false;
+    }
+
     if ("serviceWorker" in navigator) {
       const reg = await navigator.serviceWorker.ready;
       if (reg && "showNotification" in reg) {
@@ -191,7 +191,11 @@ export async function notifyClockOut(params: {
 export async function notifyLogin(params: { employeeName?: string }) {
   if (typeof window === "undefined") return;
   const sessionKey = "rs_login_notified_session";
-  if (sessionStorage.getItem(sessionKey)) return;
+  try {
+    if (sessionStorage.getItem(sessionKey)) return;
+  } catch {
+    // ignore storage errors
+  }
 
   const name = params.employeeName ? ` ${params.employeeName}` : "";
   const success = await sendDevicePushNotification({
@@ -201,7 +205,11 @@ export async function notifyLogin(params: { employeeName?: string }) {
   });
 
   if (success) {
-    sessionStorage.setItem(sessionKey, "true");
+    try {
+      sessionStorage.setItem(sessionKey, "true");
+    } catch {
+      // ignore storage errors
+    }
   }
 }
 

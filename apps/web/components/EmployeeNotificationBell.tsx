@@ -19,6 +19,7 @@ import { dispatchNewBellNotifications } from "@/lib/client-notifications";
 function formatRelativeTime(dateInput: Date | string | null | undefined): string {
   if (!dateInput) return "";
   const date = new Date(dateInput);
+  if (isNaN(date.getTime())) return "";
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
   const diffMins = Math.floor(diffMs / 60000);
@@ -82,11 +83,15 @@ export function EmployeeNotificationBell() {
   }, [data, items]);
 
   useEffect(() => {
-    if (typeof window !== "undefined" && "Notification" in window && "serviceWorker" in navigator) {
-      setPushSupported(true);
-      if (Notification.permission === "granted") {
-        setPushSubscribed(true);
+    try {
+      if (typeof window !== "undefined" && "Notification" in window && "serviceWorker" in navigator) {
+        setPushSupported(true);
+        if (Notification.permission === "granted") {
+          setPushSubscribed(true);
+        }
       }
+    } catch {
+      // ignore iOS/WebView Notification access quirks
     }
   }, []);
 

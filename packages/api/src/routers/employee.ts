@@ -885,265 +885,265 @@ export const employeeRouter = router({
         throw new TRPCError({ code: "NOT_FOUND", message: "Employee not found" });
       }
 
-            const normalizedInputEmail = data.email?.trim().toLowerCase();
-            if(
-              normalizedInputEmail &&
-            normalizedInputEmail !== existing.email.trim().toLowerCase()
-          ) {
-            const emailTaken = await ctx.prisma.employee.findUnique({
-              where: { email: normalizedInputEmail },
-            });
-          if (emailTaken) {
-            throw new TRPCError({
-              code: "CONFLICT",
-              message: "An employee with this email already exists",
-            });
-          }
-        }
-
-        if (data.managerId === id) {
+      const normalizedInputEmail = data.email?.trim().toLowerCase();
+      if (
+        normalizedInputEmail &&
+        normalizedInputEmail !== existing.email.trim().toLowerCase()
+      ) {
+        const emailTaken = await ctx.prisma.employee.findUnique({
+          where: { email: normalizedInputEmail },
+        });
+        if (emailTaken) {
           throw new TRPCError({
-            code: "BAD_REQUEST",
-            message: "Employee cannot be their own manager",
+            code: "CONFLICT",
+            message: "An employee with this email already exists",
           });
         }
+      }
 
-        if (data.employeeCode && data.employeeCode !== existing.employeeCode) {
-          const codeTaken = await ctx.prisma.employee.findUnique({
-            where: { employeeCode: data.employeeCode },
+      if (data.managerId === id) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Employee cannot be their own manager",
+        });
+      }
+
+      if (data.employeeCode && data.employeeCode !== existing.employeeCode) {
+        const codeTaken = await ctx.prisma.employee.findUnique({
+          where: { employeeCode: data.employeeCode },
+        });
+        if (codeTaken) {
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: `Employee ID ${data.employeeCode} is already in use`,
           });
-          if (codeTaken) {
-            throw new TRPCError({
-              code: "CONFLICT",
-              message: `Employee ID ${data.employeeCode} is already in use`,
-            });
-          }
         }
+      }
 
-        const actor = await resolveActorId(ctx);
+      const actor = await resolveActorId(ctx);
 
-        const updateData: Record<string, unknown> = {};
-        if (data.employeeCode) updateData.employeeCode = data.employeeCode;
-        if (data.firstName !== undefined) updateData.firstName = data.firstName;
-        if (data.lastName !== undefined) updateData.lastName = data.lastName;
-        if (normalizedInputEmail !== undefined) updateData.email = normalizedInputEmail;
-        if (data.phone !== undefined) updateData.phone = data.phone || null;
-        if (data.gender !== undefined) updateData.gender = data.gender || null;
-        if (data.emergencyContactName !== undefined)
-          updateData.emergencyContactName = data.emergencyContactName || null;
-        if (data.emergencyContactPhone !== undefined)
-          updateData.emergencyContactPhone = data.emergencyContactPhone || null;
-        if (data.bloodGroup !== undefined) updateData.bloodGroup = data.bloodGroup || null;
-        if (data.role !== undefined) updateData.role = data.role;
-        if (data.designationId !== undefined)
-          updateData.designationId = data.designationId || null;
-        if (data.departmentId !== undefined)
-          updateData.departmentId = data.departmentId || null;
-        if (data.managerId !== undefined)
-          updateData.managerId = data.managerId || null;
-        if (data.dateOfJoining !== undefined)
-          updateData.dateOfJoining = data.dateOfJoining || null;
-        if (data.dateOfBirth !== undefined)
-          updateData.dateOfBirth = data.dateOfBirth || null;
-        if (data.address !== undefined) updateData.address = data.address || null;
-        if (data.profilePhotoUrl !== undefined)
-          updateData.profilePhotoUrl = data.profilePhotoUrl || null;
-        if (data.status !== undefined) updateData.status = data.status;
-        if (data.companyName !== undefined) updateData.companyName = data.companyName || "Realty Smartz";
-        if (data.assignedLocations !== undefined) {
-          Object.assign(
-            updateData,
-            syncLegacyWorkLocation(data.assignedLocations ?? [])
-          );
-        } else if (
-          data.workLocationLat !== undefined ||
-          data.workLocationLng !== undefined ||
+      const updateData: Record<string, unknown> = {};
+      if (data.employeeCode) updateData.employeeCode = data.employeeCode;
+      if (data.firstName !== undefined) updateData.firstName = data.firstName;
+      if (data.lastName !== undefined) updateData.lastName = data.lastName;
+      if (normalizedInputEmail !== undefined) updateData.email = normalizedInputEmail;
+      if (data.phone !== undefined) updateData.phone = data.phone || null;
+      if (data.gender !== undefined) updateData.gender = data.gender || null;
+      if (data.emergencyContactName !== undefined)
+        updateData.emergencyContactName = data.emergencyContactName || null;
+      if (data.emergencyContactPhone !== undefined)
+        updateData.emergencyContactPhone = data.emergencyContactPhone || null;
+      if (data.bloodGroup !== undefined) updateData.bloodGroup = data.bloodGroup || null;
+      if (data.role !== undefined) updateData.role = data.role;
+      if (data.designationId !== undefined)
+        updateData.designationId = data.designationId || null;
+      if (data.departmentId !== undefined)
+        updateData.departmentId = data.departmentId || null;
+      if (data.managerId !== undefined)
+        updateData.managerId = data.managerId || null;
+      if (data.dateOfJoining !== undefined)
+        updateData.dateOfJoining = data.dateOfJoining || null;
+      if (data.dateOfBirth !== undefined)
+        updateData.dateOfBirth = data.dateOfBirth || null;
+      if (data.address !== undefined) updateData.address = data.address || null;
+      if (data.profilePhotoUrl !== undefined)
+        updateData.profilePhotoUrl = data.profilePhotoUrl || null;
+      if (data.status !== undefined) updateData.status = data.status;
+      if (data.companyName !== undefined) updateData.companyName = data.companyName || "Realty Smartz";
+      if (data.assignedLocations !== undefined) {
+        Object.assign(
+          updateData,
+          syncLegacyWorkLocation(data.assignedLocations ?? [])
+        );
+      } else if (
+        data.workLocationLat !== undefined ||
+        data.workLocationLng !== undefined ||
+        data.workLocationName !== undefined
+      ) {
+        const lat =
+          data.workLocationLat !== undefined
+            ? data.workLocationLat
+            : existing.workLocationLat;
+        const lng =
+          data.workLocationLng !== undefined
+            ? data.workLocationLng
+            : existing.workLocationLng;
+        const name =
           data.workLocationName !== undefined
-        ) {
-          const lat =
-            data.workLocationLat !== undefined
-              ? data.workLocationLat
-              : existing.workLocationLat;
-          const lng =
-            data.workLocationLng !== undefined
-              ? data.workLocationLng
-              : existing.workLocationLng;
-          const name =
-            data.workLocationName !== undefined
-              ? data.workLocationName
-              : existing.workLocationName;
-          Object.assign(
-            updateData,
-            syncLegacyWorkLocation(
-              lat != null && lng != null
-                ? [{ name: name || "Assigned site", lat, lng }]
-                : []
-            )
-          );
-        }
-        if (password && password.trim()) {
-          updateData.passwordHash = await bcrypt.hash(password.trim(), 12);
-        }
+            ? data.workLocationName
+            : existing.workLocationName;
+        Object.assign(
+          updateData,
+          syncLegacyWorkLocation(
+            lat != null && lng != null
+              ? [{ name: name || "Assigned site", lat, lng }]
+              : []
+          )
+        );
+      }
+      if (password && password.trim()) {
+        updateData.passwordHash = await bcrypt.hash(password.trim(), 12);
+      }
 
-        const jobFields = [
-          "designationId",
-          "departmentId",
-          "managerId",
-        ] as const;
-        const historyEntries: {
-          employeeId: string;
-          fieldChanged: string;
-          oldValue: string | null;
-          newValue: string | null;
-          changedById: string;
-        }[] = [];
+      const jobFields = [
+        "designationId",
+        "departmentId",
+        "managerId",
+      ] as const;
+      const historyEntries: {
+        employeeId: string;
+        fieldChanged: string;
+        oldValue: string | null;
+        newValue: string | null;
+        changedById: string;
+      }[] = [];
 
-        for (const field of jobFields) {
-          if (data[field] === undefined) continue;
-          const nextVal = (data[field] as string | null) || null;
-          const prevVal = existing[field];
-          if (prevVal !== nextVal) {
-            historyEntries.push({
+      for (const field of jobFields) {
+        if (data[field] === undefined) continue;
+        const nextVal = (data[field] as string | null) || null;
+        const prevVal = existing[field];
+        if (prevVal !== nextVal) {
+          historyEntries.push({
+            employeeId: id,
+            fieldChanged: field.replace("Id", ""),
+            oldValue: await labelForJobField(ctx.prisma, field, prevVal),
+            newValue: await labelForJobField(ctx.prisma, field, nextVal),
+            changedById: actor.id,
+          });
+        }
+      }
+
+      const previousStatus = existing.status;
+      const nextStatus = data.status ?? previousStatus;
+      const statusChanged = nextStatus !== previousStatus;
+      const effectiveDate = statusEffectiveDate ?? new Date();
+      const latestStatusHistory =
+        data.status !== undefined &&
+          (statusChanged || statusEffectiveDate != null)
+          ? await ctx.prisma.employeeJobHistory.findFirst({
+            where: {
               employeeId: id,
-              fieldChanged: field.replace("Id", ""),
-              oldValue: await labelForJobField(ctx.prisma, field, prevVal),
-              newValue: await labelForJobField(ctx.prisma, field, nextVal),
-              changedById: actor.id,
-            });
-          }
+              fieldChanged: "status",
+              newValue: nextStatus,
+            },
+            orderBy: [{ createdAt: "desc" }, { effectiveDate: "desc" }],
+            select: { id: true, effectiveDate: true },
+          })
+          : null;
+      const shouldWriteStatusHistory =
+        statusChanged ||
+        (statusEffectiveDate != null &&
+          (!latestStatusHistory ||
+            latestStatusHistory.effectiveDate.toISOString().slice(0, 10) !==
+            effectiveDate.toISOString().slice(0, 10)));
+      const employee = await ctx.prisma.$transaction(async (tx) => {
+        const updated = await tx.employee.update({
+          where: { id },
+          data: updateData,
+          include: employeeInclude,
+        });
+        if (historyEntries.length > 0) {
+          await tx.employeeJobHistory.createMany({ data: historyEntries });
         }
-
-        const previousStatus = existing.status;
-        const nextStatus = data.status ?? previousStatus;
-        const statusChanged = nextStatus !== previousStatus;
-        const effectiveDate = statusEffectiveDate ?? new Date();
-        const latestStatusHistory =
-          data.status !== undefined &&
-            (statusChanged || statusEffectiveDate != null)
-            ? await ctx.prisma.employeeJobHistory.findFirst({
-              where: {
+        if (shouldWriteStatusHistory) {
+          if (!statusChanged && latestStatusHistory) {
+            // Update the existing status history entry's effective date directly
+            await tx.employeeJobHistory.update({
+              where: { id: latestStatusHistory.id },
+              data: {
+                effectiveDate,
+                changedById: actor.id,
+              },
+            });
+          } else {
+            await tx.employeeJobHistory.create({
+              data: {
                 employeeId: id,
                 fieldChanged: "status",
+                oldValue: previousStatus,
                 newValue: nextStatus,
+                effectiveDate,
+                changedById: actor.id,
               },
-              orderBy: [{ createdAt: "desc" }, { effectiveDate: "desc" }],
-              select: { id: true, effectiveDate: true },
-            })
-            : null;
-        const shouldWriteStatusHistory =
-          statusChanged ||
-          (statusEffectiveDate != null &&
-            (!latestStatusHistory ||
-              latestStatusHistory.effectiveDate.toISOString().slice(0, 10) !==
-              effectiveDate.toISOString().slice(0, 10)));
-        const employee = await ctx.prisma.$transaction(async (tx) => {
-          const updated = await tx.employee.update({
-            where: { id },
-            data: updateData,
-            include: employeeInclude,
-          });
-          if (historyEntries.length > 0) {
-            await tx.employeeJobHistory.createMany({ data: historyEntries });
-          }
-          if (shouldWriteStatusHistory) {
-            if (!statusChanged && latestStatusHistory) {
-              // Update the existing status history entry's effective date directly
-              await tx.employeeJobHistory.update({
-                where: { id: latestStatusHistory.id },
-                data: {
-                  effectiveDate,
-                  changedById: actor.id,
-                },
-              });
-            } else {
-              await tx.employeeJobHistory.create({
-                data: {
-                  employeeId: id,
-                  fieldChanged: "status",
-                  oldValue: previousStatus,
-                  newValue: nextStatus,
-                  effectiveDate,
-                  changedById: actor.id,
-                },
-              });
-            }
-          }
-          return updated;
-        });
-        await invalidatePunchGeofenceCache(id);
-
-        let statusEmailSent: boolean | null = null;
-        if (statusChanged) {
-          try {
-            const { notifyEmployeeStatusChange } = await import("../lib/email");
-            const name = [employee.firstName, employee.lastName]
-              .filter(Boolean)
-              .join(" ");
-            const result = await notifyEmployeeStatusChange({
-              employeeName: name,
-              employeeEmail: employee.email,
-              employeeCode: employee.employeeCode,
-              previousStatus,
-              newStatus: employee.status as
-                | "ACTIVE"
-                | "ON_LEAVE"
-                | "RESIGNED"
-                | "TERMINATED"
-                | "EXIT",
-              departmentName: employee.department?.name,
-              designationTitle: employee.designation?.title,
-              dateOfJoining: employee.dateOfJoining,
-              effectiveDate,
             });
-            statusEmailSent = result.success;
-            if (!result.success) {
-              console.error(
-                "[employee.update] Status email was not sent. Check SMTP configuration and server mail logs."
-              );
-            }
-
-            // Telegram Alert for HR & Lifecycle Bot
-            const isResigned = employee.status === "RESIGNED";
-            const isTerminated = employee.status === "TERMINATED";
-            const featureKey = isResigned
-              ? "notifyResigned"
-              : isTerminated
-                ? "notifyTerminated"
-                : null;
-
-            if (featureKey) {
-              const { formatStatusChangeTelegramMessage, sendTelegramNotification } = await import(
-                "../lib/telegram"
-              );
-              const msg = formatStatusChangeTelegramMessage({
-                employeeName: name,
-                employeeCode: employee.employeeCode,
-                previousStatus,
-                newStatus: employee.status,
-                effectiveDate: effectiveDate.toLocaleDateString("en-IN", {
-                  day: "2-digit",
-                  month: "short",
-                  year: "numeric",
-                  timeZone: "Asia/Kolkata",
-                }),
-              });
-              await sendTelegramNotification(ctx.prisma, "HR_LIFECYCLE", featureKey, msg);
-            }
-          } catch (err) {
-            statusEmailSent = false;
-            const errorCode =
-              err && typeof err === "object" && "code" in err
-                ? String(err.code)
-                : "UNKNOWN";
-            console.error(
-              `[employee.update] Status email failed before delivery (code: ${errorCode}).`
-            );
           }
         }
+        return updated;
+      });
+      await invalidatePunchGeofenceCache(id);
 
-        const { passwordHash: _, ...safe } = employee;
-        return { ...safe, statusEmailSent };
-      }),
+      let statusEmailSent: boolean | null = null;
+      if (statusChanged) {
+        try {
+          const { notifyEmployeeStatusChange } = await import("../lib/email");
+          const name = [employee.firstName, employee.lastName]
+            .filter(Boolean)
+            .join(" ");
+          const result = await notifyEmployeeStatusChange({
+            employeeName: name,
+            employeeEmail: employee.email,
+            employeeCode: employee.employeeCode,
+            previousStatus,
+            newStatus: employee.status as
+              | "ACTIVE"
+              | "ON_LEAVE"
+              | "RESIGNED"
+              | "TERMINATED"
+              | "EXIT",
+            departmentName: employee.department?.name,
+            designationTitle: employee.designation?.title,
+            dateOfJoining: employee.dateOfJoining,
+            effectiveDate,
+          });
+          statusEmailSent = result.success;
+          if (!result.success) {
+            console.error(
+              "[employee.update] Status email was not sent. Check SMTP configuration and server mail logs."
+            );
+          }
+
+          // Telegram Alert for HR & Lifecycle Bot
+          const isResigned = employee.status === "RESIGNED";
+          const isTerminated = employee.status === "TERMINATED";
+          const featureKey = isResigned
+            ? "notifyResigned"
+            : isTerminated
+              ? "notifyTerminated"
+              : null;
+
+          if (featureKey) {
+            const { formatStatusChangeTelegramMessage, sendTelegramNotification } = await import(
+              "../lib/telegram"
+            );
+            const msg = formatStatusChangeTelegramMessage({
+              employeeName: name,
+              employeeCode: employee.employeeCode,
+              previousStatus,
+              newStatus: employee.status,
+              effectiveDate: effectiveDate.toLocaleDateString("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+                timeZone: "Asia/Kolkata",
+              }),
+            });
+            await sendTelegramNotification(ctx.prisma, "HR_LIFECYCLE", featureKey, msg);
+          }
+        } catch (err) {
+          statusEmailSent = false;
+          const errorCode =
+            err && typeof err === "object" && "code" in err
+              ? String(err.code)
+              : "UNKNOWN";
+          console.error(
+            `[employee.update] Status email failed before delivery (code: ${errorCode}).`
+          );
+        }
+      }
+
+      const { passwordHash: _, ...safe } = employee;
+      return { ...safe, statusEmailSent };
+    }),
 
   /** Flat roster rows for Excel export (Active / Terminated / Exit / Resigned / All) */
   exportRoster: hrAdminProcedure
@@ -1811,13 +1811,48 @@ export const employeeRouter = router({
         items,
       };
     } else {
+      const orgId = ctx.session.user.organizationId || "org_default_realty";
       const isDirectManager = await ctx.prisma.employee.findFirst({
         where: { managerId: ctx.session.user.id },
         select: { id: true },
       });
 
+      // Collect direct + indirect subordinates across reporting hierarchy (max depth 5)
+      let hierarchyReportIds: string[] = [];
+      if (isDirectManager) {
+        const orgStaff = await ctx.prisma.employee.findMany({
+          where: {
+            organizationId: orgId,
+            status: { in: ["ACTIVE", "ON_LEAVE"] },
+          },
+          select: { id: true, managerId: true },
+        });
+        const byManager = new Map<string, string[]>();
+        for (const s of orgStaff) {
+          if (!s.managerId) continue;
+          const list = byManager.get(s.managerId) ?? [];
+          list.push(s.id);
+          byManager.set(s.managerId, list);
+        }
+        const visited = new Set<string>([ctx.session.user.id]);
+        let frontier: string[] = [ctx.session.user.id];
+        for (let depth = 0; depth < 5 && frontier.length > 0; depth++) {
+          const next: string[] = [];
+          for (const mgrId of frontier) {
+            for (const subId of byManager.get(mgrId) ?? []) {
+              if (!visited.has(subId)) {
+                visited.add(subId);
+                hierarchyReportIds.push(subId);
+                next.push(subId);
+              }
+            }
+          }
+          frontier = next;
+        }
+      }
+
       const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-      const [recentLeaves, recentTargets, recentActivities, teamPendingLeaves] = await Promise.all([
+      const [recentLeaves, recentTargets, recentActivities, teamPendingLeaves, teamPendingTargets, teamPendingTargetCount] = await Promise.all([
         ctx.prisma.leaveRequest.findMany({
           where: {
             employeeId: ctx.session.user.id,
@@ -1865,6 +1900,30 @@ export const employeeRouter = router({
             take: 5,
           })
           : Promise.resolve([]),
+        hierarchyReportIds.length > 0
+          ? ctx.prisma.targetActivity.findMany({
+            where: {
+              status: "PENDING",
+              employeeId: { in: hierarchyReportIds },
+              target: { organizationId: orgId },
+            },
+            include: {
+              employee: { select: { firstName: true, lastName: true, profilePhotoUrl: true } },
+              targetItem: { select: { title: true, unit: true } },
+            },
+            orderBy: { createdAt: "desc" },
+            take: 10,
+          })
+          : Promise.resolve([]),
+        hierarchyReportIds.length > 0
+          ? ctx.prisma.targetActivity.count({
+            where: {
+              status: "PENDING",
+              employeeId: { in: hierarchyReportIds },
+              target: { organizationId: orgId },
+            },
+          })
+          : Promise.resolve(0),
       ]);
 
       type EmpNotificationItem = {
@@ -1892,6 +1951,22 @@ export const employeeRouter = router({
           avatar: tpl.employee.profilePhotoUrl,
           badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
           badgeText: "Manager Approval",
+        });
+      }
+
+      for (const tpt of teamPendingTargets) {
+        const unitStr = tpt.targetItem?.unit || "units";
+        const amtStr = unitStr === "INR" ? `₹${Number(tpt.revenueAmount || tpt.quantity || 0).toLocaleString("en-IN")}` : `${tpt.quantity} ${unitStr}`;
+        items.push({
+          id: `team-target-${tpt.id}`,
+          type: "TARGET" as const,
+          title: `Target Approval: ${tpt.employee.firstName} ${tpt.employee.lastName}`,
+          subtitle: `Submitted ${tpt.title || tpt.targetItem?.title || tpt.activityType.replace(/_/g, " ")} (${amtStr}). Tap to approve.`,
+          time: tpt.createdAt,
+          href: "/employee-portal/performance",
+          avatar: tpt.employee.profilePhotoUrl,
+          badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
+          badgeText: "Target Approval",
         });
       }
 
@@ -1965,6 +2040,7 @@ export const employeeRouter = router({
       return {
         unreadCount: items.length,
         pendingLeavesCount: teamPendingLeaves.length,
+        pendingVerificationsCount: teamPendingTargetCount,
         anomaliesCount: 0,
         candidatesCount: 0,
         items,

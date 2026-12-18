@@ -10,17 +10,22 @@ export function AppSplash() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    const standalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true ||
-      new URLSearchParams(window.location.search).get("source") === "pwa";
+    try {
+      const standalone =
+        (typeof window.matchMedia === "function" &&
+          window.matchMedia("(display-mode: standalone)").matches) ||
+        (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+        new URLSearchParams(window.location.search).get("source") === "pwa";
 
-    if (!standalone || sessionStorage.getItem("rs_splash_shown")) return;
+      if (!standalone || sessionStorage.getItem("rs_splash_shown")) return;
 
-    sessionStorage.setItem("rs_splash_shown", "1");
-    setShow(true);
-    const t = setTimeout(() => setShow(false), 500);
-    return () => clearTimeout(t);
+      sessionStorage.setItem("rs_splash_shown", "1");
+      setShow(true);
+      const t = setTimeout(() => setShow(false), 500);
+      return () => clearTimeout(t);
+    } catch {
+      return;
+    }
   }, []);
 
   return (

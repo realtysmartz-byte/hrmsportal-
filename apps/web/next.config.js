@@ -95,18 +95,6 @@ const withPWA = require("@ducanh2912/next-pwa").default({
     disableDevLogs: true,
     runtimeCaching: [
       {
-        urlPattern: /^https?:\/\/.*\/_next\/static\/.*/i,
-        handler: "NetworkFirst",
-        options: {
-          cacheName: "next-static-resources",
-          networkTimeoutSeconds: 2,
-          expiration: {
-            maxEntries: 100,
-            maxAgeSeconds: 24 * 60 * 60,
-          },
-        },
-      },
-      {
         urlPattern: /^https?:\/\/.*\.(?:png|jpg|jpeg|svg|gif|webp|ico)$/i,
         handler: "StaleWhileRevalidate",
         options: {
@@ -129,30 +117,9 @@ const withPWA = require("@ducanh2912/next-pwa").default({
         },
       },
       {
-        // Network-first strategy for data-heavy pages (dashboard, attendance, leave, performance, etc.)
-        urlPattern: /^https?:\/\/.*(?:\/employee-portal|\/admin-portal|\/api\/trpc\/attendance|\/api\/trpc\/leave|\/api\/trpc\/performance)/i,
-        handler: "NetworkFirst",
-        options: {
-          cacheName: "app-pages-data-cache",
-          networkTimeoutSeconds: 5,
-          expiration: {
-            maxEntries: 60,
-            maxAgeSeconds: 24 * 60 * 60, // 24 hours
-          },
-        },
-      },
-      {
-        // Other navigation routes
+        // Never serve stale authenticated portal HTML/chunks after a deploy
         urlPattern: ({ request }) => request.mode === "navigate",
-        handler: "NetworkFirst",
-        options: {
-          cacheName: "general-pages-cache",
-          networkTimeoutSeconds: 5,
-          expiration: {
-            maxEntries: 40,
-            maxAgeSeconds: 24 * 60 * 60,
-          },
-        },
+        handler: "NetworkOnly",
       },
     ],
   },

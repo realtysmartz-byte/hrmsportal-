@@ -22,11 +22,11 @@ export function EmployeePolicyAgreementModal() {
 
   useEffect(() => {
     if (status === "authenticated" && employeeId) {
-      const storageKey = `policy_agreed_${employeeId}`;
-      const hasAgreed = localStorage.getItem(storageKey);
-      if (hasAgreed !== "true") {
-        setIsOpen(true);
-      } else {
+      try {
+        const storageKey = `policy_agreed_${employeeId}`;
+        const hasAgreed = localStorage.getItem(storageKey);
+        setIsOpen(hasAgreed !== "true");
+      } catch {
         setIsOpen(false);
       }
     }

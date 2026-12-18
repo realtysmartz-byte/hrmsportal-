@@ -19,9 +19,12 @@ function getInitials(firstOrFull?: string | null, last?: string | null): string 
   return (parts[0] || "U").slice(0, 2).toUpperCase();
 }
 
-function getDaysUntil(dateStr: string): string {
+function getDaysUntil(dateStr?: string | null): string {
+  if (!dateStr || typeof dateStr !== "string") return "";
   const [y, m, d] = dateStr.split("-").map(Number);
+  if (!y || !m || !d) return "";
   const target = new Date(y, m - 1, d);
+  if (isNaN(target.getTime())) return "";
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   target.setHours(0, 0, 0, 0);
@@ -39,9 +42,12 @@ function getDaysUntil(dateStr: string): string {
   return "Past";
 }
 
-function formatHolidayDate(dateStr: string) {
+function formatHolidayDate(dateStr?: string | null) {
+  if (!dateStr || typeof dateStr !== "string") return { month: "—", day: "--" };
   const [y, m, d] = dateStr.split("-").map(Number);
+  if (!y || !m || !d) return { month: "—", day: "--" };
   const dt = new Date(Date.UTC(y, m - 1, d));
+  if (isNaN(dt.getTime())) return { month: "—", day: "--" };
   const month = dt.toLocaleString("en-US", { month: "short", timeZone: "UTC" }).toUpperCase();
   const day = String(d).padStart(2, "0");
   return { month, day };
@@ -63,6 +69,13 @@ export default function EmployeeDashboardPage() {
     staleTime: 30_000,
     refetchOnWindowFocus: true,
   });
+
+  const { data: notifications } = trpc.employee.notifications.useQuery(undefined, {
+    staleTime: 20_000,
+    refetchOnWindowFocus: true,
+  });
+
+  const pendingTargetApprovals = notifications?.pendingVerificationsCount ?? 0;
 
   const now = new Date();
   const currentYear = now.getFullYear();
@@ -257,6 +270,31 @@ export default function EmployeeDashboardPage() {
             </Link>
             );
       })()}
+
+            {/* 1.75 Pending Team Target Approvals Banner (for Managers / Team Leaders) */}
+            {pendingTargetApprovals > 0 && (
+              <Link
+                href="/employee-portal/performance"
+                className="mt-3 mb-1 flex items-center justify-between gap-3 rounded-[14px] border-2 border-amber-300 dark:border-amber-600/50 bg-amber-50/90 dark:bg-amber-950/30 p-3.5 shadow-2xs hover:brightness-95 transition-all"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white font-black text-sm shadow-2xs">
+                    {pendingTargetApprovals}
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-[13px] font-extrabold text-amber-950 dark:text-amber-100 leading-tight truncate">
+                      Team Target Approvals Pending
+                    </h3>
+                    <p className="text-[11px] font-medium text-amber-800 dark:text-amber-200/90 mt-0.5 truncate">
+                      {pendingTargetApprovals} deliverable{pendingTargetApprovals === 1 ? "" : "s"} submitted by your team awaiting verification
+                    </p>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-600 text-white text-[11px] font-bold shrink-0 whitespace-nowrap">
+                  Review &rarr;
+                </span>
+              </Link>
+            )}
 
             {/* 2. Quick Actions (4-Column Grid) */}
             <div className="grid grid-cols-4 gap-2 my-[18px] mb-[22px]">

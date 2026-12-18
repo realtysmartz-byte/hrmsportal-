@@ -91,6 +91,10 @@ export function EmployeeTopNav() {
   const { data: teamPendingCount = 0 } = trpc.leave.myTeamPendingCount.useQuery(undefined, {
     staleTime: 20_000,
   });
+  const { data: notifications } = trpc.employee.notifications.useQuery(undefined, {
+    staleTime: 20_000,
+  });
+  const pendingTargetApprovals = notifications?.pendingVerificationsCount ?? 0;
   const profilePhoto = profileHubData?.employee?.profilePhotoUrl || session?.user?.image || null;
   const displayName = profileHubData?.employee
     ? `${profileHubData.employee.firstName} ${profileHubData.employee.lastName}`.trim()
@@ -430,7 +434,17 @@ export function EmployeeTopNav() {
                           active ? "text-[var(--accent)]" : "text-inherit"
                         )}
                       />
-                      <span>{item.label}</span>
+                      <span className="flex-1 truncate">{item.label}</span>
+                      {item.href === "/employee-portal/performance" && pendingTargetApprovals > 0 && (
+                        <span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold">
+                          {pendingTargetApprovals}
+                        </span>
+                      )}
+                      {item.href === "/employee-portal/leave/approvals" && teamPendingCount > 0 && (
+                        <span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-extrabold">
+                          {teamPendingCount}
+                        </span>
+                      )}
                     </Link>
                   );
                 })}

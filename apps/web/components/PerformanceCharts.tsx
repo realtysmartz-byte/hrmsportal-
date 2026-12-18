@@ -175,10 +175,10 @@ export function TargetVsActualBarChart({
                   <span className="text-[var(--muted, #64748b)] font-normal"> / {formattedTarget}</span>
                   <span
                     className={`ml-1.5 px-1.5 py-0.2 rounded text-[10px] font-black ${pct >= 100
-                        ? "bg-emerald-100 text-emerald-800"
-                        : pct >= 50
-                          ? "bg-amber-100 text-amber-800"
-                          : "bg-rose-100 text-rose-800"
+                      ? "bg-emerald-100 text-emerald-800"
+                      : pct >= 50
+                        ? "bg-amber-100 text-amber-800"
+                        : "bg-rose-100 text-rose-800"
                       }`}
                   >
                     {pct}%
@@ -250,9 +250,10 @@ export function TeamLeaderComparisonChart({
   >();
   for (const m of members) {
     for (const it of m.items ?? []) {
-      const key = it.title.trim().toLowerCase();
+      const safeTitle = (it.title || "Target").trim();
+      const key = safeTitle.toLowerCase();
       const existing = metricMap.get(key) || {
-        title: it.title,
+        title: safeTitle,
         unit: it.unit || "units",
         target: 0,
         achieved: 0,
@@ -277,15 +278,14 @@ export function TeamLeaderComparisonChart({
       {/* Top Rollup Summary Cards (Dynamic per assigned team deliverables) */}
       {dynamicSummaryMetrics.length > 0 ? (
         <div
-          className={`grid gap-2 text-center ${
-            dynamicSummaryMetrics.length === 1
+          className={`grid gap-2 text-center ${dynamicSummaryMetrics.length === 1
               ? "grid-cols-1"
               : dynamicSummaryMetrics.length === 2
                 ? "grid-cols-2"
                 : dynamicSummaryMetrics.length === 4
                   ? "grid-cols-2 sm:grid-cols-4"
                   : "grid-cols-1 sm:grid-cols-3"
-          }`}
+            }`}
         >
           {dynamicSummaryMetrics.map((dm, idx) => {
             const pct = Math.min(100, dm.target > 0 ? (dm.achieved / dm.target) * 100 : 0);
@@ -623,8 +623,8 @@ export function PerformanceOverviewAreaChart({
               type="button"
               onClick={() => handleTfClick(tf)}
               className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-all whitespace-nowrap ${activeTf === tf
-                  ? "bg-indigo-600 text-white shadow-2xs font-bold"
-                  : "text-[var(--muted)] hover:text-[var(--ink)] hover:bg-neutral-200/50"
+                ? "bg-indigo-600 text-white shadow-2xs font-bold"
+                : "text-[var(--muted)] hover:text-[var(--ink)] hover:bg-neutral-200/50"
                 }`}
             >
               {tf}
@@ -1159,156 +1159,156 @@ export function EmployeeLeaderboardTable({
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--line)] font-medium">
-                {
-                  paginated.map((t, idx) => {
-                    const score = Math.round((t.scorecard?.totalScore ?? 0) * 10) / 10;
-                    const monthNames = [
-                      "January", "February", "March", "April", "May", "June",
-                      "July", "August", "September", "October", "November", "December",
-                    ];
-                    const periodLabel =
-                      t.month && t.month >= 1 && t.month <= 12
-                        ? monthNames[t.month - 1]
-                        : t.periodType || "Monthly";
-                    const isSelected = selectedEmployeeId === t.employeeId;
-                    const globalRank = (page - 1) * pageSize + idx;
+              {
+                paginated.map((t, idx) => {
+                  const score = Math.round((t.scorecard?.totalScore ?? 0) * 10) / 10;
+                  const monthNames = [
+                    "January", "February", "March", "April", "May", "June",
+                    "July", "August", "September", "October", "November", "December",
+                  ];
+                  const periodLabel =
+                    t.month && t.month >= 1 && t.month <= 12
+                      ? monthNames[t.month - 1]
+                      : t.periodType || "Monthly";
+                  const isSelected = selectedEmployeeId === t.employeeId;
+                  const globalRank = (page - 1) * pageSize + idx;
 
-                    let statusBadge = {
-                      label: "Achieved",
+                  let statusBadge = {
+                    label: "Achieved",
+                    bg: "bg-emerald-50 text-emerald-700 border-emerald-200",
+                    icon: "✔",
+                  };
+                  if (score < 50) {
+                    statusBadge = {
+                      label: "Needs Attention",
+                      bg: "bg-rose-50 text-rose-700 border-rose-200",
+                      icon: "⚠",
+                    };
+                  } else if (score < 100) {
+                    statusBadge = {
+                      label: "On Track",
                       bg: "bg-emerald-50 text-emerald-700 border-emerald-200",
                       icon: "✔",
                     };
-                    if (score < 50) {
-                      statusBadge = {
-                        label: "Needs Attention",
-                        bg: "bg-rose-50 text-rose-700 border-rose-200",
-                        icon: "⚠",
-                      };
-                    } else if (score < 100) {
-                      statusBadge = {
-                        label: "On Track",
-                        bg: "bg-emerald-50 text-emerald-700 border-emerald-200",
-                        icon: "✔",
-                      };
-                    }
+                  }
 
-                    return (
-                      <tr
-                        key={t.id}
-                        className={`hover:bg-[var(--soft)] transition-colors ${isSelected ? "bg-indigo-50/50" : ""
-                          }`}
-                      >
-                        {/* Rank */}
-                        <td className="py-3 pl-1 font-bold text-[var(--muted)]">
-                          {globalRank === 0 ? "🥇" : globalRank === 1 ? "🥈" : globalRank === 2 ? "🥉" : `#${globalRank + 1}`}
-                        </td>
+                  return (
+                    <tr
+                      key={t.id}
+                      className={`hover:bg-[var(--soft)] transition-colors ${isSelected ? "bg-indigo-50/50" : ""
+                        }`}
+                    >
+                      {/* Rank */}
+                      <td className="py-3 pl-1 font-bold text-[var(--muted)]">
+                        {globalRank === 0 ? "🥇" : globalRank === 1 ? "🥈" : globalRank === 2 ? "🥉" : `#${globalRank + 1}`}
+                      </td>
 
-                        {/* Name + Code */}
-                        <td className="py-3 font-bold text-[var(--ink)]">
-                          <div className="flex items-center gap-2.5">
-                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-indigo-500 to-indigo-700 text-white font-extrabold text-[11px] shrink-0 shadow-2xs">
-                              {t.employee.firstName.charAt(0)}
-                              {t.employee.lastName.charAt(0)}
+                      {/* Name + Code */}
+                      <td className="py-3 font-bold text-[var(--ink)]">
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-indigo-500 to-indigo-700 text-white font-extrabold text-[11px] shrink-0 shadow-2xs">
+                            {t.employee.firstName.charAt(0)}
+                            {t.employee.lastName.charAt(0)}
+                          </div>
+                          <div>
+                            <div className="text-xs font-bold text-[var(--ink)] truncate max-w-[150px] sm:max-w-[200px]">
+                              {t.employee.firstName} {t.employee.lastName}
                             </div>
-                            <div>
-                              <div className="text-xs font-bold text-[var(--ink)] truncate max-w-[150px] sm:max-w-[200px]">
-                                {t.employee.firstName} {t.employee.lastName}
-                              </div>
-                              <div className="text-[10px] text-[var(--muted)] font-medium">
-                                {t.employee.employeeCode || "EMP-1001"}
-                              </div>
+                            <div className="text-[10px] text-[var(--muted)] font-medium">
+                              {t.employee.employeeCode || "EMP-1001"}
                             </div>
                           </div>
-                        </td>
+                        </div>
+                      </td>
 
-                        {/* Employee User / Role */}
-                        <td className="py-3 text-[var(--muted)] font-medium">
-                          <span className="text-[11px] text-[var(--ink)]">
-                            {t.employee.designation?.title || "Sales Executive"}
-                          </span>
-                        </td>
+                      {/* Employee User / Role */}
+                      <td className="py-3 text-[var(--muted)] font-medium">
+                        <span className="text-[11px] text-[var(--ink)]">
+                          {t.employee.designation?.title || "Sales Executive"}
+                        </span>
+                      </td>
 
-                        {/* Company */}
-                        <td className="py-3">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70 shadow-2xs">
-                            <svg
-                              className="h-3 w-3 text-indigo-600"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                            >
-                              <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
-                              <path d="M9 22v-4h6v4" />
-                              <path d="M8 6h.01" />
-                              <path d="M16 6h.01" />
-                              <path d="M8 10h.01" />
-                              <path d="M16 10h.01" />
-                              <path d="M8 14h.01" />
-                              <path d="M16 14h.01" />
-                            </svg>
-                            {t.companyName || "Realty Smartz"}
-                          </span>
-                        </td>
-
-                        {/* Period */}
-                        <td className="py-3 text-[var(--muted)] font-medium text-xs">
-                          {periodLabel}
-                        </td>
-
-                        {/* Performance % */}
-                        <td className="py-3 text-center">
-                          <span
-                            className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black border ${score >= 100
-                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                : score >= 50
-                                  ? "bg-indigo-50 text-indigo-700 border-indigo-200"
-                                  : "bg-rose-50 text-rose-700 border-rose-200"
-                              }`}
+                      {/* Company */}
+                      <td className="py-3">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70 shadow-2xs">
+                          <svg
+                            className="h-3 w-3 text-indigo-600"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
                           >
-                            {score}%
-                          </span>
-                        </td>
+                            <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
+                            <path d="M9 22v-4h6v4" />
+                            <path d="M8 6h.01" />
+                            <path d="M16 6h.01" />
+                            <path d="M8 10h.01" />
+                            <path d="M16 10h.01" />
+                            <path d="M8 14h.01" />
+                            <path d="M16 14h.01" />
+                          </svg>
+                          {t.companyName || "Realty Smartz"}
+                        </span>
+                      </td>
 
-                        {/* Status */}
-                        <td className="py-3 text-center">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusBadge.bg}`}
-                          >
-                            <span>{statusBadge.icon}</span>
-                            {statusBadge.label}
-                          </span>
-                        </td>
+                      {/* Period */}
+                      <td className="py-3 text-[var(--muted)] font-medium text-xs">
+                        {periodLabel}
+                      </td>
 
-                        {/* Action: View Button */}
-                        <td className="py-3 pr-1 text-right">
-                          <button
-                            type="button"
-                            onClick={() => onSelectEmployee?.(t.employeeId)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold transition-all shadow-2xs ${isSelected
-                                ? "bg-indigo-700 text-white shadow-indigo-500/20"
-                                : "bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-500/10 hover:scale-[1.02]"
-                              }`}
+                      {/* Performance % */}
+                      <td className="py-3 text-center">
+                        <span
+                          className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black border ${score >= 100
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            : score >= 50
+                              ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                              : "bg-rose-50 text-rose-700 border-rose-200"
+                            }`}
+                        >
+                          {score}%
+                        </span>
+                      </td>
+
+                      {/* Status */}
+                      <td className="py-3 text-center">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusBadge.bg}`}
+                        >
+                          <span>{statusBadge.icon}</span>
+                          {statusBadge.label}
+                        </span>
+                      </td>
+
+                      {/* Action: View Button */}
+                      <td className="py-3 pr-1 text-right">
+                        <button
+                          type="button"
+                          onClick={() => onSelectEmployee?.(t.employeeId)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold transition-all shadow-2xs ${isSelected
+                            ? "bg-indigo-700 text-white shadow-indigo-500/20"
+                            : "bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-500/10 hover:scale-[1.02]"
+                            }`}
+                        >
+                          <svg
+                            className="h-3.5 w-3.5 text-white"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
                           >
-                            <svg
-                              className="h-3.5 w-3.5 text-white"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2.5"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
-                              <circle cx="12" cy="12" r="3" />
-                            </svg>
-                            View
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })
-                }
+                            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                            <circle cx="12" cy="12" r="3" />
+                          </svg>
+                          View
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
+              }
             </tbody>
           </table>
         </div>

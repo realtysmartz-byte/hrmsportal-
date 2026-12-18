@@ -2,7 +2,7 @@
 
 import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SessionProvider } from "next-auth/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getTRPCClient, trpc } from "@/lib/trpc";
 import { toast } from "@/lib/toast";
 import { userFacingErrorMessage } from "@/lib/user-facing-error";
@@ -134,6 +134,53 @@ export function Providers({ children }: { children: React.ReactNode }) {
       })
   );
   const [trpcClient] = useState(() => getTRPCClient());
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const isChunkMsg = (msg: string) =>
+      /ChunkLoadError|Loading chunk|Failed to fetch dynamically imported module|Importing a module script failed/i.test(
+        msg
+      );
+    const recoverOnce = () => {
+      try {
+        const last = Number(sessionStorage.getItem("rs_chunk_recovery_at") || "0");
+        if (Date.now() - last <= 15_000) return;
+        sessionStorage.setItem("rs_chunk_recovery_at", String(Date.now()));
+      } catch {
+        // ignore
+      }
+      if (typeof caches !== "undefined") {
+        void caches
+          .keys()
+          .then((keys) => Promise.allSettled(keys.map((k) => caches.delete(k))))
+          .finally(() => window.location.reload());
+      } else {
+        window.location.reload();
+      }
+    };
+
+    const onWinError = (ev: ErrorEvent) => {
+      const msg = `${ev.message || ""} ${ev.error?.name || ""} ${ev.error?.message || ""}`;
+      if (isChunkMsg(msg)) recoverOnce();
+    };
+    const onRejection = (ev: PromiseRejectionEvent) => {
+      const reason = ev.reason;
+      const msg =
+        reason instanceof Error
+          ? `${reason.name} ${reason.message}`
+          : typeof reason === "string"
+            ? reason
+            : "";
+      if (isChunkMsg(msg)) recoverOnce();
+    };
+
+    window.addEventListener("error", onWinError);
+    window.addEventListener("unhandledrejection", onRejection);
+    return () => {
+      window.removeEventListener("error", onWinError);
+      window.removeEventListener("unhandledrejection", onRejection);
+    };
+  }, []);
 
   return (
       <SessionProvider refetchOnWindowFocus={false} refetchInterval={15 * 60} refetchWhenOffline={false}>

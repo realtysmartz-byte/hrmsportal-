@@ -31,16 +31,24 @@ export function PwaInstallBanner() {
         ?.isNativePlatform?.()
     );
 
+    let cachedStandalone = false;
+    try {
+      cachedStandalone = sessionStorage.getItem("rs_is_pwa_standalone") === "true";
+    } catch {
+      // ignore storage restrictions
+    }
+
     // 1. Comprehensive standalone detection across iOS WebClip and modern Chromium
     const isStandalone =
       isNativeApp ||
-      window.matchMedia("(display-mode: standalone)").matches ||
-      window.matchMedia("(display-mode: fullscreen)").matches ||
-      window.matchMedia("(display-mode: minimal-ui)").matches ||
+      (typeof window.matchMedia === "function" &&
+        (window.matchMedia("(display-mode: standalone)").matches ||
+          window.matchMedia("(display-mode: fullscreen)").matches ||
+          window.matchMedia("(display-mode: minimal-ui)").matches)) ||
       (window.navigator as unknown as { standalone?: boolean }).standalone === true ||
       document.referrer.includes("android-app://") ||
       window.location.search.includes("source=pwa") ||
-      sessionStorage.getItem("rs_is_pwa_standalone") === "true";
+      cachedStandalone;
 
     if (isStandalone) {
       try {

@@ -296,6 +296,7 @@ export default function EmployeeTargetsPage() {
       utils.target.myTargets.invalidate();
       utils.target.listAdmin.invalidate();
       utils.target.listPendingVerifications.invalidate();
+      utils.employee.notifications.invalidate();
     },
   });
 
@@ -305,6 +306,7 @@ export default function EmployeeTargetsPage() {
       utils.target.myTargets.invalidate();
       utils.target.listAdmin.invalidate();
       utils.target.listPendingVerifications.invalidate();
+      utils.employee.notifications.invalidate();
     },
   });
 
@@ -463,6 +465,149 @@ export default function EmployeeTargetsPage() {
   const hasPersonalTargets = !!myTargets && myTargets.length > 0;
   const hasTeamSection = !!(teamData && teamData.isTeamLeader);
 
+  const mergedTeamActivities = useMemo(() => {
+    const byId = new Map<string, any>();
+    for (const act of ((teamData as any)?.teamPendingActivities ?? []) as any[]) {
+      if (act?.id) byId.set(act.id, act);
+    }
+    for (const act of ((teamData as any)?.teamAllActivities ?? []) as any[]) {
+      if (act?.id && !byId.has(act.id)) byId.set(act.id, act);
+    }
+    return Array.from(byId.values()).sort((a, b) => {
+      const tA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const tB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return tB - tA;
+    });
+  }, [teamData]);
+
+  const pendingTeamActivities = useMemo(
+    () => mergedTeamActivities.filter((a: any) => a.status === "PENDING"),
+    [mergedTeamActivities]
+  );
+
+  function renderTeamActivityRow(act: any) {
+    const unitLabel = act.targetItem?.unit || "units";
+    const qtyLabel =
+      unitLabel === "INR"
+        ? formatCurrency(act.revenueAmount || act.quantity || 0)
+        : `${act.quantity ?? 1} ${unitLabel}`;
+    const statusCls =
+      act.status === "APPROVED"
+        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+        : act.status === "REJECTED"
+          ? "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30"
+          : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30";
+
+    return (
+      <div key={act.id} className="py-3 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-extrabold text-[var(--ink)]">
+              {act.employee?.firstName} {act.employee?.lastName}
+            </span>
+            {act.employee?.employeeCode && (
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--line)] text-[var(--muted)]">
+                {act.employee.employeeCode}
+              </span>
+            )}
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${statusCls}`}>
+              {act.status}
+            </span>
+            <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
+              {act.targetItem?.title || act.title || act.activityType}: {qtyLabel}
+            </span>
+            {Number(act.revenueAmount || 0) > 0 && unitLabel !== "INR" && (
+              <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
+                {formatCurrency(act.revenueAmount)}
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted)]">
+            <span>
+              Date:{" "}
+              <strong className="text-[var(--ink)]">
+                {new Date(act.activityDate).toLocaleDateString("en-IN", {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                })}
+              </strong>
+            </span>
+            {act.projectName && (
+              <span>
+                Project: <strong className="text-[var(--ink)]">{act.projectName}</strong>
+              </span>
+            )}
+            {act.clientName && (
+              <span>
+                Client: <strong className="text-[var(--ink)]">{act.clientName}</strong>
+              </span>
+            )}
+            {act.clientPhone && (
+              <span>
+                Phone: <strong className="text-[var(--ink)]">{act.clientPhone}</strong>
+              </span>
+            )}
+            {act.unitNumber && (
+              <span>
+                Unit: <strong className="text-[var(--ink)]">{act.unitNumber}</strong>
+              </span>
+            )}
+            {act.proofUrl && (
+              <a
+                href={act.proofUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-bold hover:underline"
+              >
+                Proof <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
+          </div>
+
+          {act.notes && (
+            <p className="text-[11px] text-[var(--muted)] bg-[var(--card)] rounded-lg px-2.5 py-1 border border-[var(--line)] break-words">
+              {act.notes}
+            </p>
+          )}
+          {act.status === "REJECTED" && act.rejectionReason && (
+            <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-300 break-words">
+              Rejection Reason: {act.rejectionReason}
+            </p>
+          )}
+        </div>
+
+        {act.status === "PENDING" && (
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              disabled={verifyTeamActivityMutation.isLoading}
+              onClick={() => verifyTeamActivityMutation.mutate({ activityId: act.id, action: "APPROVE" })}
+              className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
+            >
+              Approve
+            </button>
+            <button
+              type="button"
+              disabled={verifyTeamActivityMutation.isLoading}
+              onClick={() =>
+                verifyTeamActivityMutation.mutate({
+                  activityId: act.id,
+                  action: "REJECT",
+                  rejectionReason: "Rejected by Team Leader",
+                })
+              }
+              className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 text-[11px] font-bold"
+            >
+              Reject
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] pb-24 md:pb-12 antialiased selection:bg-indigo-100">
       <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-5">
@@ -535,6 +680,49 @@ export default function EmployeeTargetsPage() {
             {formatDate(new Date())}
           </div>
         </div>
+
+        {/* PROMINENT PENDING TEAM TARGET APPROVALS QUEUE (For Managers / Team Leaders) */}
+        {hasTeamSection && pendingTeamActivities.length > 0 && (
+          <div className="rounded-2xl border-2 border-amber-300 dark:border-amber-600/50 bg-[var(--card)] p-4 sm:p-5 shadow-xs space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-start gap-2.5">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                  <ShieldCheck className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-black text-[var(--ink)] flex items-center gap-2 flex-wrap">
+                    Pending Team Target Approvals
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                      {pendingTeamActivities.length} Action Required
+                    </span>
+                  </h3>
+                  <p className="text-xs text-[var(--muted)] mt-0.5">
+                    Target deliverables submitted by staff under your reporting hierarchy waiting for your approval.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={bulkVerifyTeamMutation.isLoading}
+                onClick={() =>
+                  bulkVerifyTeamMutation.mutate({
+                    activityIds: pendingTeamActivities.map((a: any) => a.id),
+                    action: "APPROVE",
+                  })
+                }
+                className="self-start sm:self-center px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors shrink-0 shadow-2xs"
+              >
+                {bulkVerifyTeamMutation.isLoading
+                  ? "Approving..."
+                  : `Approve All (${pendingTeamActivities.length})`}
+              </button>
+            </div>
+
+            <div className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--soft)] px-3.5 max-h-[380px] overflow-y-auto">
+              {pendingTeamActivities.map((act: any) => renderTeamActivityRow(act))}
+            </div>
+          </div>
+        )}
 
         {/* 4 PREMIUM KPI CARDS (MATCHING MOCKUP) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -1254,8 +1442,8 @@ export default function EmployeeTargetsPage() {
 
               {/* Team Member Submissions & Complete Details (Client Name, Project, Proof, Notes, Status) */}
               {(() => {
-                const allTeamActs = ((teamData as any).teamAllActivities ?? (teamData as any).teamPendingActivities ?? []) as any[];
-                const pendingTeamActs = allTeamActs.filter((a) => a.status === "PENDING");
+                const allTeamActs = mergedTeamActivities;
+                const pendingTeamActs = pendingTeamActivities;
                 const q = teamActivitySearch.trim().toLowerCase();
                 const filteredTeamActs = allTeamActs.filter((act) => {
                   if (teamActivityFilter !== "ALL" && act.status !== teamActivityFilter) return false;
@@ -1326,128 +1514,7 @@ export default function EmployeeTargetsPage() {
                       </div>
                     ) : (
                       <div className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--soft)] px-3.5">
-                        {filteredTeamActs.slice(0, 25).map((act: any) => {
-                          const unitLabel = act.targetItem?.unit || "units";
-                          const qtyLabel =
-                            unitLabel === "INR"
-                              ? formatCurrency(act.revenueAmount || act.quantity || 0)
-                              : `${act.quantity ?? 1} ${unitLabel}`;
-                          const statusCls =
-                            act.status === "APPROVED"
-                              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
-                              : act.status === "REJECTED"
-                                ? "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30"
-                                : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30";
-
-                          return (
-                            <div key={act.id} className="py-3 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
-                              <div className="min-w-0 flex-1 space-y-1">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="text-xs font-extrabold text-[var(--ink)]">
-                                    {act.employee?.firstName} {act.employee?.lastName}
-                                  </span>
-                                  {act.employee?.employeeCode && (
-                                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--line)] text-[var(--muted)]">
-                                      {act.employee.employeeCode}
-                                    </span>
-                                  )}
-                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${statusCls}`}>
-                                    {act.status}
-                                  </span>
-                                  <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
-                                    {act.targetItem?.title || act.title || act.activityType}: {qtyLabel}
-                                  </span>
-                                  {Number(act.revenueAmount || 0) > 0 && unitLabel !== "INR" && (
-                                    <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
-                                      {formatCurrency(act.revenueAmount)}
-                                    </span>
-                                  )}
-                                </div>
-
-                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted)]">
-                                  <span>
-                                    Date:{" "}
-                                    <strong className="text-[var(--ink)]">
-                                      {new Date(act.activityDate).toLocaleDateString("en-IN", {
-                                        day: "2-digit",
-                                        month: "short",
-                                        year: "numeric",
-                                      })}
-                                    </strong>
-                                  </span>
-                                  {act.projectName && (
-                                    <span>
-                                      Project: <strong className="text-[var(--ink)]">{act.projectName}</strong>
-                                    </span>
-                                  )}
-                                  {act.clientName && (
-                                    <span>
-                                      Client: <strong className="text-[var(--ink)]">{act.clientName}</strong>
-                                    </span>
-                                  )}
-                                  {act.clientPhone && (
-                                    <span>
-                                      Phone: <strong className="text-[var(--ink)]">{act.clientPhone}</strong>
-                                    </span>
-                                  )}
-                                  {act.unitNumber && (
-                                    <span>
-                                      Unit: <strong className="text-[var(--ink)]">{act.unitNumber}</strong>
-                                    </span>
-                                  )}
-                                  {act.proofUrl && (
-                                    <a
-                                      href={act.proofUrl}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-bold hover:underline"
-                                    >
-                                      Proof <ExternalLink className="h-3 w-3" />
-                                    </a>
-                                  )}
-                                </div>
-
-                                {act.notes && (
-                                  <p className="text-[11px] text-[var(--muted)] bg-[var(--card)] rounded-lg px-2.5 py-1 border border-[var(--line)] break-words">
-                                    {act.notes}
-                                  </p>
-                                )}
-                                {act.status === "REJECTED" && act.rejectionReason && (
-                                  <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-300 break-words">
-                                    Rejection Reason: {act.rejectionReason}
-                                  </p>
-                                )}
-                              </div>
-
-                              {act.status === "PENDING" && (
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  <button
-                                    type="button"
-                                    disabled={verifyTeamActivityMutation.isLoading}
-                                    onClick={() => verifyTeamActivityMutation.mutate({ activityId: act.id, action: "APPROVE" })}
-                                    className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
-                                  >
-                                    Approve
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={verifyTeamActivityMutation.isLoading}
-                                    onClick={() =>
-                                      verifyTeamActivityMutation.mutate({
-                                        activityId: act.id,
-                                        action: "REJECT",
-                                        rejectionReason: "Rejected by Team Leader",
-                                      })
-                                    }
-                                    className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 text-[11px] font-bold"
-                                  >
-                                    Reject
-                                  </button>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
+                        {filteredTeamActs.slice(0, 25).map((act: any) => renderTeamActivityRow(act))}
                       </div>
                     )}
                   </div>
