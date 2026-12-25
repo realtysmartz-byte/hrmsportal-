@@ -2,7 +2,10 @@ import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
+import crypto from "crypto";
 import { prisma } from "@realty-smartz/db";
+import { extractRequestMeta, logAccountActivity } from "@realty-smartz/api";
+import { authRequestStore } from "./auth-request-ctx";
 import { getTenantFromHost } from "./tenant";
 import {
   canAccessAdminPortal,
@@ -10,6 +13,24 @@ import {
   loginSchema,
 } from "@realty-smartz/shared";
 import type { Role } from "@realty-smartz/shared";
+
+function currentAuthMeta(reqHeaders?: Record<string, string> | Headers | null) {
+  const storeMeta = authRequestStore.getStore();
+  if (storeMeta && storeMeta.ipAddress !== "unknown") return storeMeta;
+  const headerMeta = extractRequestMeta(reqHeaders as Record<string, string> | undefined);
+  return {
+    ipAddress:
+      headerMeta.ipAddress !== "unknown"
+        ? headerMeta.ipAddress
+        : storeMeta?.ipAddress || "unknown",
+    userAgent: headerMeta.userAgent || storeMeta?.userAgent || "",
+    deviceLabel:
+      headerMeta.userAgent
+        ? headerMeta.deviceLabel
+        : storeMeta?.deviceLabel || "Unknown Device",
+    locationLabel: headerMeta.locationLabel || storeMeta?.locationLabel || null,
+  };
+}
 
 const googleConfigured = Boolean(
   process.env.GOOGLE_CLIENT_ID &&
@@ -158,9 +179,20 @@ export const authOptions: NextAuthOptions = {
             });
           }
 
+          const meta = currentAuthMeta(req?.headers as Record<string, string> | undefined);
+
           if (!employee) {
             recordFailedAttempt(emailKey);
             console.warn("[auth] no employee for", emailKey);
+            await logAccountActivity({
+              prisma,
+              organizationId: tenant.id,
+              email: emailKey,
+              eventType: "LOGIN_FAILED",
+              status: "FAILED",
+              ...meta,
+              details: "No matching employee account found",
+            });
             return null;
           }
 
@@ -183,6 +215,19 @@ export const authOptions: NextAuthOptions = {
             console.warn(
               `[auth:rate-limit] Lockout active for ${emailKey} (${rateCheck.retryAfterSeconds}s remaining)`
             );
+            await logAccountActivity({
+              prisma,
+              organizationId: employee.organizationId || tenant.id,
+              employeeId: employee.id,
+              email: employee.email,
+              employeeName: `${employee.firstName} ${employee.lastName}`,
+              employeeCode: employee.employeeCode,
+              role: employee.role,
+              eventType: "LOGIN_FAILED",
+              status: "FAILED",
+              ...meta,
+              details: `Rate limit lockout active (${Math.ceil(rateCheck.retryAfterSeconds / 60)} min remaining)`,
+            });
             throw new Error(
               `Too many failed login attempts. Locked out for ${Math.ceil(rateCheck.retryAfterSeconds / 60)} minutes.`
             );
@@ -190,6 +235,19 @@ export const authOptions: NextAuthOptions = {
 
           // EXIT / TERMINATED / RESIGNED — no login until status is ACTIVE (or ON_LEAVE)
           if (!canEmployeeLogin(employee.status)) {
+            await logAccountActivity({
+              prisma,
+              organizationId: employee.organizationId || tenant.id,
+              employeeId: employee.id,
+              email: employee.email,
+              employeeName: `${employee.firstName} ${employee.lastName}`,
+              employeeCode: employee.employeeCode,
+              role: employee.role,
+              eventType: "LOGIN_FAILED",
+              status: "FAILED",
+              ...meta,
+              details: `Blocked login (account status: ${employee.status})`,
+            });
             throw new Error("AccountInactive");
           }
 
@@ -202,6 +260,21 @@ export const authOptions: NextAuthOptions = {
             console.warn(
               `[auth] bad password for ${emailKey} (attempts left: ${attempt.remaining})`
             );
+            await logAccountActivity({
+              prisma,
+              organizationId: employee.organizationId || tenant.id,
+              employeeId: employee.id,
+              email: employee.email,
+              employeeName: `${employee.firstName} ${employee.lastName}`,
+              employeeCode: employee.employeeCode,
+              role: employee.role,
+              eventType: "LOGIN_FAILED",
+              status: "FAILED",
+              ...meta,
+              details: attempt.locked
+                ? `Incorrect password — account locked (${Math.ceil(attempt.retryAfterSeconds / 60)} min)`
+                : `Incorrect password (${attempt.remaining} attempts remaining)`,
+            });
             if (attempt.locked) {
               throw new Error(
                 `Too many failed login attempts. Account temporarily locked for ${Math.ceil(attempt.retryAfterSeconds / 60)} minutes.`
@@ -211,6 +284,21 @@ export const authOptions: NextAuthOptions = {
           }
 
           resetRateLimit(emailKey);
+          const sessionId = crypto.randomUUID();
+          await logAccountActivity({
+            prisma,
+            organizationId: employee.organizationId || "org_default_realty",
+            employeeId: employee.id,
+            email: employee.email,
+            employeeName: `${employee.firstName} ${employee.lastName}`,
+            employeeCode: employee.employeeCode,
+            role: employee.role,
+            eventType: "LOGIN_SUCCESS",
+            status: "SUCCESS",
+            sessionId,
+            ...meta,
+            details: "Signed in with email & password",
+          });
 
           return {
             id: employee.id,
@@ -222,6 +310,7 @@ export const authOptions: NextAuthOptions = {
             orgSlug: employee.organization?.slug || tenant.slug || "realty",
             image: safePicture(employee.profilePhotoUrl),
             loginAt: Date.now(),
+            sessionId,
           };
         } catch (error) {
           if (
@@ -267,6 +356,7 @@ export const authOptions: NextAuthOptions = {
     },
     async signIn({ user, account }) {
       if (account?.provider === "google") {
+        const meta = currentAuthMeta();
         const email = user.email?.toLowerCase().trim();
         if (!email) return false;
 
@@ -275,12 +365,46 @@ export const authOptions: NextAuthOptions = {
         });
 
         if (!employee) {
+          await logAccountActivity({
+            prisma,
+            email,
+            eventType: "LOGIN_FAILED",
+            status: "FAILED",
+            ...meta,
+            details: "Google sign-in rejected — email not linked to an employee",
+          });
           return "/login?error=GoogleNotLinked";
         }
         if (!canEmployeeLogin(employee.status)) {
+          await logAccountActivity({
+            prisma,
+            organizationId: employee.organizationId,
+            employeeId: employee.id,
+            email: employee.email,
+            employeeName: `${employee.firstName} ${employee.lastName}`,
+            employeeCode: employee.employeeCode,
+            role: employee.role,
+            eventType: "LOGIN_FAILED",
+            status: "FAILED",
+            ...meta,
+            details: `Google sign-in blocked (account status: ${employee.status})`,
+          });
           return "/login?error=AccountInactive";
         }
         if (canAccessAdminPortal(employee.role as Role)) {
+          await logAccountActivity({
+            prisma,
+            organizationId: employee.organizationId,
+            employeeId: employee.id,
+            email: employee.email,
+            employeeName: `${employee.firstName} ${employee.lastName}`,
+            employeeCode: employee.employeeCode,
+            role: employee.role,
+            eventType: "LOGIN_FAILED",
+            status: "FAILED",
+            ...meta,
+            details: "Google sign-in blocked — Admin/HR must use email & password",
+          });
           return "/login?error=GoogleEmployeeOnly";
         }
 
@@ -294,6 +418,23 @@ export const authOptions: NextAuthOptions = {
             console.error("[auth] failed to auto-fetch Google profile photo:", err);
           }
         }
+
+        const googleSessionId = crypto.randomUUID();
+        (user as { sessionId?: string }).sessionId = googleSessionId;
+        await logAccountActivity({
+          prisma,
+          organizationId: employee.organizationId,
+          employeeId: employee.id,
+          email: employee.email,
+          employeeName: `${employee.firstName} ${employee.lastName}`,
+          employeeCode: employee.employeeCode,
+          role: employee.role,
+          eventType: "LOGIN_GOOGLE",
+          status: "SUCCESS",
+          sessionId: googleSessionId,
+          ...meta,
+          details: "Signed in via Google OAuth",
+        });
 
         return true;
       }
@@ -328,6 +469,7 @@ export const authOptions: NextAuthOptions = {
             token.picture = safePicture(employee.profilePhotoUrl || user.image);
             token.statusCheckedAt = Date.now();
             token.loginAt = Date.now();
+            token.sessionId = (user as { sessionId?: string }).sessionId || crypto.randomUUID();
           }
         } else {
           token.id = user.id;
@@ -337,6 +479,7 @@ export const authOptions: NextAuthOptions = {
           token.picture = safePicture((user as { image?: string }).image);
           token.statusCheckedAt = Date.now();
           token.loginAt = (user as { loginAt?: number }).loginAt || Date.now();
+          token.sessionId = (user as { sessionId?: string }).sessionId;
         }
         token.organizationId = (user as any)?.organizationId || token.organizationId || "org_default_realty";
         token.orgSlug = (user as any)?.orgSlug || token.orgSlug || "realty";
@@ -446,14 +589,34 @@ export const authOptions: NextAuthOptions = {
         session.user.image = (token.picture as string) || null;
         session.user.organizationId = (token.organizationId as string) || "org_default_realty";
         session.user.orgSlug = (token.orgSlug as string) || "realty";
+        session.sessionId = token.sessionId as string | undefined;
       }
       return session;
     },
   },
+  events: {
+    async signOut({ token }) {
+      if (token?.id && token?.email) {
+        const meta = currentAuthMeta();
+        await logAccountActivity({
+          prisma,
+          organizationId: (token.organizationId as string) || "org_default_realty",
+          employeeId: String(token.id),
+          email: String(token.email),
+          employeeName: (token.name as string) || null,
+          employeeCode: (token.employeeCode as string) || null,
+          role: (token.role as string) || null,
+          eventType: "LOGOUT",
+          status: "SUCCESS",
+          sessionId: (token.sessionId as string) || null,
+          ...meta,
+          details: "Signed out of portal",
+        });
+      }
+    },
+  },
   secret: process.env.NEXTAUTH_SECRET,
 };
-
-import crypto from "crypto";
 
 export function generateDutyToken(employeeId: string): string {
   const secretKey = process.env.NEXTAUTH_SECRET || "realty-smartz-duty-tracking-secret-2026";

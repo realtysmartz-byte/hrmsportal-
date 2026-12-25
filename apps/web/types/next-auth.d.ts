@@ -9,6 +9,7 @@ declare module "next-auth" {
       organizationId?: string;
       orgSlug?: string;
     } & DefaultSession["user"];
+    sessionId?: string;
     error?: "AccountInactive" | "SessionExpired";
   }
 
@@ -19,6 +20,7 @@ declare module "next-auth" {
     orgSlug?: string;
     pwdSig?: string;
     loginAt?: number;
+    sessionId?: string;
   }
 }
 
@@ -34,6 +36,7 @@ declare module "next-auth/jwt" {
     statusCheckedAt?: number;
     pwdSig?: string;
     loginAt?: number;
+    sessionId?: string;
     error?: "AccountInactive" | "SessionExpired";
   }
 }

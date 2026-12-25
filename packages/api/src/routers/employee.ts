@@ -30,6 +30,7 @@ import {
   invalidatePunchGeofenceCache,
   syncLegacyWorkLocation,
 } from "../lib/work-location";
+import { logAccountActivity } from "../lib/account-activity";
 
 export type UpcomingBirthdayItem = {
   id: string;
@@ -1072,6 +1073,26 @@ export const employeeRouter = router({
       });
       await invalidatePunchGeofenceCache(id);
 
+      if (password && password.trim()) {
+        await logAccountActivity({
+          prisma: ctx.prisma,
+          organizationId: employee.organizationId || ctx.session.user.organizationId || "org_default_realty",
+          employeeId: employee.id,
+          email: employee.email,
+          employeeName: `${employee.firstName} ${employee.lastName}`,
+          employeeCode: employee.employeeCode,
+          role: employee.role,
+          eventType: "PASSWORD_RESET_BY_ADMIN",
+          status: "SUCCESS",
+          ipAddress: ctx.ip,
+          userAgent: ctx.userAgent,
+          locationLabel: ctx.locationLabel,
+          actorId: ctx.session.user.id,
+          actorName: ctx.session.user.name,
+          details: `Password updated via employee profile by ${ctx.session.user.name}`,
+        });
+      }
+
       let statusEmailSent: boolean | null = null;
       if (statusChanged) {
         try {
@@ -2057,154 +2078,232 @@ export const employeeRouter = router({
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
       const passwordHash = await bcrypt.hash(input.newPassword.trim(), 12);
-      await ctx.prisma.employee.update({
-        where: { id: userId },
-        data: { passwordHash },
-      });
+        const updatedUser = await ctx.prisma.employee.update({
+          where: { id: userId },
+          data: { passwordHash },
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+            employeeCode: true,
+            role: true,
+            organizationId: true,
+          },
+        });
 
-      // Update password_changed_at in admin_user_permissions to immediately invalidate active sessions for this admin
-      try {
-        await ctx.prisma.$executeRaw`
+        // Update password_changed_at in admin_user_permissions to immediately invalidate active sessions for this admin
+        try {
+          await ctx.prisma.$executeRaw`
           INSERT INTO admin_user_permissions (employee_id, password_changed_at, updated_at)
           VALUES (${userId}, NOW(), NOW())
           ON CONFLICT (employee_id) DO UPDATE SET
             password_changed_at = NOW(),
             updated_at = NOW()
         `;
-      } catch (err) {
-        console.error("Failed to update admin password_changed_at:", err);
-      }
+        } catch(err) {
+          console.error("Failed to update admin password_changed_at:", err);
+        }
 
-      return { success: true };
-    }),
+      await logAccountActivity({
+          prisma: ctx.prisma,
+          organizationId: updatedUser.organizationId || ctx.session.user.organizationId || "org_default_realty",
+          employeeId: updatedUser.id,
+          email: updatedUser.email,
+          employeeName: `${updatedUser.firstName} ${updatedUser.lastName}`,
+          employeeCode: updatedUser.employeeCode,
+          role: updatedUser.role,
+          eventType: "PASSWORD_CHANGED",
+          status: "SUCCESS",
+          ipAddress: ctx.ip,
+          userAgent: ctx.userAgent,
+          locationLabel: ctx.locationLabel,
+          actorId: ctx.session.user.id,
+          actorName: ctx.session.user.name,
+          details: "Changed own account password",
+        });
 
-  getMyPermissions: protectedProcedure.query(async ({ ctx }) => {
-    if (ctx.session.user.role === "ADMIN") {
-      return { isSuperAdmin: true, permissions: ["*"] };
-    }
-    try {
-      const rows = await ctx.prisma.$queryRaw<any[]>`
+        return { success: true };
+      }),
+
+        getMyPermissions: protectedProcedure.query(async ({ ctx }) => {
+          if (ctx.session.user.role === "ADMIN") {
+            return { isSuperAdmin: true, permissions: ["*"] };
+          }
+          try {
+            const rows = await ctx.prisma.$queryRaw<any[]>`
         SELECT permissions FROM admin_user_permissions WHERE employee_id = ${ctx.session.user.id} LIMIT 1
       `;
-      if (rows.length > 0 && Array.isArray(rows[0].permissions)) {
-        return { isSuperAdmin: false, permissions: rows[0].permissions as string[] };
-      }
-    } catch {
-      // Ignore if table does not exist
-    }
-    // Default HR permissions
-    return {
-      isSuperAdmin: false,
-      permissions: ["dashboard", "employees", "attendance", "leave", "recruitment"],
-    };
-  }),
+            if (rows.length > 0 && Array.isArray(rows[0].permissions)) {
+              return { isSuperAdmin: false, permissions: rows[0].permissions as string[] };
+            }
+          } catch {
+            // Ignore if table does not exist
+          }
+          // Default HR permissions
+          return {
+            isSuperAdmin: false,
+            permissions: ["dashboard", "employees", "attendance", "leave", "recruitment"],
+          };
+        }),
 
-  listStaffUsers: hrAdminProcedure.query(async ({ ctx }) => {
-    const orgId = ctx.session.user.organizationId || "org_default_realty";
-    const staff = await ctx.prisma.employee.findMany({
-      where: { organizationId: orgId, role: { in: ["ADMIN", "HR"] } },
-      select: {
-        id: true,
-        firstName: true,
-        lastName: true,
-        email: true,
-        employeeCode: true,
-        role: true,
-        status: true,
-        updatedAt: true,
-      },
-      orderBy: [{ role: "asc" }, { firstName: "asc" }],
-    });
+          listStaffUsers: hrAdminProcedure.query(async ({ ctx }) => {
+            const orgId = ctx.session.user.organizationId || "org_default_realty";
+            const staff = await ctx.prisma.employee.findMany({
+              where: { organizationId: orgId, role: { in: ["ADMIN", "HR"] } },
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                email: true,
+                employeeCode: true,
+                role: true,
+                status: true,
+                updatedAt: true,
+              },
+              orderBy: [{ role: "asc" }, { firstName: "asc" }],
+            });
 
-    const permMap = new Map<string, string[]>();
-    try {
-      const perms = await ctx.prisma.$queryRaw<any[]>`
+            const permMap = new Map<string, string[]>();
+            try {
+              const perms = await ctx.prisma.$queryRaw<any[]>`
         SELECT employee_id, permissions FROM admin_user_permissions
       `;
-      for (const p of perms) {
-        permMap.set(p.employee_id, Array.isArray(p.permissions) ? p.permissions : []);
-      }
-    } catch {
-      // Ignore
-    }
+              for (const p of perms) {
+                permMap.set(p.employee_id, Array.isArray(p.permissions) ? p.permissions : []);
+              }
+            } catch {
+              // Ignore
+            }
 
-    return staff.map((s) => ({
-      ...s,
-      permissions: s.role === "ADMIN" ? ["*"] : (permMap.get(s.id) || ["dashboard", "attendance", "leave"]),
-    }));
-  }),
+            return staff.map((s) => ({
+              ...s,
+              permissions: s.role === "ADMIN" ? ["*"] : (permMap.get(s.id) || ["dashboard", "attendance", "leave"]),
+            }));
+          }),
 
-  createStaffUser: hrAdminProcedure
-    .input(
-      z.object({
-        firstName: z.string().min(1, "First name required"),
-        lastName: z.string().min(1, "Last name required"),
-        email: z.string().email("Valid email required"),
-        password: z.string().min(6, "Password must be at least 6 characters"),
-        role: z.enum(["ADMIN", "HR"]).default("HR"),
-        permissions: z.array(z.string()).default([]),
-      })
-    )
-    .mutation(async ({ ctx, input }) => {
-      const email = input.email.trim().toLowerCase();
-      const existing = await ctx.prisma.employee.findUnique({ where: { email } });
-      if (existing) {
-        throw new TRPCError({ code: "CONFLICT", message: "User with this email already exists" });
-      }
+            createStaffUser: hrAdminProcedure
+              .input(
+                z.object({
+                  firstName: z.string().min(1, "First name required"),
+                  lastName: z.string().min(1, "Last name required"),
+                  email: z.string().email("Valid email required"),
+                  password: z.string().min(6, "Password must be at least 6 characters"),
+                  role: z.enum(["ADMIN", "HR"]).default("HR"),
+                  permissions: z.array(z.string()).default([]),
+                })
+              )
+              .mutation(async ({ ctx, input }) => {
+                const email = input.email.trim().toLowerCase();
+                const existing = await ctx.prisma.employee.findUnique({ where: { email } });
+                if (existing) {
+                  throw new TRPCError({ code: "CONFLICT", message: "User with this email already exists" });
+                }
 
-      const employeeCode = await nextEmployeeCode(ctx.prisma);
-      const passwordHash = await bcrypt.hash(input.password.trim(), 12);
+                const employeeCode = await nextEmployeeCode(ctx.prisma);
+                const passwordHash = await bcrypt.hash(input.password.trim(), 12);
 
-      const employee = await ctx.prisma.employee.create({
-        data: {
-          firstName: input.firstName.trim(),
-          lastName: input.lastName.trim(),
-          email,
-          passwordHash,
-          role: input.role,
-          employeeCode,
-          status: "ACTIVE",
-        },
-      });
+                const employee = await ctx.prisma.employee.create({
+                  data: {
+                    firstName: input.firstName.trim(),
+                    lastName: input.lastName.trim(),
+                    email,
+                    passwordHash,
+                    role: input.role,
+                    employeeCode,
+                    organizationId: ctx.session.user.organizationId || "org_default_realty",
+                    status: "ACTIVE",
+                  },
+                });
 
-      // Save permissions
-      try {
-        await ctx.prisma.$executeRaw`
+                // Save permissions
+                try {
+                  await ctx.prisma.$executeRaw`
           INSERT INTO admin_user_permissions (employee_id, permissions, updated_at)
           VALUES (${employee.id}, ${input.permissions}, NOW())
           ON CONFLICT (employee_id) DO UPDATE SET
             permissions = EXCLUDED.permissions,
             updated_at = NOW()
         `;
-      } catch (err) {
-        console.error("Failed to save admin permissions:", err);
-      }
+                } catch (err) {
+                  console.error("Failed to save admin permissions:", err);
+                }
 
-      return {
-        id: employee.id,
-        email: employee.email,
-        employeeCode: employee.employeeCode,
-        role: employee.role,
-      };
-    }),
+                await logAccountActivity({
+                  prisma: ctx.prisma,
+                  organizationId: employee.organizationId,
+                  employeeId: employee.id,
+                  email: employee.email,
+                  employeeName: `${employee.firstName} ${employee.lastName}`,
+                  employeeCode: employee.employeeCode,
+                  role: employee.role,
+                  eventType: "STAFF_ACCOUNT_CREATED",
+                  status: "SUCCESS",
+                  ipAddress: ctx.ip,
+                  userAgent: ctx.userAgent,
+                  locationLabel: ctx.locationLabel,
+                  actorId: ctx.session.user.id,
+                  actorName: ctx.session.user.name,
+                  details: `Created ${employee.role} staff account (${input.permissions.join(", ") || "default permissions"})`,
+                });
 
-  updateStaffPermissions: hrAdminProcedure
-    .input(
-      z.object({
-        employeeId: z.string().min(1),
-        permissions: z.array(z.string()),
-        role: z.enum(["ADMIN", "HR"]).optional(),
-      })
-    )
-    .mutation(async ({ ctx, input }) => {
-      if (input.role) {
-        await ctx.prisma.employee.update({
-          where: { id: input.employeeId },
-          data: { role: input.role },
-        });
-      }
+                return {
+                  id: employee.id,
+                  email: employee.email,
+                  employeeCode: employee.employeeCode,
+                  role: employee.role,
+                };
+              }),
 
-      await ctx.prisma.$executeRaw`
+              updateStaffPermissions: hrAdminProcedure
+                .input(
+                  z.object({
+                    employeeId: z.string().min(1),
+                    permissions: z.array(z.string()),
+                    role: z.enum(["ADMIN", "HR"]).optional(),
+                  })
+                )
+                .mutation(async ({ ctx, input }) => {
+                  let targetStaff: {
+                    id: string;
+                    email: string;
+                    firstName: string;
+                    lastName: string;
+                    employeeCode: string;
+                    role: string;
+                    organizationId: string;
+                  } | null = null;
+
+                  if (input.role) {
+                      targetStaff = await ctx.prisma.employee.update({
+                        where: { id: input.employeeId },
+                        data: { role: input.role },
+                        select: {
+                          id: true,
+                          email: true,
+                          firstName: true,
+                          lastName: true,
+                          employeeCode: true,
+                          role: true,
+                          organizationId: true,
+                        },
+                      });
+                    } else {
+                    targetStaff = await ctx.prisma.employee.findUnique({
+                      where: { id: input.employeeId },
+                      select: {
+                        id: true,
+                        email: true,
+                        firstName: true,
+                        lastName: true,
+                        employeeCode: true,
+                        role: true,
+                        organizationId: true,
+                      },
+                    });
+                  }
+
+                  await ctx.prisma.$executeRaw`
         INSERT INTO admin_user_permissions (employee_id, permissions, updated_at)
         VALUES (${input.employeeId}, ${input.permissions}, NOW())
         ON CONFLICT (employee_id) DO UPDATE SET
@@ -2212,88 +2311,135 @@ export const employeeRouter = router({
           updated_at = NOW()
       `;
 
-      return { success: true };
-    }),
+                  if (targetStaff) {
+                    await logAccountActivity({
+                      prisma: ctx.prisma,
+                      organizationId: targetStaff.organizationId,
+                      employeeId: targetStaff.id,
+                      email: targetStaff.email,
+                      employeeName: `${targetStaff.firstName} ${targetStaff.lastName}`,
+                      employeeCode: targetStaff.employeeCode,
+                      role: targetStaff.role,
+                      eventType: "PERMISSIONS_UPDATED",
+                      status: "SUCCESS",
+                      ipAddress: ctx.ip,
+                      userAgent: ctx.userAgent,
+                      locationLabel: ctx.locationLabel,
+                      actorId: ctx.session.user.id,
+                      actorName: ctx.session.user.name,
+                      details: `Updated role (${targetStaff.role}) / modules: ${input.permissions.join(", ") || "none"}`,
+                    });
+                  }
 
-  resetStaffPassword: hrAdminProcedure
-    .input(
-      z.object({
-        employeeId: z.string().min(1),
-        newPassword: z.string().min(6, "Password must be at least 6 characters"),
-      })
-    )
-    .mutation(async ({ ctx, input }) => {
-      const passwordHash = await bcrypt.hash(input.newPassword.trim(), 12);
-      await ctx.prisma.employee.update({
-        where: { id: input.employeeId },
-        data: { passwordHash },
-      });
+                  return { success: true };
+                }),
 
-      // Update password_changed_at in admin_user_permissions to immediately invalidate active sessions for this staff member
-      try {
-        await ctx.prisma.$executeRaw`
+                resetStaffPassword: hrAdminProcedure
+                  .input(
+                    z.object({
+                      employeeId: z.string().min(1),
+                      newPassword: z.string().min(6, "Password must be at least 6 characters"),
+                    })
+                  )
+                  .mutation(async ({ ctx, input }) => {
+                    const passwordHash = await bcrypt.hash(input.newPassword.trim(), 12);
+                      const targetStaff = await ctx.prisma.employee.update({
+                        where: { id: input.employeeId },
+                        data: { passwordHash },
+                        select: {
+                          id: true,
+                          email: true,
+                          firstName: true,
+                          lastName: true,
+                          employeeCode: true,
+                          role: true,
+                          organizationId: true,
+                        },
+                      });
+
+                      // Update password_changed_at in admin_user_permissions to immediately invalidate active sessions for this staff member
+                      try {
+                        await ctx.prisma.$executeRaw`
           INSERT INTO admin_user_permissions (employee_id, password_changed_at, updated_at)
           VALUES (${input.employeeId}, NOW(), NOW())
           ON CONFLICT (employee_id) DO UPDATE SET
             password_changed_at = NOW(),
             updated_at = NOW()
         `;
-      } catch (err) {
-        console.error("Failed to update staff password_changed_at:", err);
-      }
+                      } catch(err) {
+                        console.error("Failed to update staff password_changed_at:", err);
+                      }
 
-      return { success: true };
-    }),
+      await logAccountActivity({
+                        prisma: ctx.prisma,
+                        organizationId: targetStaff.organizationId,
+                        employeeId: targetStaff.id,
+                        email: targetStaff.email,
+                        employeeName: `${targetStaff.firstName} ${targetStaff.lastName}`,
+                        employeeCode: targetStaff.employeeCode,
+                        role: targetStaff.role,
+                        eventType: "PASSWORD_RESET_BY_ADMIN",
+                        status: "SUCCESS",
+                        ipAddress: ctx.ip,
+                        userAgent: ctx.userAgent,
+                        locationLabel: ctx.locationLabel,
+                        actorId: ctx.session.user.id,
+                        actorName: ctx.session.user.name,
+                        details: `Password reset by ${ctx.session.user.name}`,
+                      });
 
-  updateProbation: hrAdminProcedure
-    .input(
-      z.object({
-        employeeId: z.string().min(1),
-        probationMonths: z.number().int().min(0).max(24).nullable(),
-        probationEndDate: z.coerce.date().nullable().optional(),
-      })
-    )
-    .mutation(async ({ ctx, input }) => {
-      const orgId = ctx.session.user.organizationId || "org_default_realty";
-      const emp = await ctx.prisma.employee.findFirst({
-        where: { id: input.employeeId, organizationId: orgId },
-        select: { id: true, dateOfJoining: true, probationMonths: true, probationEndDate: true },
-      });
-      if (!emp) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Employee not found" });
-      }
+                      return { success: true };
+                    }),
 
-      let resolvedEndDate: Date | null = null;
-      if (input.probationMonths === 0) {
-        resolvedEndDate = new Date();
-      } else if (input.probationMonths !== null) {
-        if (input.probationEndDate) {
-          resolvedEndDate = new Date(input.probationEndDate);
-        } else if (emp.dateOfJoining) {
-          resolvedEndDate = new Date(emp.dateOfJoining);
-          resolvedEndDate.setMonth(resolvedEndDate.getMonth() + input.probationMonths);
-        }
-      }
+                      updateProbation: hrAdminProcedure
+                        .input(
+                          z.object({
+                            employeeId: z.string().min(1),
+                            probationMonths: z.number().int().min(0).max(24).nullable(),
+                            probationEndDate: z.coerce.date().nullable().optional(),
+                          })
+                        )
+                        .mutation(async ({ ctx, input }) => {
+                          const orgId = ctx.session.user.organizationId || "org_default_realty";
+                          const emp = await ctx.prisma.employee.findFirst({
+                            where: { id: input.employeeId, organizationId: orgId },
+                            select: { id: true, dateOfJoining: true, probationMonths: true, probationEndDate: true },
+                          });
+                          if (!emp) {
+                            throw new TRPCError({ code: "NOT_FOUND", message: "Employee not found" });
+                          }
 
-      const updated = await ctx.prisma.employee.update({
-        where: { id: emp.id },
-        data: {
-          probationMonths: input.probationMonths,
-          probationEndDate: resolvedEndDate,
-        },
-        select: { id: true, probationMonths: true, probationEndDate: true },
-      });
+                          let resolvedEndDate: Date | null = null;
+                          if (input.probationMonths === 0) {
+                            resolvedEndDate = new Date();
+                          } else if (input.probationMonths !== null) {
+                            if (input.probationEndDate) {
+                              resolvedEndDate = new Date(input.probationEndDate);
+                            } else if (emp.dateOfJoining) {
+                              resolvedEndDate = new Date(emp.dateOfJoining);
+                              resolvedEndDate.setMonth(resolvedEndDate.getMonth() + input.probationMonths);
+                            }
+                          }
 
-      await ctx.prisma.employeeJobHistory.create({
-        data: {
-          employeeId: emp.id,
-          fieldChanged: "probation",
-          oldValue: emp.probationMonths !== null ? `${emp.probationMonths}m` : "default",
-          newValue: input.probationMonths === null ? "default" : `${input.probationMonths}m`,
-          changedById: ctx.session.user.id,
-        },
-      });
+                          const updated = await ctx.prisma.employee.update({
+                            where: { id: emp.id },
+                            data: {
+                              probationMonths: input.probationMonths,
+                              probationEndDate: resolvedEndDate,
+                            },
+                            select: { id: true, probationMonths: true, probationEndDate: true },
+                          });
 
-      return updated;
-    }),
+                          await ctx.prisma.employeeJobHistory.create({
+                            data: {
+                              employeeId: emp.id,
+                              fieldChanged: "probation",
+                              oldValue: emp.probationMonths !== null ? `${emp.probationMonths}m` : "default",
+                              newValue: input.probationMonths === null ? "default" : `${input.probationMonths}m`,
+                              changedById: ctx.session.user.id,
+                            },
+                          });
+
+                          return updated;
+                        }),
 });

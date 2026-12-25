@@ -13,6 +13,7 @@ import { telegramRouter } from "./routers/telegram";
 import { holidayRouter } from "./routers/holiday";
 import { organizationRouter } from "./routers/organization";
 import { targetRouter } from "./routers/target";
+import { securityRouter } from "./routers/security";
 
 export const appRouter = router({
   employee: employeeRouter,
@@ -29,6 +30,7 @@ export const appRouter = router({
   holiday: holidayRouter,
   organization: organizationRouter,
   target: targetRouter,
+  security: securityRouter,
 });
 
 export type AppRouter = typeof appRouter;
@@ -85,6 +87,15 @@ export { autoRejectExpiredLeaves } from "./routers/leave";
 
 export { ensureAutoPunchOut } from "./lib/attendance-auto";
 export { assertRateLimit } from "./lib/rate-limit";
+export {
+  extractRequestMeta,
+  parseDeviceLabel,
+  logAccountActivity,
+  touchAccountSession,
+  ensureAccountActivityTable,
+  type AccountActivityEventType,
+  type RequestMeta,
+} from "./lib/account-activity";
 export {
   sendTelegramNotification,
   sendRawTelegramMessage,

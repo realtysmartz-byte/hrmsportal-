@@ -1,5 +1,7 @@
 import NextAuth from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { authRequestStore } from "@/lib/auth-request-ctx";
+import { extractRequestMeta } from "@realty-smartz/api";
 import type { NextRequest } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -44,11 +46,17 @@ function clearStaleChunkCookies(req: NextRequest, res: Response): Response {
 }
 
 export async function GET(req: NextRequest, ctx: any) {
-  const res = await NextAuth(req, ctx, getDynamicAuthOptions(req));
+  const meta = extractRequestMeta(req.headers);
+  const res = await authRequestStore.run(meta, () =>
+    NextAuth(req, ctx, getDynamicAuthOptions(req))
+  );
   return clearStaleChunkCookies(req, res);
 }
 
 export async function POST(req: NextRequest, ctx: any) {
-  const res = await NextAuth(req, ctx, getDynamicAuthOptions(req));
+  const meta = extractRequestMeta(req.headers);
+  const res = await authRequestStore.run(meta, () =>
+    NextAuth(req, ctx, getDynamicAuthOptions(req))
+  );
   return clearStaleChunkCookies(req, res);
 }
