@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { Manrope } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import { LocationTracker } from "@/components/LocationTracker";
 import { AppSplash } from "@/components/AppSplash";
@@ -15,51 +14,52 @@ const display = localFont({
   display: "swap",
 });
 
-const manrope = Manrope({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-manrope",
-  display: "swap",
-});
+  const manrope = localFont({
+    src: "./fonts/Manrope-latin.woff2",
+    weight: "200 800",
+    style: "normal",
+    variable: "--font-manrope",
+    display: "swap",
+  });
 
-export const metadata: Metadata = {
-  title: "HRMS",
-  description: "Internal HR management system — Realty Smartz Private Limited",
-  applicationName: "HRMS",
-  manifest: "/manifest.webmanifest?v=3",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "default",
+  export const metadata: Metadata = {
     title: "HRMS",
-  },
-  formatDetection: {
-    telephone: true,
-  },
-  icons: {
-    icon: [
-      { url: "/icons/icon-192x192.png?v=3", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512x512.png?v=3", sizes: "512x512", type: "image/png" },
-    ],
-    apple: [
-      { url: "/icons/apple-touch-icon.png?v=3", sizes: "180x180", type: "image/png" },
-    ],
-  },
-};
+    description: "Internal HR management system — Realty Smartz Private Limited",
+    applicationName: "HRMS",
+    manifest: "/manifest.webmanifest?v=3",
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "default",
+      title: "HRMS",
+    },
+    formatDetection: {
+      telephone: true,
+    },
+    icons: {
+      icon: [
+        { url: "/icons/icon-192x192.png?v=3", sizes: "192x192", type: "image/png" },
+        { url: "/icons/icon-512x512.png?v=3", sizes: "512x512", type: "image/png" },
+      ],
+      apple: [
+        { url: "/icons/apple-touch-icon.png?v=3", sizes: "180x180", type: "image/png" },
+      ],
+    },
+  };
 
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  viewportFit: "auto",
-  themeColor: "#FFFFFF",
-};
+  export const viewport: Viewport = {
+    width: "device-width",
+    initialScale: 1,
+    viewportFit: "auto",
+    themeColor: "#FFFFFF",
+  };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-      <html lang="en" className={`${display.variable} ${manrope.variable}`} suppressHydrationWarning>
+  export default function RootLayout({
+    children,
+  }: {
+    children: React.ReactNode;
+  }) {
+  return(
+      <html lang = "en" className = {`${display.variable} ${manrope.variable}`} suppressHydrationWarning >
         <head>
           <script
             dangerouslySetInnerHTML={{
@@ -98,6 +98,6 @@ export default function RootLayout({
             <LocationTracker />
           </Providers>
         </body>
-      </html>
+      </html >
       );
 }

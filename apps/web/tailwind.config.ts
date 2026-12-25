@@ -11,6 +11,7 @@ const config: Config = {
     extend: {
       fontFamily: {
         display: [
+          "var(--font-manrope)",
           '"Manrope"',
           "system-ui",
           "-apple-system",
@@ -20,6 +21,7 @@ const config: Config = {
           "sans-serif",
         ],
         sans: [
+          "var(--font-manrope)",
           '"Manrope"',
           "system-ui",
           "-apple-system",
