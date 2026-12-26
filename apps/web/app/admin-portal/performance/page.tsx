@@ -72,6 +72,7 @@ import {
   CompanyWisePerformanceCard,
   EmployeeLeaderboardTable,
 } from "@/components/PerformanceCharts";
+import { AdminSubmittedWorkLogsCard } from "@/components/AdminSubmittedWorkLogsCard";
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -2046,1314 +2047,275 @@ export default function AdminTargetsPage() {
                         }
 
                         return (
-                                      : "hover:bg-neutral-50"
-                                      }`}
-                                    title={`Click to view ${it.title} entries below`}
-                                  >
-                                    <div className="flex items-center justify-between text-xs gap-2">
-                                      <div className="flex items-center gap-2 min-w-0">
-                                        <div className={`h-6 w-6 rounded-md ${iconColor} flex items-center justify-center shrink-0`}>
-                                          <Target className="h-3.5 w-3.5" />
-                                        </div>
-                                        <span className="font-bold text-neutral-800 truncate max-w-[150px] sm:max-w-xs">
-                                          {it.title}
-                                        </span>
-                                      </div>
-                                      <div className="flex items-center gap-3">
-                                        <div className="flex items-center gap-2 shrink-0">
-                                          <span className="text-neutral-500 text-[11px]">
-                                            Target: {it.unit === "INR" ? formatCurrency(it.targetValue) : `${it.targetValue} ${it.unit}`} • Achieved: {it.unit === "INR" ? formatCurrency(it.achievedValue) : `${it.achievedValue} ${it.unit}`}
-                                          </span>
-                                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeColor}`}>
-                                            {completion}%
-                                          </span>
-                                        </div>
-                                      </div>
-                                      <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
-                                        <div
-                                          className={`h-full rounded-full transition-all duration-500 ${barColor}`}
-                                          style={{ width: `${Math.max(4, completion)}%` }}
-                                        />
-                                      </div>
-                                    </div>
-                                  </button>
-                                  );
-                              })}
-                                  <button
-                                    key={it.id || i}
-                                    type="button"
-                                    onClick={() => handleSelectMetricFilter(it.id)}
-                                    className={`w-full text-left space-y-1.5 rounded-xl p-2 -mx-2 transition-all cursor-pointer ${selectedMetricItemId === it.id
-                                        ? "bg-indigo-50/80 ring-1 ring-indigo-300"
-                                        : "hover:bg-neutral-50"
-                                      }`}
-                                    title={`Click to view ${it.title} entries below`}
-                                  >
-                                    <div className="flex items-center justify-between text-xs gap-2">
-                                      <div className="flex items-center gap-2 min-w-0">
-                                        <div className={`h-6 w-6 rounded-md ${iconColor} flex items-center justify-center shrink-0`}>
-                                          <Target className="h-3.5 w-3.5" />
-                                        </div>
-                                        <span className="font-bold text-neutral-800 truncate max-w-[150px] sm:max-w-xs">
-                                          {it.title}
-                                        </span>
-                                      </div>
-
-                                      <div className="pt-3 border-t border-neutral-100 flex items-center justify-between text-[11px] text-neutral-400 mt-4">
-                                        <span>Performance auto-computed on verified activity logs</span>
-                                        <span className="font-bold text-indigo-600">Weight: 90% Deliverables + 10% Attendance</span>
-                                        <div className="flex items-center gap-2 shrink-0">
-                                          <span className="text-neutral-500 text-[11px]">
-                                            Target: {it.unit === "INR" ? formatCurrency(it.targetValue) : `${it.targetValue} ${it.unit}`} • Achieved: {it.unit === "INR" ? formatCurrency(it.achievedValue) : `${it.achievedValue} ${it.unit}`}
-                                          </span>
-                                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeColor}`}>
-                                            {completion}%
-                                          </span>
-                                        </div>
-                                      </div>
-                                    </div>
-
-                                    {/* SECTION 6: DETAILED SCORECARD BREAKDOWN TABLE */}
-                                    <Card className="rounded-2xl border-neutral-200/80 bg-white shadow-xs overflow-hidden">
-                                      <div className="p-4 sm:p-5 border-b border-neutral-100 flex items-center justify-between gap-2 flex-wrap">
-                                        <div className="flex items-center gap-2">
-                                          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-                                            <BarChart2 className="h-4 w-4" />
-                                          </div>
-                                          <div>
-                                            <h3 className="font-bold text-neutral-900 text-sm">
-                                              Detailed Scorecard Breakdown
-                                            </h3>
-                                            <p className="text-[11px] text-neutral-500">
-                                              Complete performance summary with targets and achievements
-                                            </p>
-                                          </div>
-                                          <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
-                                            <div
-                                              className={`h-full rounded-full transition-all duration-500 ${barColor}`}
-                                              style={{ width: `${Math.max(4, completion)}%` }}
-                                            />
-                                          </div>
-                                        </button>
-                                        );
-                      })}
-                                      </div>
-                                    </div>
-
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      <div className="pt-3 border-t border-neutral-100 flex items-center justify-between text-[11px] text-neutral-400 mt-4">
-                                        <span>Performance auto-computed on verified activity logs</span>
-                                        <span className="font-bold text-indigo-600">Weight: 90% Deliverables + 10% Attendance</span>
-                                      </div>
-                                    </div>
+                          <button
+                            key={it.id || i}
+                            type="button"
+                            onClick={() => handleSelectMetricFilter(it.id)}
+                            className={`w-full text-left space-y-1.5 rounded-xl p-2 -mx-2 transition-all cursor-pointer ${
+                              selectedMetricItemId === it.id
+                                ? "bg-indigo-50/80 ring-1 ring-indigo-300"
+                                : "hover:bg-neutral-50"
+                            }`}
+                            title={`Click to view ${it.title} entries below`}
+                          >
+                            <div className="flex items-center justify-between text-xs gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <div className={`h-6 w-6 rounded-md ${iconColor} flex items-center justify-center shrink-0`}>
+                                  <Target className="h-3.5 w-3.5" />
                                 </div>
-
-                                {/* SECTION 6: DETAILED SCORECARD BREAKDOWN TABLE */}
-                                <Card className="rounded-2xl border-neutral-200/80 bg-white shadow-xs overflow-hidden">
-                                  <div className="p-4 sm:p-5 border-b border-neutral-100 flex items-center justify-between gap-2 flex-wrap">
-                                    <div className="flex items-center gap-2">
-                                      <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-                                        <BarChart2 className="h-4 w-4" />
-                                      </div>
-                                      <div>
-                                        <h3 className="font-bold text-neutral-900 text-sm">
-                                          Detailed Scorecard Breakdown
-                                        </h3>
-                                        <p className="text-[11px] text-neutral-500">
-                                          Complete performance summary with targets and achievements
-                                        </p>
-                                      </div>
-                                    </div>
-
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      <button
-                                        type="button"
-                                        onClick={() => openEditModal(activeEmployeeTarget)}
-                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-neutral-50 text-indigo-700 border border-indigo-200 text-xs font-bold shadow-2xs transition-all hover:scale-[1.01]"
-                                      >
-                                        <Edit2 className="h-3.5 w-3.5" />
-                                        Change / Customize Targets
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => exportEmployeeScorecard(activeEmployeeTarget)}
-                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-bold shadow-2xs transition-all hover:scale-[1.01]"
-                                      >
-                                        <Download className="h-3.5 w-3.5" />
-                                        Export Report
-                                      </button>
-                                    </div>
-                                  </div>
-
-                                  <div className="overflow-x-auto">
-                                    <table className="w-full text-left border-collapse text-xs">
-                                      <thead>
-                                        <tr className="bg-neutral-50/80 border-b border-neutral-200 text-neutral-500 font-bold uppercase tracking-wider text-[10px]">
-                                          <th className="py-3 px-4">METRIC</th>
-                                          <th className="py-3 px-3">CATEGORY</th>
-                                          <th className="py-3 px-4">TARGET</th>
-                                          <th className="py-3 px-4">ACHIEVED</th>
-                                          <th className="py-3 px-3 text-center">PERCENTAGE</th>
-                                          <th className="py-3 px-4 text-center">STATUS</th>
-                                          <th className="py-3 px-4 text-center">ACTION</th>
-                                        </tr>
-                                      </thead>
-                                      <tbody className="divide-y divide-neutral-100 font-medium">
-                                        {/* Attendance Discipline Row */}
-                                        <tr className="hover:bg-neutral-50/60 transition-colors">
-                                          <td className="py-3.5 px-4">
-                                            <strong className="text-neutral-900 block font-bold">Attendance Discipline</strong>
-                                            <span className="text-[10px] text-neutral-400">Punctuality & Working Days</span>
-                                          </td>
-                                          <td className="py-3.5 px-3">
-                                            <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-700">
-                                              Attendance
-                                            </span>
-                                          </td>
-                                          <td className="py-3.5 px-4 font-semibold text-neutral-800">
-                                            {activeEmployeeTarget.discipline?.expectedWorkingDays ?? 0} Days
-                                          </td>
-                                          <td className="py-3.5 px-4 font-bold text-neutral-900">
-                                            {activeEmployeeTarget.discipline?.earnedCredits ?? 0} Days
-                                          </td>
-                                          {(() => {
-                                            const discPct = Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100);
-                                            const badgeCls =
-                                              discPct >= 100
-                                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                                : discPct >= 50
-                                                  ? "bg-amber-50 text-amber-700 border-amber-200"
-                                                  : "bg-rose-50 text-rose-700 border-rose-200";
-                                            const statusLabel = discPct >= 100 ? "Achieved" : discPct >= 50 ? "On Track" : "Pending";
-                                            return (
-                                              <>
-                                                <td className="py-3.5 px-3 text-center">
-                                                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black border ${badgeCls}`}>
-                                                    {discPct}%
-                                                  </span>
-                                                </td>
-                                                <td className="py-3.5 px-4 text-center">
-                                                  <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badgeCls}`}>
-                                                    <span>{discPct >= 100 ? "✔" : discPct >= 50 ? "⏳" : "•"}</span>
-                                                    {statusLabel}
-                                                  </span>
-                                                </td>
-                                              </>
-                                            );
-                                          })()}
-                                          <td className="py-3.5 px-4 text-center">
-                                            <span className="text-[10px] text-neutral-400 font-semibold italic">Standard (10%)</span>
-                                          </td>
-                                        </tr>
-
-                                        {/* Deliverables Rows */}
-                                        {(activeEmployeeTarget.items || []).map((it: any) => {
-                                          const completion = Math.min(100, Math.round(it.itemCompletionRate || 0));
-                                          let statusPill = {
-                                            label: "Achieved",
-                                            classes: "bg-emerald-50 text-emerald-700 border-emerald-200",
-                                            icon: "✔",
-                                          };
-                                          let pctClasses = "bg-emerald-50 text-emerald-700 border-emerald-200";
-
-                                          if (completion >= 100) {
-                                            statusPill = { label: "Achieved", classes: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: "✔" };
-                                            pctClasses = "bg-emerald-50 text-emerald-700 border-emerald-200";
-                                          } else if (completion >= 80) {
-                                            statusPill = { label: "On Track", classes: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: "✔" };
-                                            pctClasses = "bg-blue-50 text-blue-700 border-blue-200";
-                                          } else if (completion >= 50) {
-                                            statusPill = { label: "Pending", classes: "bg-amber-50 text-amber-700 border-amber-200", icon: "⏳" };
-                                            pctClasses = "bg-amber-50 text-amber-700 border-amber-200";
-                                          } else {
-                                            statusPill = { label: "Pending", classes: "bg-amber-50 text-amber-700 border-amber-200", icon: "⏳" };
-                                            pctClasses = "bg-rose-50 text-rose-700 border-rose-200";
-                                          }
-
-                                          return (
-                                            <tr
-                                              key={it.id}
-                                              onClick={() => handleSelectMetricFilter(it.id)}
-                                              className={`cursor-pointer transition-colors ${selectedMetricItemId === it.id
-                                                  ? "bg-indigo-50/70"
-                                                  : "hover:bg-neutral-50/60"
-                                                }`}
-                                              title={`Click to filter ${it.title} entries below`}
-                                            >
-                                              <td className="py-3.5 px-4">
-                                                <strong className="text-indigo-700 hover:underline block font-bold">{it.title}</strong>
-                                                {it.notes && <span className="text-[10px] text-neutral-400 block">{it.notes}</span>}
-                                              </td>
-                                              <td className="py-3.5 px-3">
-                                                <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-700">
-                                                  {it.category || "General"}
-                                                </span>
-                                              </td>
-                                              <td className="py-3.5 px-4 font-semibold text-neutral-800">
-                                                {it.unit === "INR" ? formatCurrency(it.targetValue) : `${it.targetValue} ${it.unit}`}
-                                              </td>
-                                              <td className="py-3.5 px-4 font-bold text-neutral-900">
-                                                {it.unit === "INR" ? formatCurrency(it.achievedValue) : `${it.achievedValue} ${it.unit}`}
-                                              </td>
-                                              <td className="py-3.5 px-3 text-center">
-                                                <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black border ${pctClasses}`}>
-                                                  {completion}%
-                                                </span>
-                                              </td>
-                                              <td className="py-3.5 px-4 text-center">
-                                                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusPill.classes}`}>
-                                                  <span>{statusPill.icon}</span>
-                                                  {statusPill.label}
-                                                </span>
-                                              </td>
-                                              <td className="py-3.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
-                                                <button
-                                                  type="button"
-                                                  onClick={() => openEditModal(activeEmployeeTarget)}
-                                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-neutral-50 text-indigo-700 border border-indigo-200 text-xs font-bold shadow-2xs transition-all hover:scale-[1.01]"
-                                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] border border-indigo-200 transition-colors"
-                                                  title="Edit target metric, value, unit or weight"
-                                                >
-                                                  <Edit2 className="h-3.5 w-3.5" />
-                                                  Change / Customize Targets
-                                                  <Edit2 className="h-3 w-3" />
-                                                  Edit
-                                                </button>
-                                                <button
-                                                  type="button"
-                                                  onClick={() => exportEmployeeScorecard(activeEmployeeTarget)}
-                                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-bold shadow-2xs transition-all hover:scale-[1.01]"
-                                                >
-                                                  <Download className="h-3.5 w-3.5" />
-                                                  Export Report
-                                                </button>
-                                              </div>
-                                            </div>
-                            </td>
-                                    </tr>
-                                    );
-                      })}
-                                  </tbody>
-                                </table>
+                                <span className="font-bold text-neutral-800 truncate max-w-[150px] sm:max-w-xs">
+                                  {it.title}
+                                </span>
                               </div>
-                            </Card>
-
-                            <div className="overflow-x-auto">
-                              <table className="w-full text-left border-collapse text-xs">
-                                <thead>
-                                  <tr className="bg-neutral-50/80 border-b border-neutral-200 text-neutral-500 font-bold uppercase tracking-wider text-[10px]">
-                                    <th className="py-3 px-4">METRIC</th>
-                                    <th className="py-3 px-3">CATEGORY</th>
-                                    <th className="py-3 px-4">TARGET</th>
-                                    <th className="py-3 px-4">ACHIEVED</th>
-                                    <th className="py-3 px-3 text-center">PERCENTAGE</th>
-                                    <th className="py-3 px-4 text-center">STATUS</th>
-                                    <th className="py-3 px-4 text-center">ACTION</th>
-                                  </tr>
-                                </thead>
-                                <tbody className="divide-y divide-neutral-100 font-medium">
-                                  {/* Attendance Discipline Row */}
-                                  <tr className="hover:bg-neutral-50/60 transition-colors">
-                                    <td className="py-3.5 px-4">
-                                      <strong className="text-neutral-900 block font-bold">Attendance Discipline</strong>
-                                      <span className="text-[10px] text-neutral-400">Punctuality & Working Days</span>
-                                    </td>
-                                    <td className="py-3.5 px-3">
-                                      <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-700">
-                                        Attendance
-                                      </span>
-                                    </td>
-                                    <td className="py-3.5 px-4 font-semibold text-neutral-800">
-                                      {activeEmployeeTarget.discipline?.expectedWorkingDays ?? 0} Days
-                                    </td>
-                                    <td className="py-3.5 px-4 font-bold text-neutral-900">
-                                      {activeEmployeeTarget.discipline?.earnedCredits ?? 0} Days
-                                    </td>
-                                    {(() => {
-                                      const discPct = Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100);
-                                      const badgeCls =
-                                        discPct >= 100
-                                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                          : discPct >= 50
-                                            ? "bg-amber-50 text-amber-700 border-amber-200"
-                                            : "bg-rose-50 text-rose-700 border-rose-200";
-                                      const statusLabel = discPct >= 100 ? "Achieved" : discPct >= 50 ? "On Track" : "Pending";
-                                      return (
-                                        <>
-                                          <td className="py-3.5 px-3 text-center">
-                                            <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black border ${badgeCls}`}>
-                                              {discPct}%
-                                            </span>
-                                          </td>
-                                          <td className="py-3.5 px-4 text-center">
-                                            <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badgeCls}`}>
-                                              <span>{discPct >= 100 ? "✔" : discPct >= 50 ? "⏳" : "•"}</span>
-                                              {statusLabel}
-                                            </span>
-                                          </td>
-                                        </>
-                                      );
-                                    })()}
-                                    <td className="py-3.5 px-4 text-center">
-                                      <span className="text-[10px] text-neutral-400 font-semibold italic">Standard (10%)</span>
-                                    </td>
-                                  </tr>
-                                  {/* SECTION 7: EMPLOYEE SUBMITTED WORK / ACTIVITY LOGS (ADMIN VIEW + EDIT/DELETE/APPROVE) */}
-                                  {(() => {
-                                    const ownActs = (activeEmployeeTarget.activities || []).map((a: any) => ({
-                                      ...a,
-                                      _isTeamSynced: false,
-                                    }));
-                                    const teamActsRaw = ((activeEmployeeTarget as any).teamActivities || []).map((a: any) => ({
-                                      ...a,
-                                      _isTeamSynced: true,
-                                    }));
-
-                                    {/* Deliverables Rows */ }
-                                    {
-                                      (activeEmployeeTarget.items || []).map((it: any) => {
-                                        const completion = Math.min(100, Math.round(it.itemCompletionRate || 0));
-                                        let statusPill = {
-                                          label: "Achieved",
-                                          classes: "bg-emerald-50 text-emerald-700 border-emerald-200",
-                                          icon: "✔",
-                                        };
-                                        let pctClasses = "bg-emerald-50 text-emerald-700 border-emerald-200";
-                                        const mergedMap = new Map<string, any>();
-                                        for (const a of ownActs) {
-                                          mergedMap.set(a.id, a);
-                                        }
-                                        for (const a of teamActsRaw) {
-                                          if (!mergedMap.has(a.id)) mergedMap.set(a.id, a);
-                                        }
-                                        const allCombinedActs = Array.from(mergedMap.values()).sort((a, b) => {
-                                          const tA = new Date(a.activityDate || a.createdAt || 0).getTime();
-                                          const tB = new Date(b.activityDate || b.createdAt || 0).getTime();
-                                          return tB - tA;
-                                        });
-
-                                        if (completion >= 100) {
-                                          statusPill = { label: "Achieved", classes: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: "✔" };
-                                          pctClasses = "bg-emerald-50 text-emerald-700 border-emerald-200";
-                                        } else if (completion >= 80) {
-                                          statusPill = { label: "On Track", classes: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: "✔" };
-                                          pctClasses = "bg-blue-50 text-blue-700 border-blue-200";
-                                        } else if (completion >= 50) {
-                                          statusPill = { label: "Pending", classes: "bg-amber-50 text-amber-700 border-amber-200", icon: "⏳" };
-                                          pctClasses = "bg-amber-50 text-amber-700 border-amber-200";
-                                        } else {
-                                          statusPill = { label: "Pending", classes: "bg-amber-50 text-amber-700 border-amber-200", icon: "⏳" };
-                                          pctClasses = "bg-rose-50 text-rose-700 border-rose-200";
-                                        }
-                                        const selectedMetricItem = (activeEmployeeTarget.items || []).find(
-                                          (it: any) => it.id === selectedMetricItemId
-                                        );
-
-                                        return (
-                                          <tr key={it.id} className="hover:bg-neutral-50/60 transition-colors">
-                                            <tr
-                                              key={it.id}
-                                              onClick={() => handleSelectMetricFilter(it.id)}
-                                              className={`cursor-pointer transition-colors ${selectedMetricItemId === it.id
-                                                ? "bg-indigo-50/70"
-                                                : "hover:bg-neutral-50/60"
-                                                }`}
-                                              title={`Click to filter ${it.title} entries below`}
-                                            >
-                                              <td className="py-3.5 px-4">
-                                                <strong className="text-neutral-900 block font-bold">{it.title}</strong>
-                                                <strong className="text-indigo-700 hover:underline block font-bold">{it.title}</strong>
-                                                {it.notes && <span className="text-[10px] text-neutral-400 block">{it.notes}</span>}
-                                              </td>
-                                              <td className="py-3.5 px-3">
-                                                <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-700">
-                                                  {it.category || "General"}
-                                                </span>
-                                              </td>
-                                              <td className="py-3.5 px-4 font-semibold text-neutral-800">
-                                                {it.unit === "INR" ? formatCurrency(it.targetValue) : `${it.targetValue} ${it.unit}`}
-                                              </td>
-                                              <td className="py-3.5 px-4 font-bold text-neutral-900">
-                                                {it.unit === "INR" ? formatCurrency(it.achievedValue) : `${it.achievedValue} ${it.unit}`}
-                                              </td>
-                                              <td className="py-3.5 px-3 text-center">
-                                                <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black border ${pctClasses}`}>
-                                                  {completion}%
-                                                </span>
-                                              </td>
-                                              <td className="py-3.5 px-4 text-center">
-                                                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusPill.classes}`}>
-                                                  <span>{statusPill.icon}</span>
-                                                  {statusPill.label}
-                                                </span>
-                                              </td>
-                                              <td className="py-3.5 px-4 text-center">
-                                                <td className="py-3.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
-                                                  <button
-                                                    type="button"
-                                                    onClick={() => openEditModal(activeEmployeeTarget)}
-                                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] border border-indigo-200 transition-colors"
-                                                    title="Edit target metric, value, unit or weight"
-                                                  >
-                                                    <Edit2 className="h-3 w-3" />
-                                                    Edit
-                                                  </button>
-                                                </td>
-                                            </tr>
-                                            );
-                              })}
-                                          </tbody>
-                          </table>
-                            </div>
-                          </Card>
-                const visibleActivities = allCombinedActs.filter((act: any) => {
-                            if (activitySourceFilter === "SELF" && act._isTeamSynced) return false;
-                            if (activitySourceFilter === "TEAM" && !act._isTeamSynced) return false;
-                            if (activityStatusFilter !== "ALL" && act.status !== activityStatusFilter) return false;
-                            if (selectedMetricItem && !doesActivityMatchMetricItem(act, selectedMetricItem)) return false;
-                            if (activityLogSearch.trim()) {
-                              const q = activityLogSearch.trim().toLowerCase();
-                              const hay = `${act.targetItem?.title || ""} ${act.title || ""} ${act.employee?.firstName || ""} ${act.employee?.lastName || ""} ${act.employee?.employeeCode || ""} ${act.projectName || ""} ${act.clientName || ""} ${act.notes || ""}`.toLowerCase();
-                              if (!hay.includes(q)) return false;
-                            }
-                            return true;
-                          });
-
-                        {/* SECTION 7: EMPLOYEE SUBMITTED WORK / ACTIVITY LOGS (ADMIN VIEW + EDIT/DELETE/APPROVE) */ }
-                        <Card className="rounded-2xl border-neutral-200/80 bg-white shadow-xs overflow-hidden">
-                          <div className="p-4 sm:p-5 border-b border-neutral-100 flex items-center justify-between gap-2 flex-wrap">
-                            <div className="flex items-center gap-2">
-                              <div className="h-8 w-8 rounded-xl bg-sky-50 flex items-center justify-center text-[#0284C7]">
-                                <FileCheck2 className="h-4 w-4" />
-                                {(() => {
-                                  const ownActs = (activeEmployeeTarget.activities || []).map((a: any) => ({
-                                    ...a,
-                                    _isTeamSynced: false,
-                                  }));
-                                  const teamActsRaw = ((activeEmployeeTarget as any).teamActivities || []).map((a: any) => ({
-                                    ...a,
-                                    _isTeamSynced: true,
-                                  }));
-                                  const empPendingIds = visibleActivities
-                                    .filter((a: any) => a.status === "PENDING")
-                                    .map((a: any) => a.id);
-
-                                  // Merge own + team-synced entries cleanly (dedupe by ID)
-                                  const mergedMap = new Map<string, any>();
-                                  for (const a of ownActs) {
-                                    mergedMap.set(a.id, a);
-                                  }
-                                  for (const a of teamActsRaw) {
-                                    if (!mergedMap.has(a.id)) mergedMap.set(a.id, a);
-                                  }
-                                  const allCombinedActs = Array.from(mergedMap.values()).sort((a, b) => {
-                                    const tA = new Date(a.activityDate || a.createdAt || 0).getTime();
-                                    const tB = new Date(b.activityDate || b.createdAt || 0).getTime();
-                                    return tB - tA;
-                                  });
-                                  return (
-                                    <Card id="admin-submitted-work-logs" className="rounded-2xl border-neutral-200/80 bg-white shadow-xs overflow-hidden scroll-mt-20">
-                                      <div className="p-4 sm:p-5 border-b border-neutral-100 space-y-3">
-                                        <div className="flex items-center justify-between gap-2 flex-wrap">
-                                          <div className="flex items-center gap-2">
-                                            <div className="h-8 w-8 rounded-xl bg-sky-50 flex items-center justify-center text-[#0284C7]">
-                                              <FileCheck2 className="h-4 w-4" />
-                                            </div>
-                                            <div>
-                                              <h3 className="text-sm font-bold text-neutral-900">
-                                                Submitted Work &amp; Activity Logs ({visibleActivities.length}
-                                                {visibleActivities.length !== allCombinedActs.length ? ` of ${allCombinedActs.length}` : ""})
-                                              </h3>
-                                              <p className="text-[11px] text-neutral-500">
-                                                {teamActsRaw.length > 0
-                                                  ? `Own (${ownActs.length}) + Team Synced (${teamActsRaw.length}) entries for ${activeEmployeeTarget.employee?.firstName} • Click any metric above or pill below to filter`
-                                                  : `Everything ${activeEmployeeTarget.employee?.firstName} submitted • Approve, Edit, or Delete entries anytime`}
-                                              </p>
-                                            </div>
-                                          </div>
-                                          {empPendingIds.length > 0 && (
-                                            <Button
-                                              type="button"
-                                              size="sm"
-                                              disabled={bulkVerifyMutation.isPending}
-                                              onClick={() =>
-                                                bulkVerifyMutation.mutate({
-                                                  activityIds: empPendingIds,
-                                                  action: "APPROVE",
-                                                })
-                                              }
-                                              className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold h-8 px-3 gap-1.5"
-                                            >
-                                              <Check className="h-3.5 w-3.5" />
-                                              Approve All Pending ({empPendingIds.length})
-                                            </Button>
-                                          )}
-                                        </div>
-
-                                        const selectedMetricItem = (activeEmployeeTarget.items || []).find(
-                                    (it: any) => it.id === selectedMetricItemId
-                                        );
-                                        {/* Metric Click-Filter Chips (Hires, Interviews, College Drive, etc.) */}
-                                        <div className="flex flex-wrap items-center gap-1.5">
-                                          <button
-                                            type="button"
-                                            onClick={() => setSelectedMetricItemId("")}
-                                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors ${!selectedMetricItemId
-                                                ? "bg-indigo-600 text-white border-indigo-600"
-                                                : "bg-neutral-50 text-neutral-700 border-neutral-200 hover:bg-neutral-100"
-                                              }`}
-                                          >
-                                            All Metrics ({allCombinedActs.length})
-                                          </button>
-                                          {(activeEmployeeTarget.items || []).map((it: any) => {
-                                            const countForItem = allCombinedActs.filter((act: any) =>
-                                              doesActivityMatchMetricItem(act, it)
-                                            ).length;
-                                            const isActive = selectedMetricItemId === it.id;
-                                            return (
-                                              <button
-                                                key={it.id}
-                                                type="button"
-                                                onClick={() => setSelectedMetricItemId(isActive ? "" : it.id)}
-                                                className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors ${isActive
-                                                    ? "bg-indigo-600 text-white border-indigo-600"
-                                                    : "bg-indigo-50/60 text-indigo-800 border-indigo-200 hover:bg-indigo-100"
-                                                  }`}
-                                              >
-                                                {it.title} ({countForItem})
-                                              </button>
-                                            );
-                                          })}
-                                        </div>
-
-                                  const visibleActivities = allCombinedActs.filter((act: any) => {
-                                    if (activitySourceFilter === "SELF" && act._isTeamSynced) return false;
-                                        if (activitySourceFilter === "TEAM" && !act._isTeamSynced) return false;
-                                        if (activityStatusFilter !== "ALL" && act.status !== activityStatusFilter) return false;
-                                        if (selectedMetricItem && !doesActivityMatchMetricItem(act, selectedMetricItem)) return false;
-                                        if (activityLogSearch.trim()) {
-                                      const q = activityLogSearch.trim().toLowerCase();
-                                        const hay = `${act.targetItem?.title || ""} ${act.title || ""} ${act.employee?.firstName || ""} ${act.employee?.lastName || ""} ${act.employee?.employeeCode || ""} ${act.projectName || ""} ${act.clientName || ""} ${act.notes || ""}`.toLowerCase();
-                                        if (!hay.includes(q)) return false;
-                                    }
-                                        return true;
-                                  });
-                                        {/* Source (Self/Team), Status, and Log Search */}
-                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                          <div className="flex flex-wrap items-center gap-1.5">
-                                            {teamActsRaw.length > 0 && (
-                                              <div className="inline-flex rounded-lg border border-neutral-200 bg-neutral-50 p-0.5 mr-1">
-                                                {(["ALL", "SELF", "TEAM"] as const).map((src) => (
-                                                  <button
-                                                    key={src}
-                                                    type="button"
-                                                    onClick={() => setActivitySourceFilter(src)}
-                                                    className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition-colors ${activitySourceFilter === src
-                                                        ? "bg-white text-indigo-700 shadow-2xs"
-                                                        : "text-neutral-600 hover:text-neutral-900"
-                                                      }`}
-                                                  >
-                                                    {src === "ALL" ? `All (${allCombinedActs.length})` : src === "SELF" ? `Own (${ownActs.length})` : `Team (${teamActsRaw.length})`}
-                                                  </button>
-                                                ))}
-                                              </div>
-                                            )}
-                                            {(["ALL", "PENDING", "APPROVED", "REJECTED"] as const).map((st) => (
-                                              <button
-                                                key={st}
-                                                type="button"
-                                                onClick={() => setActivityStatusFilter(st)}
-                                                className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-colors ${activityStatusFilter === st
-                                                    ? "bg-sky-600 text-white border-sky-600"
-                                                    : "bg-white text-neutral-600 border-neutral-200 hover:bg-neutral-50"
-                                                  }`}
-                                              >
-                                                {st === "ALL" ? "Any Status" : st}
-                                              </button>
-                                            ))}
-                                          </div>
-                                          <input
-                                            type="text"
-                                            value={activityLogSearch}
-                                            onChange={(e) => setActivityLogSearch(e.target.value)}
-                                            placeholder="Filter logs by staff, project, client, note..."
-                                            className="h-8 w-full sm:w-64 rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 text-xs text-neutral-800 outline-none focus:border-indigo-500 focus:bg-white"
-                                          />
-                                        </div>
-                                      </div>
-
-                                      const empPendingIds = visibleActivities
-                                    .filter((a: any) => a.status === "PENDING")
-                                    .map((a: any) => a.id);
-                                      {visibleActivities.length === 0 ? (
-                                        <div className="p-8 text-center text-xs text-neutral-400">
-                                          {allCombinedActs.length === 0
-                                            ? `No work entries have been submitted by ${activeEmployeeTarget.employee?.firstName} for this target yet.`
-                                            : "No activity entries match the selected metric or filter."}
-                                        </div>
-                                      ) : (
-                                        <div className="divide-y divide-neutral-100">
-                                          {visibleActivities.map((act: any) => {
-                                            const linkedItem = (activeEmployeeTarget.items || []).find(
-                                              (it: any) => it.id === act.targetItemId
-                                            );
-                                            const effectiveUnit = act.targetItem?.unit || linkedItem?.unit || "units";
-                                            const effectiveTitle =
-                                              act.targetItem?.title || linkedItem?.title || act.title || act.activityType?.replace(/_/g, " ");
-                                            const isEditingThis = editingActivity?.id === act.id;
-                                            const statusBadge =
-                                              act.status === "APPROVED"
-                                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                                : act.status === "REJECTED"
-                                                  ? "bg-rose-50 text-rose-700 border-rose-200"
-                                                  : "bg-amber-50 text-amber-700 border-amber-200";
-                                            const qtyText =
-                                              effectiveUnit === "INR"
-                                                ? formatCurrency(act.revenueAmount || act.quantity || 0)
-                                                : `${act.quantity ?? 1} ${effectiveUnit}`;
-
-                                            return (
-                                              <Card id="admin-submitted-work-logs" className="rounded-2xl border-neutral-200/80 bg-white shadow-xs overflow-hidden scroll-mt-20">
-                                                <div className="p-4 sm:p-5 border-b border-neutral-100 space-y-3">
-                                                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                                                    <div className="flex items-center gap-2">
-                                                      <div className="h-8 w-8 rounded-xl bg-sky-50 flex items-center justify-center text-[#0284C7]">
-                                                        <FileCheck2 className="h-4 w-4" />
-                                                      </div>
-                                                      <div>
-                                                        <h3 className="text-sm font-bold text-neutral-900">
-                                                          Submitted Work &amp; Activity Logs ({visibleActivities.length}
-                                                          {visibleActivities.length !== allCombinedActs.length ? ` of ${allCombinedActs.length}` : ""})
-                                                        </h3>
-                                                        <p className="text-[11px] text-neutral-500">
-                                                          {teamActsRaw.length > 0
-                                                            ? `Own (${ownActs.length}) + Team Synced (${teamActsRaw.length}) entries for ${activeEmployeeTarget.employee?.firstName} • Click any metric above or pill below to filter`
-                                                            : `Everything ${activeEmployeeTarget.employee?.firstName} submitted • Approve, Edit, or Delete entries anytime`}
-                                                        </p>
-                                                      </div>
-                                                    </div>
-                                                    <div>
-                                                      <h3 className="text-sm font-bold text-neutral-900">
-                                                        Submitted Work &amp; Activity Logs ({(activeEmployeeTarget.activities || []).length})
-                                                      </h3>
-                                                      <p className="text-[11px] text-neutral-500">
-                                                        Everything {activeEmployeeTarget.employee?.firstName} submitted &bull; Approve, Edit, or Delete entries anytime
-                                                      </p>
-                                                    </div>
-                                                  </div>
-                                                  {(() => {
-                                                    const empPendingIds = (activeEmployeeTarget.activities || [])
-                                                      .filter((a: any) => a.status === "PENDING")
-                                                      .map((a: any) => a.id);
-                                                    return empPendingIds.length > 0 ? (
-                                                      {
-                                                        empPendingIds.length > 0 && (
-                                                          <Button
-                                                            type="button"
-                                                            size="sm"
-                                                            disabled={bulkVerifyMutation.isPending}
-                                                            onClick={() =>
-                                                              bulkVerifyMutation.mutate({
-                                                                activityIds: empPendingIds,
-                                                                action: "APPROVE",
-                                                              })
-                                                            }
-                                                            className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold h-8 px-3 gap-1.5"
-                                                          >
-                                                            <Check className="h-3.5 w-3.5" />
-                                                            Approve All Pending ({empPendingIds.length})
-                                                          </Button>
-                                                        ) : null;
-                                                  })()}
-                            )}
-                                                </div>
-                                                return (
-                                                <div key={act.id} className="p-4 space-y-2.5 hover:bg-neutral-50/50 transition-colors">
-                                                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                                                    <div className="space-y-1.5 min-w-0 flex-1">
-                                                      <div className="flex items-center gap-2 flex-wrap">
-                                                        <span className="text-xs sm:text-sm font-bold text-neutral-900">
-                                                          {effectiveTitle}
-                                                        </span>
-                                                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusBadge}`}>
-                                                          {act.status}
-                                                        </span>
-                                                        <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-bold">
-                                                          {qtyText}
-                                                        </span>
-                                                        {act._isTeamSynced && act.employee && (
-                                                          <span className="px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 border border-violet-200 text-[10px] font-bold">
-                                                            Team: {act.employee.firstName} {act.employee.lastName} ({act.employee.employeeCode})
-                                                          </span>
-                                                        )}
-                                                        {Number(act.revenueAmount || 0) > 0 && effectiveUnit !== "INR" && (
-                                                          <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold">
-                                                            {formatCurrency(act.revenueAmount)}
-                                                          </span>
-                                                        )}
-                                                      </div>
-
-                                                      {/* Metric Click-Filter Chips (Hires, Interviews, College Drive, etc.) */}
-                                                      <div className="flex flex-wrap items-center gap-1.5">
-                                                        <button
-                                                          type="button"
-                                                          onClick={() => setSelectedMetricItemId("")}
-                                                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors ${!selectedMetricItemId
-                                                            ? "bg-indigo-600 text-white border-indigo-600"
-                                                            : "bg-neutral-50 text-neutral-700 border-neutral-200 hover:bg-neutral-100"
-                                                            }`}
-                                                        >
-                                                          All Metrics ({allCombinedActs.length})
-                                                        </button>
-                                                        {(activeEmployeeTarget.items || []).map((it: any) => {
-                                                          const countForItem = allCombinedActs.filter((act: any) =>
-                                                            doesActivityMatchMetricItem(act, it)
-                                                          ).length;
-                                                          const isActive = selectedMetricItemId === it.id;
-                                                          return (
-                                                            <button
-                                                              key={it.id}
-                                                              type="button"
-                                                              onClick={() => setSelectedMetricItemId(isActive ? "" : it.id)}
-                                                              className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors ${isActive
-                                                                ? "bg-indigo-600 text-white border-indigo-600"
-                                                                : "bg-indigo-50/60 text-indigo-800 border-indigo-200 hover:bg-indigo-100"
-                                                                }`}
-                                                            >
-                                                              {it.title} ({countForItem})
-                                                            </button>
-                                                          );
-                                                        })}
-                                                      </div>
-                                                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-neutral-600">
-                                                        <span>
-                                                          Date: <strong className="text-neutral-800">{formatDate(act.activityDate)}</strong>
-                                                        </span>
-                                                        {act.projectName && (
-                                                          <span>
-                                                            Project: <strong className="text-neutral-800">{act.projectName}</strong>
-                                                          </span>
-                                                        )}
-                                                        {act.clientName && (
-                                                          <span>
-                                                            Client: <strong className="text-neutral-800">{act.clientName}</strong>
-                                                          </span>
-                                                        )}
-                                                        {(act.clientPhone || act.unitNumber) && (
-                                                          <span>
-                                                            Contact/Unit: <strong className="text-neutral-800">{act.clientPhone || act.unitNumber}</strong>
-                                                          </span>
-                                                        )}
-                                                        {act.proofUrl && (
-                                                          <a
-                                                            href={act.proofUrl}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="inline-flex items-center gap-1 text-[#0284C7] font-bold hover:underline"
-                                                          >
-                                                            View Proof ↗
-                                                          </a>
-                                                        )}
-                                                      </div>
-
-                                                      {/* Source (Self/Team), Status, and Log Search */}
-                                                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                                        <div className="flex flex-wrap items-center gap-1.5">
-                                                          {teamActsRaw.length > 0 && (
-                                                            <div className="inline-flex rounded-lg border border-neutral-200 bg-neutral-50 p-0.5 mr-1">
-                                                              {(["ALL", "SELF", "TEAM"] as const).map((src) => (
-                                                                <button
-                                                                  key={src}
-                                                                  type="button"
-                                                                  onClick={() => setActivitySourceFilter(src)}
-                                                                  className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition-colors ${activitySourceFilter === src
-                                                                    ? "bg-white text-indigo-700 shadow-2xs"
-                                                                    : "text-neutral-600 hover:text-neutral-900"
-                                                                    }`}
-                                                                >
-                                                                  {src === "ALL" ? `All (${allCombinedActs.length})` : src === "SELF" ? `Own (${ownActs.length})` : `Team (${teamActsRaw.length})`}
-                                                                </button>
-                                                              ))}
-                                                            </div>
-                                                          )}
-                                                          {(["ALL", "PENDING", "APPROVED", "REJECTED"] as const).map((st) => (
-                                                            <button
-                                                              key={st}
-                                                              type="button"
-                                                              onClick={() => setActivityStatusFilter(st)}
-                                                              className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-colors ${activityStatusFilter === st
-                                                                ? "bg-sky-600 text-white border-sky-600"
-                                                                : "bg-white text-neutral-600 border-neutral-200 hover:bg-neutral-50"
-                                                                }`}
-                                                            >
-                                                              {st === "ALL" ? "Any Status" : st}
-                                                            </button>
-                                                          ))}
-                                                        </div>
-                                                        <input
-                                                          type="text"
-                                                          value={activityLogSearch}
-                                                          onChange={(e) => setActivityLogSearch(e.target.value)}
-                                                          placeholder="Filter logs by staff, project, client, note..."
-                                                          className="h-8 w-full sm:w-64 rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 text-xs text-neutral-800 outline-none focus:border-indigo-500 focus:bg-white"
-                                                        />
-                                                      </div>
-                                                    </div>
-                                                    {act.notes && (
-                                                      <p className="text-[11px] text-neutral-500 bg-neutral-50 rounded-lg px-2.5 py-1.5 border border-neutral-100 break-words">
-                                                        <strong className="text-neutral-700">Notes:</strong> {act.notes}
-                                                      </p>
-                                                    )}
-
-                                                    {
-                                                      (activeEmployeeTarget.activities || []).length === 0 ? (
-                                                        {
-                                                          visibleActivities.length === 0 ? (
-                                                            <div className="p-8 text-center text-xs text-neutral-400">
-                                                              No work entries have been submitted by {activeEmployeeTarget.employee?.firstName} for this target yet.
-                                                              {allCombinedActs.length === 0
-                                                                ? `No work entries have been submitted by ${activeEmployeeTarget.employee?.firstName} for this target yet.`
-                                                                : "No activity entries match the selected metric or filter."}
-                                                            </div>
-                                                          ) : (
-                                                            <div className="divide-y divide-neutral-100">
-                                                              {(activeEmployeeTarget.activities || []).map((act: any) => {
-                                                                {
-                                                                  visibleActivities.map((act: any) => {
-                                                                    const linkedItem = (activeEmployeeTarget.items || []).find(
-                                                                      (it: any) => it.id === act.targetItemId
-                                                                    );
-                                                                    const effectiveUnit = act.targetItem?.unit || linkedItem?.unit || "units";
-                                                                    const effectiveTitle =
-                                                                      act.targetItem?.title || linkedItem?.title || act.title || act.activityType?.replace(/_/g, " ");
-                                                                    const isEditingThis = editingActivity?.id === act.id;
-                                                                    const statusBadge =
-                                                                      act.status === "APPROVED"
-                                                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                                                        : act.status === "REJECTED"
-                                                                          ? "bg-rose-50 text-rose-700 border-rose-200"
-                                                                          : "bg-amber-50 text-amber-700 border-amber-200";
-                                                                    const qtyText =
-                                                                      linkedItem?.unit === "INR"
-                                                                    effectiveUnit === "INR"
-                                                                      ? formatCurrency(act.revenueAmount || act.quantity || 0)
-                                                                      : `${act.quantity ?? 1} ${linkedItem?.unit || "units"}`;
-                                  : `${act.quantity ?? 1} ${effectiveUnit}`;
-                                                              {act.status === "REJECTED" && act.rejectionReason && (
-                                                                <p className="text-[11px] font-semibold text-rose-700 bg-rose-50 rounded-lg px-2.5 py-1.5 border border-rose-200 break-words">
-                                                                  Rejection Reason: {act.rejectionReason}
-                                                                </p>
-                                                              )}
-                                                            </div>
-
-                                            return(
-                                            <div key = { act.id } className = "p-4 space-y-2.5 hover:bg-neutral-50/50 transition-colors" >
-                                              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                                                <div className="space-y-1.5 min-w-0 flex-1">
-                                                  <div className="flex items-center gap-2 flex-wrap">
-                                                    <span className="text-xs sm:text-sm font-bold text-neutral-900">
-                                                      {linkedItem?.title || act.title || act.activityType?.replace(/_/g, " ")}
-                                                      {effectiveTitle}
-                                                    </span>
-                                                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusBadge}`}>
-                                                      {act.status}
-                                                    </span>
-                                                    <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-bold">
-                                                      {qtyText}
-                                                    </span>
-                                                    {Number(act.revenueAmount || 0) > 0 && linkedItem?.unit !== "INR" && (
-                                                      {
-                                                        act._isTeamSynced && act.employee && (
-                                                          <span className="px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 border border-violet-200 text-[10px] font-bold">
-                                                            Team: {act.employee.firstName} {act.employee.lastName} ({act.employee.employeeCode})
-                                                          </span>
-                                                        )
-                                                      }
-                                        {Number(act.revenueAmount || 0) > 0 && effectiveUnit !== "INR" && (
-                                                      <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold">
-                                                        {formatCurrency(act.revenueAmount)}
-                                                      </span>
-                                                    )}
-                                                  </div>
-                                <div className="flex items-center gap-1.5 flex-wrap shrink-0">
-                                  {act.status === "PENDING" && (
-                                    <>
-                                      <Button
-                                        type="button"
-                                        size="sm"
-                                        disabled={verifyActivityMutation.isPending}
-                                        onClick={() =>
-                                          verifyActivityMutation.mutate({
-                                            activityId: act.id,
-                                            action: "APPROVE",
-                                          })
-                                        }
-                                        className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold h-7 px-2.5 gap-1"
-                                      >
-                                        <Check className="h-3 w-3" />
-                                        Approve
-                                      </Button>
-                                      <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        disabled={verifyActivityMutation.isPending}
-                                        onClick={() =>
-                                          verifyActivityMutation.mutate({
-                                            activityId: act.id,
-                                            action: "REJECT",
-                                            rejectionReason: "Rejected by Admin",
-                                          })
-                                        }
-                                        className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-lg text-[11px] font-bold h-7 px-2.5"
-                                      >
-                                        Reject
-                                      </Button>
-                                    </>
-                                  )}
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() =>
-                                      setEditingActivity(
-                                        isEditingThis
-                                          ? null
-                                          : {
-                                            id: act.id,
-                                            title: act.title || linkedItem?.title || "",
-                                            quantity: String(act.quantity ?? 1),
-                                            revenueAmount: String(act.revenueAmount ?? 0),
-                                            projectName: act.projectName || "",
-                                            clientName: act.clientName || "",
-                                            notes: act.notes || "",
-                                          }
-                                      )
-                                    }
-                                    className="rounded-lg text-[11px] font-semibold h-7 px-2.5"
-                                  >
-                                    Edit
-                                  </Button>
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    disabled={deleteActivityMutation.isPending}
-                                    onClick={() => {
-                                      if (window.confirm("Delete this submission? Approved progress will update automatically.")) {
-                                        deleteActivityMutation.mutate({ id: act.id });
-                                      }
-                                    }}
-                                    className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-lg text-[11px] font-semibold h-7 px-2.5"
-                                  >
-                                    Delete
-                                  </Button>
-                                </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span className="text-neutral-500 text-[11px]">
+                                  Target: {it.unit === "INR" ? formatCurrency(it.targetValue) : `${it.targetValue} ${it.unit}`} • Achieved: {it.unit === "INR" ? formatCurrency(it.achievedValue) : `${it.achievedValue} ${it.unit}`}
+                                </span>
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeColor}`}>
+                                  {completion}%
+                                </span>
                               </div>
-
-                                                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-neutral-600">
-                                                    <span>
-                                                      Date: <strong className="text-neutral-800">{formatDate(act.activityDate)}</strong>
-                                                    </span>
-                                                    {act.projectName && (
-                                                      <span>
-                                                        Project: <strong className="text-neutral-800">{act.projectName}</strong>
-                                                      </span>
-                                                    )}
-                                                    {act.clientName && (
-                                                      <span>
-                                                        Client: <strong className="text-neutral-800">{act.clientName}</strong>
-                                                      </span>
-                                                    )}
-                                                    {(act.clientPhone || act.unitNumber) && (
-                                                      <span>
-                                                        Contact/Unit: <strong className="text-neutral-800">{act.clientPhone || act.unitNumber}</strong>
-                                                      </span>
-                                                    )}
-                                                    {act.proofUrl && (
-                                                      <a
-                                                        href={act.proofUrl}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="inline-flex items-center gap-1 text-[#0284C7] font-bold hover:underline"
-                                                      >
-                                                        View Proof ↗
-                                                      </a>
-                                                    )}
-                                                  </div>
-
-                                                  {act.notes && (
-                                                    <p className="text-[11px] text-neutral-500 bg-neutral-50 rounded-lg px-2.5 py-1.5 border border-neutral-100 break-words">
-                                                      <strong className="text-neutral-700">Notes:</strong> {act.notes}
-                                                    </p>
-                                                  )}
-
-                                                  {act.status === "REJECTED" && act.rejectionReason && (
-                                                    <p className="text-[11px] font-semibold text-rose-700 bg-rose-50 rounded-lg px-2.5 py-1.5 border border-rose-200 break-words">
-                                                      Rejection Reason: {act.rejectionReason}
-                                                    </p>
-                                                  )}
-                                                </div>
-
-                                                <div className="flex items-center gap-1.5 flex-wrap shrink-0">
-                                                  {act.status === "PENDING" && (
-                                                    <>
-                                                      <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        disabled={verifyActivityMutation.isPending}
-                                                        onClick={() =>
-                                                          verifyActivityMutation.mutate({
-                                                            activityId: act.id,
-                                                            action: "APPROVE",
-                                                          })
-                                                        }
-                                                        className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold h-7 px-2.5 gap-1"
-                                                      >
-                                                        <Check className="h-3 w-3" />
-                                                        Approve
-                                                      </Button>
-                                                      <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        variant="outline"
-                                                        disabled={verifyActivityMutation.isPending}
-                                                        onClick={() =>
-                                                          verifyActivityMutation.mutate({
-                                                            activityId: act.id,
-                                                            action: "REJECT",
-                                                            rejectionReason: "Rejected by Admin",
-                                                          })
-                                                        }
-                                                        className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-lg text-[11px] font-bold h-7 px-2.5"
-                                                      >
-                                                        Reject
-                                                      </Button>
-                                                    </>
-                                                  )}
-                                                  <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    variant="outline"
-                                                    onClick={() =>
-                                                      setEditingActivity(
-                                                        isEditingThis
-                                                          ? null
-                                                          : {
-                                                            id: act.id,
-                                                            title: act.title || linkedItem?.title || "",
-                                                            quantity: String(act.quantity ?? 1),
-                                                            revenueAmount: String(act.revenueAmount ?? 0),
-                                                            projectName: act.projectName || "",
-                                                            clientName: act.clientName || "",
-                                                            notes: act.notes || "",
-                                                          }
-                                                      )
-                                                    }
-                                                    className="rounded-lg text-[11px] font-semibold h-7 px-2.5"
-                                                  >
-                                                    Edit
-                                                  </Button>
-                                                  <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    variant="outline"
-                                                    disabled={deleteActivityMutation.isPending}
-                                                    onClick={() => {
-                                                      if (window.confirm("Delete this submission? Approved progress will update automatically.")) {
-                                                        deleteActivityMutation.mutate({ id: act.id });
-                                                      }
-                                                    }}
-                                                    className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-lg text-[11px] font-semibold h-7 px-2.5"
-                                                  >
-                                                    Delete
-                                                  </Button>
-                                                </div>
-                                              </div>
-
-                                                  {isEditingThis && editingActivity && (
-                                                    <div className="p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-2 text-xs">
-                                                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                                        <div>
-                                                          <Label className="text-[11px] font-bold">Title</Label>
-                                                          <Input
-                                                            value={editingActivity.title}
-                                                            onChange={(e) => setEditingActivity({ ...editingActivity, title: e.target.value })}
-                                                            className="h-8 bg-white text-xs"
-                                                          />
-                                                        </div>
-                                                        <div>
-                                                          <Label className="text-[11px] font-bold">Quantity</Label>
-                                                          <Input
-                                                            type="number"
-                                                            step="0.01"
-                                                            value={editingActivity.quantity}
-                                                            onChange={(e) => setEditingActivity({ ...editingActivity, quantity: e.target.value })}
-                                                            className="h-8 bg-white text-xs"
-                                                          />
-                                                        </div>
-                                                        <div>
-                                                          <Label className="text-[11px] font-bold">Revenue (INR)</Label>
-                                                          <Input
-                                                            type="number"
-                                                            step="1"
-                                                            value={editingActivity.revenueAmount}
-                                                            onChange={(e) => setEditingActivity({ ...editingActivity, revenueAmount: e.target.value })}
-                                                            className="h-8 bg-white text-xs"
-                                                          />
-                                                        </div>
-                                                        <div>
-                                                          <Label className="text-[11px] font-bold">Project</Label>
-                                                          <Input
-                                                            value={editingActivity.projectName}
-                                                            onChange={(e) => setEditingActivity({ ...editingActivity, projectName: e.target.value })}
-                                                            className="h-8 bg-white text-xs"
-                                                          />
-                                                        </div>
-                                                        <div>
-                                                          <Label className="text-[11px] font-bold">Client</Label>
-                                                          <Input
-                                                            value={editingActivity.clientName}
-                                                            onChange={(e) => setEditingActivity({ ...editingActivity, clientName: e.target.value })}
-                                                            className="h-8 bg-white text-xs"
-                                                          />
-                                                        </div>
-                                                        <div>
-                                                          <Label className="text-[11px] font-bold">Notes</Label>
-                                                          <Input
-                                                            value={editingActivity.notes}
-                                                            onChange={(e) => setEditingActivity({ ...editingActivity, notes: e.target.value })}
-                                                            className="h-8 bg-white text-xs"
-                                                          />
-                                                        </div>
-                                                      </div>
-                                                      <div className="flex justify-end gap-2">
-                                                        <Button size="sm" variant="ghost" onClick={() => setEditingActivity(null)} className="h-7 text-xs">
-                                                          Cancel
-                                                        </Button>
-                                                        <Button
-                                                          size="sm"
-                                                          disabled={updateActivityMutation.isPending}
-                                                          onClick={() =>
-                                                            updateActivityMutation.mutate({
-                                                              id: editingActivity.id,
-                                                              title: editingActivity.title,
-                                                              quantity: Math.max(0.01, parseFloat(editingActivity.quantity) || 1),
-                                                              revenueAmount: Math.max(0, parseFloat(editingActivity.revenueAmount) || 0),
-                                                              projectName: editingActivity.projectName,
-                                                              clientName: editingActivity.clientName,
-                                                              notes: editingActivity.notes,
-                                                            })
-                                                          }
-                                                          className="bg-[#0284C7] hover:bg-[#0369A1] text-white h-7 text-xs font-bold rounded-lg"
-                                                        >
-                                                          Save Changes
-                                                        </Button>
-                                                      </div>
-                                                    </div>
-                                                  )}
-                                                </div>
-                                                );
-                            })}
-                                              </div>
-                                            )
-                                            {
-                                              isEditingThis && editingActivity && (
-                                                <div className="p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-2 text-xs">
-                                                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                                    <div>
-                                                      <Label className="text-[11px] font-bold">Title</Label>
-                                                      <Input
-                                                        value={editingActivity.title}
-                                                        onChange={(e) => setEditingActivity({ ...editingActivity, title: e.target.value })}
-                                                        className="h-8 bg-white text-xs"
-                                                      />
-                                                    </div>
-                                                    <div>
-                                                      <Label className="text-[11px] font-bold">Quantity</Label>
-                                                      <Input
-                                                        type="number"
-                                                        step="0.01"
-                                                        value={editingActivity.quantity}
-                                                        onChange={(e) => setEditingActivity({ ...editingActivity, quantity: e.target.value })}
-                                                        className="h-8 bg-white text-xs"
-                                                      />
-                                                    </div>
-                                                    <div>
-                                                      <Label className="text-[11px] font-bold">Revenue (INR)</Label>
-                                                      <Input
-                                                        type="number"
-                                                        step="1"
-                                                        value={editingActivity.revenueAmount}
-                                                        onChange={(e) => setEditingActivity({ ...editingActivity, revenueAmount: e.target.value })}
-                                                        className="h-8 bg-white text-xs"
-                                                      />
-                                                    </div>
-                                                    <div>
-                                                      <Label className="text-[11px] font-bold">Project</Label>
-                                                      <Input
-                                                        value={editingActivity.projectName}
-                                                        onChange={(e) => setEditingActivity({ ...editingActivity, projectName: e.target.value })}
-                                                        className="h-8 bg-white text-xs"
-                                                      />
-                                                    </div>
-                                                    <div>
-                                                      <Label className="text-[11px] font-bold">Client</Label>
-                                                      <Input
-                                                        value={editingActivity.clientName}
-                                                        onChange={(e) => setEditingActivity({ ...editingActivity, clientName: e.target.value })}
-                                                        className="h-8 bg-white text-xs"
-                                                      />
-                                                    </div>
-                                                    <div>
-                                                      <Label className="text-[11px] font-bold">Notes</Label>
-                                                      <Input
-                                                        value={editingActivity.notes}
-                                                        onChange={(e) => setEditingActivity({ ...editingActivity, notes: e.target.value })}
-                                                        className="h-8 bg-white text-xs"
-                                                      />
-                                                    </div>
-                                                  </div>
-                                                  <div className="flex justify-end gap-2">
-                                                    <Button size="sm" variant="ghost" onClick={() => setEditingActivity(null)} className="h-7 text-xs">
-                                                      Cancel
-                                                    </Button>
-                                                    <Button
-                                                      size="sm"
-                                                      disabled={updateActivityMutation.isPending}
-                                                      onClick={() =>
-                                                        updateActivityMutation.mutate({
-                                                          id: editingActivity.id,
-                                                          title: editingActivity.title,
-                                                          quantity: Math.max(0.01, parseFloat(editingActivity.quantity) || 1),
-                                                          revenueAmount: Math.max(0, parseFloat(editingActivity.revenueAmount) || 0),
-                                                          projectName: editingActivity.projectName,
-                                                          clientName: editingActivity.clientName,
-                                                          notes: editingActivity.notes,
-                                                        })
-                                                      }
-                      </Card>
-                                                  );
-                      })()}
-                                                  className="bg-[#0284C7] hover:bg-[#0369A1] text-white h-7 text-xs font-bold rounded-lg"
-                                    >
-                                                  Save Changes
-                                                </Button>
-                                  </div>
-                                </div>
-                                  )
-                                }
                             </div>
-                              ) : filteredTargets.length === 0 ? (
-                              );
-                        })}
+                            <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
+                              <div
+                                className={`h-full rounded-full transition-all duration-500 ${barColor}`}
+                                style={{ width: `${Math.max(4, completion)}%` }}
+                              />
                             </div>
-                    )}
-                        </Card>
-                );
-              })()}
+                          </button>
+                        );
+                      })}
                     </div>
-                    ) : filteredTargets.length === 0 ? (
+                  </div>
+
+                  <div className="pt-3 border-t border-neutral-100 flex items-center justify-between text-[11px] text-neutral-400 mt-4">
+                    <span>Performance auto-computed on verified activity logs</span>
+                    <span className="font-bold text-indigo-600">Weight: 90% Deliverables + 10% Attendance</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* SECTION 6: DETAILED SCORECARD BREAKDOWN TABLE */}
+              <Card className="rounded-2xl border-neutral-200/80 bg-white shadow-xs overflow-hidden">
+                <div className="p-4 sm:p-5 border-b border-neutral-100 flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+                      <BarChart2 className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-neutral-900 text-sm">
+                        Detailed Scorecard Breakdown
+                      </h3>
+                      <p className="text-[11px] text-neutral-500">
+                        Complete performance summary with targets and achievements
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(activeEmployeeTarget)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-neutral-50 text-indigo-700 border border-indigo-200 text-xs font-bold shadow-2xs transition-all hover:scale-[1.01]"
+                    >
+                      <Edit2 className="h-3.5 w-3.5" />
+                      Change / Customize Targets
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => exportEmployeeScorecard(activeEmployeeTarget)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-bold shadow-2xs transition-all hover:scale-[1.01]"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Export Report
+                    </button>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-neutral-50/80 border-b border-neutral-200 text-neutral-500 font-bold uppercase tracking-wider text-[10px]">
+                        <th className="py-3 px-4">METRIC</th>
+                        <th className="py-3 px-3">CATEGORY</th>
+                        <th className="py-3 px-4">TARGET</th>
+                        <th className="py-3 px-4">ACHIEVED</th>
+                        <th className="py-3 px-3 text-center">PERCENTAGE</th>
+                        <th className="py-3 px-4 text-center">STATUS</th>
+                        <th className="py-3 px-4 text-center">ACTION</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-neutral-100 font-medium">
+                      <tr className="hover:bg-neutral-50/60 transition-colors">
+                        <td className="py-3.5 px-4">
+                          <strong className="text-neutral-900 block font-bold">Attendance Discipline</strong>
+                          <span className="text-[10px] text-neutral-400">Punctuality & Working Days</span>
+                        </td>
+                        <td className="py-3.5 px-3">
+                          <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-700">
+                            Attendance
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 font-semibold text-neutral-800">
+                          {activeEmployeeTarget.discipline?.expectedWorkingDays ?? 0} Days
+                        </td>
+                        <td className="py-3.5 px-4 font-bold text-neutral-900">
+                          {activeEmployeeTarget.discipline?.earnedCredits ?? 0} Days
+                        </td>
+                        {(() => {
+                          const discPct = Math.round(((activeEmployeeTarget.discipline?.score ?? 0) / 10) * 100);
+                          const badgeCls =
+                            discPct >= 100
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : discPct >= 50
+                                ? "bg-amber-50 text-amber-700 border-amber-200"
+                                : "bg-rose-50 text-rose-700 border-rose-200";
+                          const statusLabel = discPct >= 100 ? "Achieved" : discPct >= 50 ? "On Track" : "Pending";
+                          return (
+                            <>
+                              <td className="py-3.5 px-3 text-center">
+                                <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black border ${badgeCls}`}>
+                                  {discPct}%
+                                </span>
+                              </td>
+                              <td className="py-3.5 px-4 text-center">
+                                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badgeCls}`}>
+                                  <span>{discPct >= 100 ? "✔" : discPct >= 50 ? "⏳" : "•"}</span>
+                                  {statusLabel}
+                                </span>
+                              </td>
+                            </>
+                          );
+                        })()}
+                        <td className="py-3.5 px-4 text-center">
+                          <span className="text-[10px] text-neutral-400 font-semibold italic">Standard (10%)</span>
+                        </td>
+                      </tr>
+
+                      {(activeEmployeeTarget.items || []).map((it: any) => {
+                        const completion = Math.min(100, Math.round(it.itemCompletionRate || 0));
+                        let statusPill = {
+                          label: "Achieved",
+                          classes: "bg-emerald-50 text-emerald-700 border-emerald-200",
+                          icon: "✔",
+                        };
+                        let pctClasses = "bg-emerald-50 text-emerald-700 border-emerald-200";
+
+                        if (completion >= 100) {
+                          statusPill = { label: "Achieved", classes: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: "✔" };
+                          pctClasses = "bg-emerald-50 text-emerald-700 border-emerald-200";
+                        } else if (completion >= 80) {
+                          statusPill = { label: "On Track", classes: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: "✔" };
+                          pctClasses = "bg-blue-50 text-blue-700 border-blue-200";
+                        } else if (completion >= 50) {
+                          statusPill = { label: "Pending", classes: "bg-amber-50 text-amber-700 border-amber-200", icon: "⏳" };
+                          pctClasses = "bg-amber-50 text-amber-700 border-amber-200";
+                        } else {
+                          statusPill = { label: "Pending", classes: "bg-amber-50 text-amber-700 border-amber-200", icon: "⏳" };
+                          pctClasses = "bg-rose-50 text-rose-700 border-rose-200";
+                        }
+
+                        return (
+                          <tr
+                            key={it.id}
+                            onClick={() => handleSelectMetricFilter(it.id)}
+                            className={`cursor-pointer transition-colors ${
+                              selectedMetricItemId === it.id
+                                ? "bg-indigo-50/70"
+                                : "hover:bg-neutral-50/60"
+                            }`}
+                            title={`Click to filter ${it.title} entries below`}
+                          >
+                            <td className="py-3.5 px-4">
+                              <strong className="text-indigo-700 hover:underline block font-bold">{it.title}</strong>
+                              {it.notes && <span className="text-[10px] text-neutral-400 block">{it.notes}</span>}
+                            </td>
+                            <td className="py-3.5 px-3">
+                              <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-700">
+                                {it.category || "General"}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-4 font-semibold text-neutral-800">
+                              {it.unit === "INR" ? formatCurrency(it.targetValue) : `${it.targetValue} ${it.unit}`}
+                            </td>
+                            <td className="py-3.5 px-4 font-bold text-neutral-900">
+                              {it.unit === "INR" ? formatCurrency(it.achievedValue) : `${it.achievedValue} ${it.unit}`}
+                            </td>
+                            <td className="py-3.5 px-3 text-center">
+                              <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black border ${pctClasses}`}>
+                                {completion}%
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-4 text-center">
+                              <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusPill.classes}`}>
+                                <span>{statusPill.icon}</span>
+                                {statusPill.label}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(activeEmployeeTarget)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] border border-indigo-200 transition-colors"
+                                title="Edit target metric, value, unit or weight"
+                              >
+                                <Edit2 className="h-3 w-3" />
+                                Edit
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+
+              {/* SECTION 7: EMPLOYEE SUBMITTED WORK / ACTIVITY LOGS (ADMIN VIEW + EDIT/DELETE/APPROVE) */}
+              <AdminSubmittedWorkLogsCard
+                activeEmployeeTarget={activeEmployeeTarget}
+                selectedMetricItemId={selectedMetricItemId}
+                onSelectMetricItemId={setSelectedMetricItemId}
+                activitySourceFilter={activitySourceFilter}
+                onChangeSourceFilter={setActivitySourceFilter}
+                activityStatusFilter={activityStatusFilter}
+                onChangeStatusFilter={setActivityStatusFilter}
+                activityLogSearch={activityLogSearch}
+                onChangeLogSearch={setActivityLogSearch}
+                editingActivity={editingActivity}
+                onSetEditingActivity={setEditingActivity}
+                onVerifyActivity={(activityId, action) =>
+                  verifyActivityMutation.mutate({
+                    activityId,
+                    action,
+                    ...(action === "REJECT" ? { rejectionReason: "Rejected by Admin" } : {}),
+                  })
+                }
+                onBulkApprovePending={(activityIds) =>
+                  bulkVerifyMutation.mutate({
+                    activityIds,
+                    action: "APPROVE",
+                  })
+                }
+                onUpdateActivity={(val) =>
+                  updateActivityMutation.mutate({
+                    id: val.id,
+                    title: val.title,
+                    quantity: Math.max(0.01, parseFloat(val.quantity) || 1),
+                    revenueAmount: Math.max(0, parseFloat(val.revenueAmount) || 0),
+                    projectName: val.projectName,
+                    clientName: val.clientName,
+                    notes: val.notes,
+                  })
+                }
+                onDeleteActivity={(id) => deleteActivityMutation.mutate({ id })}
+                verifyPending={verifyActivityMutation.isPending}
+                bulkPending={bulkVerifyMutation.isPending}
+                updatePending={updateActivityMutation.isPending}
+                deletePending={deleteActivityMutation.isPending}
+              />
+            </div>
+          ) : filteredTargets.length === 0 ? (
                     <Card className="rounded-2xl border-neutral-200 p-12 text-center bg-white shadow-xs">
                       <Target className="h-10 w-10 text-neutral-300 mx-auto mb-2" />
                       <h3 className="font-bold text-neutral-800">No Target Sheets Found</h3>
