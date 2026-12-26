@@ -168,8 +168,11 @@ export default function AccountActivityPage() {
       "Details",
     ];
     const escapeCell = (v: unknown) => {
-      const s = String(v ?? "").replace(/"/g, '""');
-      return `"${s}"`;
+      let s = String(v ?? "");
+      if (/^[=+\-@\t\r]/.test(s)) {
+        s = `'${s}`;
+      }
+      return `"${s.replace(/"/g, '""')}"`;
     };
     const csvRows = [
       headers.map(escapeCell).join(","),

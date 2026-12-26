@@ -14,6 +14,7 @@ import {
   Loader2,
   Users,
   Settings,
+  Search,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "@/lib/toast";
@@ -55,11 +56,23 @@ export default function StaffPermissionsPage() {
     id: string;
     name: string;
     email: string;
-    role: "ADMIN" | "HR";
+    role: "ADMIN" | "HR" | "MANAGER" | "EMPLOYEE";
     permissions: string[];
   } | null>(null);
   const [editPerms, setEditPerms] = useState<string[]>([]);
-  const [editRole, setEditRole] = useState<"ADMIN" | "HR">("HR");
+  const [editRole, setEditRole] = useState<"ADMIN" | "HR" | "MANAGER" | "EMPLOYEE">("HR");
+
+  // Grant Employee Access Modal state
+  const [showGrantModal, setShowGrantModal] = useState(false);
+  const [grantSearch, setGrantSearch] = useState("");
+  const [grantEmployeeId, setGrantEmployeeId] = useState("");
+  const [grantPerms, setGrantPerms] = useState<string[]>(["performance"]);
+
+  const { data: allEmployeesForGrant, isLoading: grantListLoading } =
+    trpc.employee.listEmployeesForAccessGrant.useQuery(undefined, {
+      enabled: isSuperAdmin && showGrantModal,
+      staleTime: 30_000,
+    });
 
   // Reset Password Modal state
   const [passwordStaff, setPasswordStaff] = useState<{
@@ -86,6 +99,10 @@ export default function StaffPermissionsPage() {
     onSuccess: () => {
       toast("success", "Permissions updated successfully");
       setEditingStaff(null);
+      setShowGrantModal(false);
+      setGrantEmployeeId("");
+      setGrantSearch("");
+      setGrantPerms(["performance"]);
       void refetch();
     },
     onError: (err) => {
@@ -177,17 +194,32 @@ export default function StaffPermissionsPage() {
         </div>
 
         {isSuperAdmin && (
-          <button
-            type="button"
-            onClick={() => {
-              resetCreateForm();
-              setShowCreateModal(true);
-            }}
-            className="flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-violet-700 transition-colors shrink-0"
-          >
-            <UserPlus className="h-4 w-4" />
-            <span>Create Staff / HR User</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setGrantEmployeeId("");
+                setGrantSearch("");
+                setGrantPerms(["performance"]);
+                setShowGrantModal(true);
+              }}
+              className="flex items-center gap-2 rounded-xl border border-violet-300 bg-violet-50 px-3.5 py-2.5 text-xs font-bold text-violet-800 hover:bg-violet-100 transition-colors"
+            >
+              <Users className="h-4 w-4" />
+              <span>Grant Employee Access</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                resetCreateForm();
+                setShowCreateModal(true);
+              }}
+              className="flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-violet-700 transition-colors"
+            >
+              <UserPlus className="h-4 w-4" />
+              <span>Create Staff / HR User</span>
+            </button>
+          </div>
         )}
       </div>
 
@@ -278,11 +310,12 @@ export default function StaffPermissionsPage() {
                       <button
                         type="button"
                         onClick={() => {
+                          const staffRole = staff.role as "ADMIN" | "HR" | "MANAGER" | "EMPLOYEE";
                           setEditingStaff({
                             id: staff.id,
                             name: `${staff.firstName} ${staff.lastName}`,
                             email: staff.email,
-                            role: staff.role as "ADMIN" | "HR",
+                            role: staffRole,
                             permissions: staff.permissions,
                           });
                           setEditPerms(
@@ -290,7 +323,7 @@ export default function StaffPermissionsPage() {
                               ? AVAILABLE_MODULES.map((m) => m.id)
                               : staff.permissions
                           );
-                          setEditRole(staff.role as "ADMIN" | "HR");
+                          setEditRole(staffRole);
                         }}
                         className="flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 transition-colors shadow-2xs"
                       >
@@ -574,8 +607,19 @@ export default function StaffPermissionsPage() {
                 <label className="block font-semibold text-neutral-700 mb-1">
                   Role
                 </label>
-                <div className="flex gap-3">
-                  <label className="flex items-center gap-2 rounded-xl border border-neutral-200 p-2.5 flex-1 cursor-pointer">
+                <div className="grid grid-cols-3 gap-2">
+                  <label className="flex items-center gap-2 rounded-xl border border-neutral-200 p-2.5 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="editRole"
+                      value="EMPLOYEE"
+                      checked={editRole === "EMPLOYEE" || editRole === "MANAGER"}
+                      onChange={() => setEditRole("EMPLOYEE")}
+                      className="text-violet-600"
+                    />
+                    <span className="font-bold text-neutral-900">Employee (Scoped)</span>
+                  </label>
+                  <label className="flex items-center gap-2 rounded-xl border border-neutral-200 p-2.5 cursor-pointer">
                     <input
                       type="radio"
                       name="editRole"
@@ -584,9 +628,9 @@ export default function StaffPermissionsPage() {
                       onChange={() => setEditRole("HR")}
                       className="text-violet-600"
                     />
-                    <span className="font-bold text-neutral-900">HR / Executive HR</span>
+                    <span className="font-bold text-neutral-900">HR / Exec HR</span>
                   </label>
-                  <label className="flex items-center gap-2 rounded-xl border border-neutral-200 p-2.5 flex-1 cursor-pointer">
+                  <label className="flex items-center gap-2 rounded-xl border border-neutral-200 p-2.5 cursor-pointer">
                     <input
                       type="radio"
                       name="editRole"
@@ -600,7 +644,7 @@ export default function StaffPermissionsPage() {
                 </div>
               </div>
 
-              {editRole === "HR" && (
+              {editRole !== "ADMIN" && (
                 <div className="space-y-2 pt-2 border-t border-neutral-100">
                   <div className="flex items-center justify-between">
                     <label className="font-bold text-neutral-800">
@@ -746,6 +790,178 @@ export default function StaffPermissionsPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL 4: GRANT MODULE ACCESS TO EXISTING EMPLOYEE */}
+      {/* ========================================================================= */}
+      {showGrantModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto overscroll-contain"
+          onClick={() => setShowGrantModal(false)}
+        >
+          <div
+            className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl border border-neutral-200 animate-in fade-in zoom-in-95 duration-150 my-auto space-y-4 text-xs"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
+                  <ShieldCheck className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-neutral-900">
+                    Grant Admin Module Access to Employee
+                  </h2>
+                  <p className="text-xs text-neutral-500 mt-0.5">
+                    Select any active employee (e.g. Sales Admin) and assign specific Admin modules like Performance tracking.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowGrantModal(false)}
+                className="text-neutral-400 hover:text-neutral-600 p-1 rounded-lg"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <label className="block font-bold text-neutral-800">
+                1. Select Employee *
+              </label>
+              <div className="relative">
+                <Search className="h-3.5 w-3.5 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={grantSearch}
+                  onChange={(e) => setGrantSearch(e.target.value)}
+                  placeholder="Search employee name, code (e.g. Diya Jha, RS-3088)..."
+                  className="w-full rounded-xl border border-neutral-300 pl-8 pr-3 py-2 text-xs text-neutral-900 focus:border-violet-600 focus:outline-none"
+                />
+              </div>
+
+              <div className="max-h-40 overflow-y-auto rounded-xl border border-neutral-200 divide-y divide-neutral-100">
+                {grantListLoading ? (
+                  <div className="p-4 text-center text-neutral-500 flex items-center justify-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-violet-600" />
+                    Loading employees...
+                  </div>
+                ) : (
+                  (allEmployeesForGrant ?? [])
+                    .filter((emp) => {
+                      const q = grantSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      const hay = `${emp.firstName} ${emp.lastName} ${emp.employeeCode} ${emp.email} ${emp.designation?.title || ""} ${emp.department?.name || ""}`.toLowerCase();
+                      return hay.includes(q);
+                    })
+                    .slice(0, 30)
+                    .map((emp) => {
+                      const selected = grantEmployeeId === emp.id;
+                      return (
+                        <button
+                          key={emp.id}
+                          type="button"
+                          onClick={() => {
+                            setGrantEmployeeId(emp.id);
+                            if (emp.permissions.length > 0 && !emp.permissions.includes("*")) {
+                              setGrantPerms(emp.permissions);
+                            } else {
+                              setGrantPerms(["performance"]);
+                            }
+                          }}
+                          className={`w-full text-left px-3 py-2 flex items-center justify-between gap-2 transition-colors ${
+                            selected ? "bg-violet-50 text-violet-950" : "hover:bg-neutral-50"
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="font-bold text-neutral-900 truncate">
+                              {emp.firstName} {emp.lastName}{" "}
+                              <span className="font-mono text-[10px] text-neutral-500">
+                                ({emp.employeeCode})
+                              </span>
+                            </div>
+                            <div className="text-[10px] text-neutral-500 truncate">
+                              {emp.designation?.title || emp.role} • {emp.email}
+                            </div>
+                          </div>
+                          {selected && <Check className="h-4 w-4 text-violet-600 shrink-0" />}
+                        </button>
+                      );
+                    })
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-2 border-t border-neutral-100">
+              <div className="flex items-center justify-between">
+                <label className="font-bold text-neutral-800">
+                  2. Assign Module Permissions:
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setGrantPerms(["performance"])}
+                  className="text-[10px] font-bold text-violet-600 hover:underline"
+                >
+                  Performance Tracking Only
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-52 overflow-y-auto p-1 border border-neutral-200 rounded-xl">
+                {AVAILABLE_MODULES.map((mod) => {
+                  const checked = grantPerms.includes(mod.id);
+                  return (
+                    <label
+                      key={mod.id}
+                      className={`flex items-start gap-2.5 p-2 rounded-lg border text-xs cursor-pointer transition-colors ${
+                        checked
+                          ? "bg-violet-50/70 border-violet-300 text-violet-900"
+                          : "bg-white border-neutral-200 text-neutral-700 hover:bg-neutral-50"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => togglePerm(mod.id, grantPerms, setGrantPerms)}
+                        className="mt-0.5 rounded text-violet-600"
+                      />
+                      <div>
+                        <div className="font-bold text-[11px] leading-tight">{mod.label}</div>
+                        <div className="text-[10px] text-neutral-500 leading-tight mt-0.5">{mod.desc}</div>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-neutral-100">
+              <button
+                type="button"
+                onClick={() => setShowGrantModal(false)}
+                disabled={updatePermMutation.isLoading}
+                className="rounded-xl border border-neutral-300 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!grantEmployeeId || updatePermMutation.isLoading}
+                onClick={() => {
+                  if (!grantEmployeeId) return;
+                  updatePermMutation.mutate({
+                    employeeId: grantEmployeeId,
+                    permissions: grantPerms,
+                  });
+                }}
+                className="flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2 text-xs font-bold text-white hover:bg-violet-700 transition-colors shadow-sm disabled:opacity-50"
+              >
+                {updatePermMutation.isLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {updatePermMutation.isLoading ? "Granting..." : "Grant Access"}
+              </button>
+            </div>
           </div>
         </div>
       )}

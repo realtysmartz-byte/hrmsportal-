@@ -1024,12 +1024,16 @@ interface EmployeeLeaderboardProps {
   targets: any[];
   selectedEmployeeId?: string;
   onSelectEmployee?: (employeeId: string) => void;
+  onEditTarget?: (target: any) => void;
+  onDeleteTarget?: (target: any) => void;
 }
 
 export function EmployeeLeaderboardTable({
   targets = [],
   selectedEmployeeId,
   onSelectEmployee,
+  onEditTarget,
+  onDeleteTarget,
 }: EmployeeLeaderboardProps) {
   const [search, setSearch] = React.useState("");
   const [sortKey, setSortKey] = React.useState<"score" | "name">("score");
@@ -1280,30 +1284,53 @@ export function EmployeeLeaderboardTable({
                         </span>
                       </td>
 
-                      {/* Action: View Button */}
+                      {/* Action: View / Edit / Delete Buttons */}
                       <td className="py-3 pr-1 text-right">
-                        <button
-                          type="button"
-                          onClick={() => onSelectEmployee?.(t.employeeId)}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold transition-all shadow-2xs ${isSelected
-                            ? "bg-indigo-700 text-white shadow-indigo-500/20"
-                            : "bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-500/10 hover:scale-[1.02]"
-                            }`}
-                        >
-                          <svg
-                            className="h-3.5 w-3.5 text-white"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => onSelectEmployee?.(t.employeeId)}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold transition-all shadow-2xs ${isSelected
+                              ? "bg-indigo-700 text-white shadow-indigo-500/20"
+                              : "bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-500/10 hover:scale-[1.02]"
+                              }`}
+                            title="View employee scorecard & submitted work"
                           >
-                            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
-                            <circle cx="12" cy="12" r="3" />
-                          </svg>
-                          View
-                        </button>
+                            <svg
+                              className="h-3.5 w-3.5 text-white"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                              <circle cx="12" cy="12" r="3" />
+                            </svg>
+                            View
+                          </button>
+                          {onEditTarget && (
+                            <button
+                              type="button"
+                              onClick={() => onEditTarget(t)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:bg-[var(--soft)] transition-all"
+                              title="Edit target"
+                            >
+                              Edit
+                            </button>
+                          )}
+                          {onDeleteTarget && (
+                            <button
+                              type="button"
+                              onClick={() => onDeleteTarget(t)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition-all"
+                              title="Delete target"
+                            >
+                              Delete
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

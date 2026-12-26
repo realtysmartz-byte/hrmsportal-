@@ -82,6 +82,18 @@ export function EmployeeTopNav() {
 
   const role = (session?.user?.role ?? "EMPLOYEE") as Role;
   const isAdmin = canAccessAdminPortal(role);
+  const { data: permData } = trpc.employee.getMyPermissions.useQuery(undefined, {
+    enabled: Boolean(session?.user?.id),
+    staleTime: 30_000,
+  });
+  const grantedPerms = permData?.permissions ?? [];
+  const canOpenAdminArea = isAdmin || Boolean(permData?.hasAdminAccess);
+  const adminLandingHref =
+    isAdmin || grantedPerms.includes("*") || grantedPerms.includes("dashboard")
+      ? "/admin-portal/dashboard"
+      : grantedPerms.includes("performance")
+        ? "/admin-portal/performance"
+        : "/admin-portal/dashboard";
 
   const employeeId = session?.user?.id;
   const { data: profileHubData } = trpc.employee.profileHub.useQuery(
@@ -452,15 +464,19 @@ export function EmployeeTopNav() {
             </div>
           ))}
 
-          {/* Switch Portal Button if Admin */}
-          {isAdmin && (
+          {/* Switch Portal Button if Admin or Granted Admin Module Access */}
+          {canOpenAdminArea && (
             <div className="pt-2 px-1">
               <Link
-                href={pathname.startsWith("/admin-portal") ? "/employee-portal/dashboard" : "/admin-portal/dashboard"}
+                href={pathname.startsWith("/admin-portal") ? "/employee-portal/dashboard" : adminLandingHref}
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex items-center justify-center gap-2 w-full h-10 rounded-[4px] border border-[var(--line)] text-xs font-semibold text-[var(--ink)] hover:bg-[var(--soft)]"
               >
-                {pathname.startsWith("/admin-portal") ? "Switch to Employee Portal" : "Switch to Admin Portal"}
+                {pathname.startsWith("/admin-portal")
+                  ? "Switch to Employee Portal"
+                  : isAdmin
+                    ? "Switch to Admin Portal"
+                    : "Open All-Staff Performance"}
               </Link>
             </div>
           )}

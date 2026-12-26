@@ -8,6 +8,7 @@ declare module "next-auth" {
       employeeCode: string;
       organizationId?: string;
       orgSlug?: string;
+      adminPermissions?: string[];
     } & DefaultSession["user"];
     sessionId?: string;
     error?: "AccountInactive" | "SessionExpired";
@@ -37,6 +38,7 @@ declare module "next-auth/jwt" {
     pwdSig?: string;
     loginAt?: number;
     sessionId?: string;
+    adminPermissions?: string[];
     error?: "AccountInactive" | "SessionExpired";
   }
 }

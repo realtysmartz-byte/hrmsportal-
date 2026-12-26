@@ -327,10 +327,55 @@ export async function middleware(req: NextRequest) {
   }
 
   const role = token.role as string | undefined;
-  if (isAdminPage && role !== "ADMIN" && role !== "HR") {
+  const adminPerms = Array.isArray(token.adminPermissions)
+    ? (token.adminPermissions as string[])
+    : [];
+  const hasScopedAdminAccess = adminPerms.length > 0;
+
+  if (isAdminPage && role !== "ADMIN" && role !== "HR" && !hasScopedAdminAccess) {
     return NextResponse.redirect(
       new URL("/employee-portal/dashboard", req.url)
     );
+  }
+
+  // Enforce module-level route scoping for non-ADMIN/HR employees granted specific admin modules
+  if (isAdminPage && role !== "ADMIN" && role !== "HR" && hasScopedAdminAccess) {
+    const allowedPrefixes: string[] = [];
+    if (adminPerms.includes("*") || adminPerms.includes("dashboard")) {
+      allowedPrefixes.push("/admin-portal/dashboard");
+    }
+    if (adminPerms.includes("*") || adminPerms.includes("employees")) {
+      allowedPrefixes.push("/admin-portal/employees");
+    }
+    if (adminPerms.includes("*") || adminPerms.includes("departments")) {
+      allowedPrefixes.push("/admin-portal/departments", "/admin-portal/designations");
+    }
+    if (adminPerms.includes("*") || adminPerms.includes("attendance")) {
+      allowedPrefixes.push("/admin-portal/attendance");
+    }
+    if (adminPerms.includes("*") || adminPerms.includes("leave")) {
+      allowedPrefixes.push("/admin-portal/leave");
+    }
+    if (adminPerms.includes("*") || adminPerms.includes("performance")) {
+      allowedPrefixes.push("/admin-portal/performance", "/admin-portal/targets");
+    }
+    if (adminPerms.includes("*") || adminPerms.includes("recruitment")) {
+      allowedPrefixes.push("/admin-portal/recruitment");
+    }
+    if (adminPerms.includes("*") || adminPerms.includes("payroll")) {
+      allowedPrefixes.push("/admin-portal/payroll");
+    }
+    if (adminPerms.includes("*") || adminPerms.includes("settings")) {
+      allowedPrefixes.push("/admin-portal/settings");
+    }
+
+    const isAllowed = allowedPrefixes.some(
+      (prefix) => path === prefix || path.startsWith(`${prefix}/`)
+    );
+    if (!isAllowed) {
+      const targetUrl = allowedPrefixes[0] || "/employee-portal/dashboard";
+      return NextResponse.redirect(new URL(targetUrl, req.url));
+    }
   }
 
   return applySecurityHeaders(NextResponse.next(), origin, isAllowed);

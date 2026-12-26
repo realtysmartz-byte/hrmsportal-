@@ -514,8 +514,23 @@ export const authOptions: NextAuthOptions = {
         token.loginAt = Date.now();
       }
 
-      // REGULAR EMPLOYEES: Never expire on admin password changes. Stay logged in!
-      if (token.role === "EMPLOYEE") {
+      // REGULAR EMPLOYEES: Never expire on admin password changes, but sync granted Admin module permissions!
+      if (token.role === "EMPLOYEE" || token.role === "MANAGER") {
+        const empPermCheckedAt = Number(token.statusCheckedAt ?? 0);
+        if (token.id && (token.adminPermissions === undefined || Date.now() - empPermCheckedAt > 15_000)) {
+          try {
+            const permRows = await prisma.$queryRaw<any[]>`
+              SELECT permissions FROM admin_user_permissions WHERE employee_id = ${String(token.id)} LIMIT 1
+            `.catch(() => []);
+            const perms = Array.isArray(permRows?.[0]?.permissions)
+              ? permRows[0].permissions.map(String)
+              : [];
+            token.adminPermissions = perms;
+            token.statusCheckedAt = Date.now();
+          } catch {
+            // non-blocking
+          }
+        }
         return token;
       }
 
@@ -537,7 +552,7 @@ export const authOptions: NextAuthOptions = {
               },
             }),
             prisma.$queryRaw<any[]>`
-              SELECT password_changed_at FROM admin_user_permissions WHERE employee_id = ${String(token.id)} LIMIT 1
+              SELECT permissions, password_changed_at FROM admin_user_permissions WHERE employee_id = ${String(token.id)} LIMIT 1
             `.catch(() => []),
           ]);
 
@@ -558,6 +573,10 @@ export const authOptions: NextAuthOptions = {
               return { error: "SessionExpired" };
             }
           }
+
+          token.adminPermissions = Array.isArray(permRows?.[0]?.permissions)
+            ? permRows[0].permissions.map(String)
+            : undefined;
 
           token.role = employee.role;
           token.employeeCode = employee.employeeCode;
@@ -589,6 +608,9 @@ export const authOptions: NextAuthOptions = {
         session.user.image = (token.picture as string) || null;
         session.user.organizationId = (token.organizationId as string) || "org_default_realty";
         session.user.orgSlug = (token.orgSlug as string) || "realty";
+        session.user.adminPermissions = Array.isArray(token.adminPermissions)
+          ? (token.adminPermissions as string[])
+          : undefined;
         session.sessionId = token.sessionId as string | undefined;
       }
       return session;

@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { AdminPortalShell } from "@/components/AdminPortalShell";
 import { PullToRefresh } from "@/components/PullToRefresh";
 import { authOptions } from "@/lib/auth";
 import { canAccessAdminPortal } from "@realty-smartz/shared";
+import { getUserModulePermissions } from "@realty-smartz/api";
+import { prisma } from "@realty-smartz/db";
 import type { Role } from "@realty-smartz/shared";
 
 export default async function AdminPortalLayout({
@@ -21,7 +22,10 @@ export default async function AdminPortalLayout({
     redirect("/login?error=SessionExpired");
   }
 
-  if (!canAccessAdminPortal(session.user.role as Role)) {
+  const role = session.user.role as Role;
+  const permSummary = await getUserModulePermissions(prisma, session.user.id, role);
+
+  if (!canAccessAdminPortal(role) && !permSummary.hasAdminAccess) {
     redirect("/employee-portal/dashboard");
   }
 

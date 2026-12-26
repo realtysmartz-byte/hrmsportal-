@@ -1,6 +1,8 @@
 import { z } from "zod";
-import { router, hrAdminProcedure } from "../trpc";
+import { createModuleProcedure, router } from "../trpc";
 import { ensureAccountActivityTable } from "../lib/account-activity";
+
+const settingsSecurityProcedure = createModuleProcedure("settings");
 
 interface RawActivityRow {
   id: string;
@@ -33,7 +35,7 @@ function getDateCutoff(range: "24h" | "7d" | "30d" | "ALL"): Date | null {
 }
 
 export const securityRouter = router({
-  listAccountActivity: hrAdminProcedure
+  listAccountActivity: settingsSecurityProcedure
     .input(
       z.object({
         eventType: z
@@ -189,7 +191,7 @@ export const securityRouter = router({
       };
     }),
 
-  listLoginLocations: hrAdminProcedure
+  listLoginLocations: settingsSecurityProcedure
     .input(
       z.object({
         days: z.number().int().min(1).max(90).default(7),

@@ -112,14 +112,17 @@ export function AdminSidebar({
   const userRole = (session?.user?.role || "Admin").replace("_", " ");
 
   const { data: permData } = trpc.employee.getMyPermissions.useQuery(undefined, {
-    staleTime: 60_000,
+    staleTime: 30_000,
   });
 
   const isSuperAdmin = session?.user?.role === "ADMIN" || Boolean(permData?.isSuperAdmin);
   const isPlatformSuperAdmin =
     isSuperAdmin &&
     (session?.user?.organizationId === "org_default_realty" || !session?.user?.organizationId);
-  const userPerms = permData?.permissions ?? ["dashboard", "attendance", "leave"];
+  const isHrRole = session?.user?.role === "HR";
+  const userPerms =
+    permData?.permissions ??
+    (isHrRole ? ["dashboard", "attendance", "leave"] : []);
 
   const filterItem = (item: NavItemDef) => {
     if (item.superAdminOnly) return isPlatformSuperAdmin;

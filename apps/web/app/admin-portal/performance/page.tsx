@@ -252,6 +252,14 @@ export default function AdminTargetsPage() {
   }, [modalTargetsData?.targets, targetsData?.targets]);
 
   const { data: departmentsData } = trpc.department.list.useQuery();
+  const { data: permData } = trpc.employee.getMyPermissions.useQuery(undefined, {
+    staleTime: 30_000,
+  });
+  const canSyncPayroll = Boolean(
+    permData?.isSuperAdmin ||
+    permData?.permissions?.includes("*") ||
+    permData?.permissions?.includes("payroll")
+  );
   const { data: pendingVerifications, refetch: refetchPending } =
     trpc.target.listPendingVerifications.useQuery(undefined, {
       staleTime: 10_000,
@@ -1537,6 +1545,13 @@ export default function AdminTargetsPage() {
             targets={filteredTargets}
             selectedEmployeeId={selectedEmployeeId}
             onSelectEmployee={(empId) => setSelectedEmployeeId(empId)}
+            onEditTarget={(t) => openEditModal(t)}
+            onDeleteTarget={(t) => {
+              const name = `${t.employee?.firstName || ""} ${t.employee?.lastName || ""}`.trim();
+              if (confirm(`Delete target sheet for ${name || "this employee"} completely?`)) {
+                deleteMutation.mutate({ id: t.id });
+              }
+            }}
           />
 
           {/* SECTION 4: UNIFIED EMPLOYEE FILTER TOOLBAR */}
@@ -1817,14 +1832,20 @@ export default function AdminTargetsPage() {
 
                             {/* Action Bar (Edit, Delete, Sync to Payroll) */}
                             <div className="flex items-center justify-between gap-2 pt-3 border-t border-neutral-100">
-                              <Button
-                                size="sm"
-                                onClick={() => openSyncModal(activeEmployeeTarget)}
-                                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl h-8 gap-1.5 shadow-2xs"
-                              >
-                                <Banknote className="h-3.5 w-3.5" />
-                                Sync to Payroll
-                              </Button>
+                              {canSyncPayroll ? (
+                                <Button
+                                  size="sm"
+                                  onClick={() => openSyncModal(activeEmployeeTarget)}
+                                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl h-8 gap-1.5 shadow-2xs"
+                                >
+                                  <Banknote className="h-3.5 w-3.5" />
+                                  Sync to Payroll
+                                </Button>
+                              ) : (
+                                <span className="text-[11px] font-semibold text-neutral-500">
+                                  Performance tracking &amp; verification access
+                                </span>
+                              )}
 
                               <div className="flex items-center gap-1.5">
                                 <Button

@@ -4,6 +4,7 @@ import type { Role } from "@realty-smartz/shared";
 import { canManageEmployees, canManageOrg } from "@realty-smartz/shared";
 import type { Context } from "./context";
 import { initServerLogger, writeLogEntry } from "./lib/logger";
+import { hasModulePermission } from "./lib/permissions";
 
 initServerLogger();
 
@@ -72,3 +73,23 @@ export const orgManageProcedure = protectedProcedure.use(({ ctx, next }) => {
   }
   return next({ ctx });
 });
+
+export function createModuleProcedure(moduleKey: string) {
+  return protectedProcedure.use(async ({ ctx, next }) => {
+    const allowed = await hasModulePermission(
+      ctx.prisma,
+      ctx.session.user.id,
+      ctx.session.user.role,
+      moduleKey
+    );
+    if (!allowed) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: `Access requires Admin, HR, or '${moduleKey}' module permission`,
+      });
+    }
+    return next({ ctx });
+  });
+}
+
+export const performanceManageProcedure = createModuleProcedure("performance");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, FormEvent } from "react";
+import Link from "next/link";
 import { useSession } from "next-auth/react";
 import type { Role } from "@realty-smartz/shared";
 import { trpc } from "@/lib/trpc";
@@ -170,6 +171,15 @@ export default function EmployeeTargetsPage() {
     staleTime: 5000,
     refetchOnWindowFocus: true,
   });
+  const { data: permData } = trpc.employee.getMyPermissions.useQuery(undefined, {
+    enabled: Boolean(session?.user?.id),
+    staleTime: 30_000,
+  });
+  const hasAllStaffPerformanceAccess = Boolean(
+    permData?.isSuperAdmin ||
+    permData?.permissions?.includes("*") ||
+    permData?.permissions?.includes("performance")
+  );
 
   // Filter targets by period
   const filteredMyTargets = useMemo(() => {
@@ -641,6 +651,16 @@ export default function EmployeeTargetsPage() {
 
           {/* Action Row: Period Filter & Submit Button */}
           <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap w-full md:w-auto">
+            {hasAllStaffPerformanceAccess && (
+              <Link
+                href="/admin-portal/performance"
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold whitespace-nowrap transition-colors shrink-0"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Track All Staff (Admin)
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
                   {hasPersonalTargets && (
                     <>
                       <div className="flex items-center flex-wrap justify-between sm:justify-start gap-1 p-1 bg-[var(--soft)] rounded-xl border border-[var(--line)] w-full sm:w-auto">

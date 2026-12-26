@@ -112,3 +112,8 @@ export {
 export { reverseGeocodePunchAddress } from "./lib/punch-address";
 export { acquirePushDedupeLock, sendEmployeePushNotification } from "./lib/push-notify";
 export { getRedisClient } from "./lib/redis";
+export {
+  getUserModulePermissions,
+  hasModulePermission,
+  type ModulePermissionSummary,
+} from "./lib/permissions";

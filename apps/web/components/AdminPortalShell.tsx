@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -11,10 +11,13 @@ import {
   Search,
   Calendar,
   KeyRound,
+  ArrowLeft,
 } from "lucide-react";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import { AdminNotificationBell } from "@/components/AdminNotificationBell";
 import { AdminChangePasswordModal } from "@/components/AdminChangePasswordModal";
+import { trpc } from "@/lib/trpc";
+import { canAccessAdminPortal, type Role } from "@realty-smartz/shared";
 import { cn } from "@/lib/utils";
 
 interface AdminPortalShellProps {
@@ -36,7 +39,39 @@ export function AdminPortalShell({ children }: AdminPortalShellProps) {
   }, [status, session]);
 
   const router = useRouter();
+  const pathname = usePathname();
   const [query, setQuery] = useState("");
+  const userRole = (session?.user?.role ?? "EMPLOYEE") as Role;
+  const isFullAdminRole = canAccessAdminPortal(userRole);
+  const { data: permData } = trpc.employee.getMyPermissions.useQuery(undefined, {
+    enabled: Boolean(session?.user?.id),
+    staleTime: 30_000,
+  });
+  const perms = permData?.permissions ?? [];
+  const hasFullConsoleFeatures = isFullAdminRole || perms.includes("*") || perms.includes("employees");
+
+  useEffect(() => {
+    if (!permData || isFullAdminRole) return;
+    if (!permData.hasAdminAccess) {
+      router.replace("/employee-portal/dashboard");
+      return;
+    }
+    const allowedPrefixes: string[] = [];
+    if (perms.includes("*") || perms.includes("dashboard")) allowedPrefixes.push("/admin-portal/dashboard");
+    if (perms.includes("*") || perms.includes("employees")) allowedPrefixes.push("/admin-portal/employees");
+    if (perms.includes("*") || perms.includes("departments")) allowedPrefixes.push("/admin-portal/departments", "/admin-portal/designations");
+    if (perms.includes("*") || perms.includes("attendance")) allowedPrefixes.push("/admin-portal/attendance");
+    if (perms.includes("*") || perms.includes("leave")) allowedPrefixes.push("/admin-portal/leave");
+    if (perms.includes("*") || perms.includes("performance")) allowedPrefixes.push("/admin-portal/performance", "/admin-portal/targets");
+    if (perms.includes("*") || perms.includes("recruitment")) allowedPrefixes.push("/admin-portal/recruitment");
+    if (perms.includes("*") || perms.includes("payroll")) allowedPrefixes.push("/admin-portal/payroll");
+    if (perms.includes("*") || perms.includes("settings")) allowedPrefixes.push("/admin-portal/settings");
+
+    const ok = allowedPrefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+    if (!ok) {
+      router.replace(allowedPrefixes[0] || "/employee-portal/dashboard");
+    }
+  }, [permData, isFullAdminRole, perms, pathname, router]);
 
   const collapsed = mounted ? isCollapsed : false;
 
@@ -174,6 +209,16 @@ export function AdminPortalShell({ children }: AdminPortalShellProps) {
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {!isFullAdminRole && (
+              <Link
+                href="/employee-portal/dashboard"
+                className="flex h-8 items-center gap-1 rounded border border-[var(--line)] bg-[var(--field)] px-2 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--hover)]"
+                title="Back to Employee Portal"
+              >
+                <ArrowLeft className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.8} />
+                <span className="hidden sm:inline">My Portal</span>
+              </Link>
+            )}
             <button
               type="button"
               onClick={() => setShowChangePasswordModal(true)}
@@ -196,35 +241,50 @@ export function AdminPortalShell({ children }: AdminPortalShellProps) {
 
         {/* Desktop Header - Clean Light Bar */}
         <header className="sticky top-0 z-30 hidden h-16 items-center justify-between border-b border-[var(--line)] bg-[var(--card)] px-8 text-[var(--ink)] lg:flex">
-          {/* Left: Global Search */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (query.trim()) {
-                router.push(`/admin-portal/employees?q=${encodeURIComponent(query.trim())}`);
-              }
-            }}
-            className="relative w-full max-w-md"
-          >
-            <div className="relative flex items-center">
-              <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-[var(--muted)]" strokeWidth={1.8} />
-              <input
-                id="admin-global-search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search employees, departments, requests..."
-                className="h-10 w-full rounded border border-[var(--line)] bg-[var(--field)] pl-10 pr-14 text-xs font-medium text-[var(--ink)] placeholder:text-[var(--muted)] transition-colors focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/18"
-              />
-              <span className="pointer-events-none absolute right-2.5 inline-flex items-center rounded border border-[var(--line)] bg-[var(--card)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--muted)]">
-                Ctrl K
+          {/* Left: Global Search (Admin/HR) or Back to Employee Portal */}
+          {hasFullConsoleFeatures ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (query.trim()) {
+                  router.push(`/admin-portal/employees?q=${encodeURIComponent(query.trim())}`);
+                }
+              }}
+              className="relative w-full max-w-md"
+            >
+              <div className="relative flex items-center">
+                <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-[var(--muted)]" strokeWidth={1.8} />
+                <input
+                  id="admin-global-search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search employees, departments, requests..."
+                  className="h-10 w-full rounded border border-[var(--line)] bg-[var(--field)] pl-10 pr-14 text-xs font-medium text-[var(--ink)] placeholder:text-[var(--muted)] transition-colors focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/18"
+                />
+                <span className="pointer-events-none absolute right-2.5 inline-flex items-center rounded border border-[var(--line)] bg-[var(--card)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--muted)]">
+                  Ctrl K
+                </span>
+              </div>
+            </form>
+          ) : (
+            <div className="flex items-center gap-3">
+              <Link
+                href="/employee-portal/dashboard"
+                className="inline-flex items-center gap-1.5 rounded border border-[var(--line)] bg-[var(--field)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--hover)] transition-colors"
+              >
+                <ArrowLeft className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.8} />
+                Back to Employee Portal
+              </Link>
+              <span className="text-xs font-semibold text-[var(--muted)]">
+                Scoped Access: Performance Management
               </span>
             </div>
-          </form>
+          )}
 
           {/* Right: Notification, Date, Profile */}
           <div className="flex items-center gap-3">
             {/* Dynamic Real-Time Notification Bell */}
-            <AdminNotificationBell />
+            {hasFullConsoleFeatures && <AdminNotificationBell />}
 
             {/* Date Indicator */}
             <div className="flex items-center gap-2 rounded border border-[var(--line)] bg-[var(--field)] px-3 py-1.5 text-xs font-medium text-[var(--muted)]">
