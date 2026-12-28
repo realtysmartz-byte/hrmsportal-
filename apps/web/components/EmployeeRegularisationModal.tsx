@@ -166,62 +166,67 @@ export function EmployeeRegularisationModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto select-none"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 overflow-hidden select-none"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100vh-3.5rem)] flex flex-col rounded-2xl bg-[var(--card)] text-[var(--ink)] shadow-2xl border border-[var(--line)] overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150 select-text"
+        className="relative w-full max-w-md sm:max-w-lg max-h-[82dvh] sm:max-h-[88vh] min-w-0 flex flex-col rounded-xl bg-[var(--card)] text-[var(--ink)] shadow-2xl border border-[var(--line)] overflow-hidden animate-in fade-in zoom-in-95 duration-150 select-text"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="shrink-0 flex items-center justify-between px-5 py-3.5 border-b border-[var(--line)] bg-[var(--soft)]/90">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2B2FD1]/10 text-[#2B2FD1]">
-              <FileEdit className="h-5 w-5" />
+        <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--line)] bg-[var(--soft)]/90">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2B2FD1]/10 text-[#2B2FD1]">
+              <FileEdit className="h-4 w-4" />
             </div>
-            <div>
-              <h2 className="text-sm sm:text-base font-bold text-[var(--ink)] leading-tight">
-                Request Attendance Regularisation
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-[var(--ink)] leading-tight truncate">
+                Apply Regularisation
               </h2>
-              <p className="text-[11px] text-[var(--muted)] mt-0.5">
-                Missed a punch due to a meeting or technical issue? Submit with remarks.
+              <p className="text-[11px] text-[var(--muted)] mt-0.5 truncate">
+                Max {MONTHLY_REGULARISATION_LIMIT} requests per month · Remarks required
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--ink)] transition-colors cursor-pointer"
+            className="shrink-0 rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--ink)] transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4 overscroll-contain">
-            {/* Monthly Quota Banner */}
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3.5 sm:p-4 space-y-3.5 overscroll-contain">
+            {/* Monthly Quota Banner (Month-wise, no brackets) */}
             <div
               className={cn(
-                "rounded-xl border p-3 flex items-center justify-between gap-3",
+                "rounded-lg border p-3 space-y-2",
                 quota.remaining > 0
                   ? "bg-indigo-50/70 border-indigo-200 text-indigo-950"
                   : "bg-rose-50 border-rose-200 text-rose-900"
               )}
             >
-              <div>
-                <p className="text-xs font-bold">
-                  {monthLabel} Quota: {quota.remaining} of {quota.limit} remaining
-                </p>
-                <p className="text-[11px] opacity-80 mt-0.5">
-                  Used {quota.used}/{quota.limit} ({quota.approvedCount} approved, {quota.pendingCount} pending)
-                </p>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold truncate">{monthLabel}</span>
+                <span
+                  className={cn(
+                    "text-[11px] font-bold px-2 py-0.5 rounded border shrink-0",
+                    quota.remaining > 0
+                      ? "bg-white text-[#2B2FD1] border-indigo-200"
+                      : "bg-rose-100 text-rose-700 border-rose-200"
+                  )}
+                >
+                  {quota.remaining} of {quota.limit} left
+                </span>
               </div>
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex items-center gap-1.5">
                 {Array.from({ length: quota.limit }).map((_, i) => (
                   <span
                     key={i}
                     className={cn(
-                      "h-2.5 w-6 rounded-full transition-colors",
+                      "h-1.5 flex-1 rounded-full transition-colors",
                       i < quota.used
                         ? quota.remaining === 0
                           ? "bg-rose-600"
@@ -230,6 +235,9 @@ export function EmployeeRegularisationModal({
                     )}
                   />
                 ))}
+                <span className="text-[10px] font-semibold opacity-80 shrink-0 ml-1">
+                  {quota.used}/{quota.limit} used
+                </span>
               </div>
             </div>
 
@@ -250,12 +258,12 @@ export function EmployeeRegularisationModal({
             )}
 
             {/* Attendance Date + Status */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
+              <div className="min-w-0">
                 <label className="block text-xs font-bold text-[var(--ink)] mb-1.5">
                   Attendance Date <span className="text-rose-500">*</span>
                 </label>
-                <div className="relative">
+                <div className="relative min-w-0">
                   <Calendar className="h-3.5 w-3.5 text-[var(--muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="date"
@@ -263,13 +271,13 @@ export function EmployeeRegularisationModal({
                     min={minDateIST}
                     max={todayIST}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full h-9 pl-9 pr-3 text-xs font-semibold rounded-lg border border-[var(--line)] bg-[var(--field)] text-[var(--ink)] focus:outline-none focus:border-[var(--accent)]"
+                    className="w-full min-w-0 max-w-full h-9 pl-9 pr-3 text-xs font-semibold rounded-lg border border-[var(--line)] bg-[var(--field)] text-[var(--ink)] focus:outline-none focus:border-[var(--accent)]"
                     required
                   />
                 </div>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-bold text-[var(--ink)] mb-1.5">
                   Attendance Type <span className="text-rose-500">*</span>
                 </label>
@@ -278,7 +286,7 @@ export function EmployeeRegularisationModal({
                     type="button"
                     onClick={() => handleStatusChange("PRESENT")}
                     className={cn(
-                      "h-9 px-2.5 text-xs font-bold rounded-lg border transition-all cursor-pointer",
+                      "h-9 px-2 text-xs font-bold rounded-lg border transition-all cursor-pointer",
                       requestedStatus === "PRESENT"
                         ? "bg-[#2B2FD1] text-white border-[#2B2FD1]"
                         : "bg-[var(--field)] text-[var(--ink)] border-[var(--line)] hover:bg-[var(--hover)]"
@@ -290,7 +298,7 @@ export function EmployeeRegularisationModal({
                     type="button"
                     onClick={() => handleStatusChange("HALF_DAY")}
                     className={cn(
-                      "h-9 px-2.5 text-xs font-bold rounded-lg border transition-all cursor-pointer",
+                      "h-9 px-2 text-xs font-bold rounded-lg border transition-all cursor-pointer",
                       requestedStatus === "HALF_DAY"
                         ? "bg-amber-500 text-white border-amber-500"
                         : "bg-[var(--field)] text-[var(--ink)] border-[var(--line)] hover:bg-[var(--hover)]"
@@ -303,35 +311,35 @@ export function EmployeeRegularisationModal({
             </div>
 
             {/* Check-in / Check-out Timing */}
-            <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-[var(--field)] border border-[var(--line)]">
-              <div>
+            <div className="grid grid-cols-2 gap-2.5 p-3 rounded-lg bg-[var(--field)] border border-[var(--line)] min-w-0">
+              <div className="min-w-0">
                 <label className="flex items-center gap-1 text-[11px] font-bold text-[var(--muted)] mb-1">
-                  <Clock className="h-3 w-3" /> Check-In Time
+                  <Clock className="h-3 w-3 shrink-0" /> Check-In
                 </label>
                 <input
                   type="time"
                   value={checkInTime}
                   onChange={(e) => setCheckInTime(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs font-semibold rounded-lg border border-[var(--line)] bg-[var(--card)] text-[var(--ink)]"
+                  className="w-full min-w-0 max-w-full h-9 px-2 text-xs font-semibold rounded-lg border border-[var(--line)] bg-[var(--card)] text-[var(--ink)]"
                   required
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="flex items-center gap-1 text-[11px] font-bold text-[var(--muted)] mb-1">
-                  <Clock className="h-3 w-3" /> Check-Out Time
+                  <Clock className="h-3 w-3 shrink-0" /> Check-Out
                 </label>
                 <input
                   type="time"
                   value={checkOutTime}
                   onChange={(e) => setCheckOutTime(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs font-semibold rounded-lg border border-[var(--line)] bg-[var(--card)] text-[var(--ink)]"
+                  className="w-full min-w-0 max-w-full h-9 px-2 text-xs font-semibold rounded-lg border border-[var(--line)] bg-[var(--card)] text-[var(--ink)]"
                   required
                 />
               </div>
             </div>
 
             {/* Quick Reason Chips */}
-            <div className="space-y-2">
+            <div className="space-y-1.5 min-w-0">
               <label className="block text-xs font-bold text-[var(--ink)]">
                 Reason Category
               </label>
@@ -354,11 +362,11 @@ export function EmployeeRegularisationModal({
               </div>
             </div>
 
-            {/* Mandatory Remarks */}
-            <div className="space-y-1.5">
+            {/* Mandatory Remarks (blank textarea, no placeholder example text) */}
+            <div className="space-y-1.5 min-w-0">
               <div className="flex items-center justify-between">
                 <label className="block text-xs font-bold text-[var(--ink)]">
-                  Remarks <span className="text-rose-500">* (Mandatory)</span>
+                  Remarks <span className="text-rose-500">*</span>
                 </label>
                 <span className="text-[10px] text-[var(--muted)]">
                   {remarks.trim().length}/500
@@ -367,20 +375,20 @@ export function EmployeeRegularisationModal({
               <Textarea
                 rows={3}
                 maxLength={500}
-                placeholder="e.g. Had an external client meeting at Sector 62 site from 10 AM, unable to punch in via app."
+                placeholder=""
                 value={remarks}
                 onChange={(e) => setRemarks(e.target.value)}
                 className="rounded-lg text-xs"
                 required
               />
               <p className="text-[10px] text-[var(--muted)]">
-                Minimum 5 characters required. Remarks are reviewed by your Manager / HR before approval.
+                Mandatory (minimum 5 characters)
               </p>
             </div>
           </div>
 
           {/* Footer */}
-          <div className="shrink-0 px-5 py-3.5 border-t border-[var(--line)] bg-[var(--soft)]/90 flex items-center justify-end gap-2">
+          <div className="shrink-0 px-4 py-3 border-t border-[var(--line)] bg-[var(--soft)]/90 flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}

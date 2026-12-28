@@ -174,7 +174,7 @@ export function AttendanceRegularisationQueue({
 
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span className="font-bold text-[#2B2FD1] bg-[#ECECFB] px-2 py-0.5 rounded">
-                        Date: {formatDateIST(req.attendanceDate)} ({req.attendanceDate})
+                        Date: {formatDateIST(req.attendanceDate)}
                       </span>
                       <span className="inline-flex items-center gap-1 font-semibold text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded">
                         <Clock className="h-3 w-3 text-[#2B2FD1]" />
