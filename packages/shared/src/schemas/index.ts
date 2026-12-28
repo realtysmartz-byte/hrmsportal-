@@ -360,6 +360,54 @@ export const syncTargetBonusSchema = z.object({
   customBonusAmount: z.number().min(0).optional().nullable(),
 });
 
+export const requestRegularisationSchema = z
+  .object({
+    date: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Select a valid date (YYYY-MM-DD)"),
+    requestedStatus: z.enum(["PRESENT", "HALF_DAY"]).default("PRESENT"),
+    checkInTime: z
+      .string()
+      .trim()
+      .regex(/^\d{2}:\d{2}$/, "Enter check-in time in HH:MM format")
+      .default("10:00"),
+    checkOutTime: z
+      .string()
+      .trim()
+      .regex(/^\d{2}:\d{2}$/, "Enter check-out time in HH:MM format")
+      .default("19:00"),
+    reasonCategory: z.string().trim().max(120).optional().nullable(),
+    remarks: z
+      .string()
+      .trim()
+      .min(5, "Remarks are mandatory (at least 5 characters)")
+      .max(500, "Remarks cannot exceed 500 characters"),
+  })
+  .superRefine((val, ctx) => {
+    const [inH, inM] = val.checkInTime.split(":").map(Number);
+    const [outH, outM] = val.checkOutTime.split(":").map(Number);
+    const inMins = (inH ?? 0) * 60 + (inM ?? 0);
+    const outMins = (outH ?? 0) * 60 + (outM ?? 0);
+    if (outMins <= inMins) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Check-out time must be after check-in time",
+        path: ["checkOutTime"],
+      });
+    }
+  });
+
+export const respondRegularisationSchema = z.object({
+  id: z.string().min(1, "Request ID is required"),
+  action: z.enum(["APPROVE", "REJECT"]),
+  reviewerNote: z.string().trim().max(500).optional().nullable(),
+  overrideStatus: z.enum(["PRESENT", "HALF_DAY"]).optional(),
+});
+
+export type RequestRegularisationInput = z.infer<typeof requestRegularisationSchema>;
+export type RespondRegularisationInput = z.infer<typeof respondRegularisationSchema>;
+
 export type TargetItemInput = z.infer<typeof targetItemSchema>;
 export type CreateTargetInput = z.infer<typeof createTargetSchema>;
 export type UpdateTargetInput = z.infer<typeof updateTargetSchema>;

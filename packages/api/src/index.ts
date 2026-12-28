@@ -76,6 +76,8 @@ export {
   notifyLeaveCancelled,
   notifyTargetAssigned,
   notifyTargetUpdated,
+  notifyRegularisationApplied,
+  notifyRegularisationDecision,
   notifyLocationDisabledAlert,
   testSmtpConnection,
   getSmtpConfig,

@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import {
@@ -7,8 +8,12 @@ import {
   employeeAttendanceSchema,
   employeeAttendanceHistorySchema,
   locationPingSchema,
+  requestRegularisationSchema,
+  respondRegularisationSchema,
+  MONTHLY_REGULARISATION_LIMIT,
   startOfDayUTC,
   getISTDateParts,
+  getISTDateString,
   isWeeklyOffDay,
   LATE_CHECK_IN_HOUR,
   canViewTeamAttendance,
@@ -23,6 +28,14 @@ import { hrAdminProcedure, protectedProcedure, router } from "../trpc";
 import { istDateTime, parseExcelDate, parseExcelTime } from "../lib/excel-import";
 import { assertCanViewSensitive } from "../lib/employee-access";
 import { ensureAutoPunchOut } from "../lib/attendance-auto";
+import {
+  ensureAttendanceRegularisationTable,
+  getMonthlyRegularisationQuota,
+  mapRegularisationRow,
+  parseISTDateTime,
+} from "../lib/attendance-regularisation";
+import { hasModulePermission } from "../lib/permissions";
+import { sendEmployeePushNotification } from "../lib/push-notify";
 import { reverseGeocodePunchAddress } from "../lib/punch-address";
 import {
   formatClock,
@@ -2131,6 +2144,685 @@ export const attendanceRouter = router({
         settings,
         log,
         events,
+      };
+    }),
+
+  /**
+   * Employee view: monthly regularisation quota (max 3/month) + submitted requests.
+   */
+  myRegularisations: protectedProcedure
+    .input(
+      z
+        .object({
+          year: z.number().int().min(2000).max(2100).optional(),
+          month: z.number().int().min(1).max(12).optional(),
+        })
+        .optional()
+    )
+    .query(async ({ ctx, input }) => {
+      const employeeId = resolveEmployeeId(ctx);
+      await ensureAttendanceRegularisationTable(ctx.prisma);
+
+      const ist = getISTDateParts(new Date());
+      const year = input?.year ?? ist.year;
+      const month = input?.month ?? ist.month;
+
+      const [quota, monthRows, recentRows] = await Promise.all([
+        getMonthlyRegularisationQuota(ctx.prisma, employeeId, year, month),
+        ctx.prisma.$queryRaw<Array<Record<string, unknown>>>`
+          SELECT *
+          FROM attendance_regularisations
+          WHERE employee_id = ${employeeId}
+            AND req_year = ${year}
+            AND req_month = ${month}
+          ORDER BY created_at DESC
+        `,
+        ctx.prisma.$queryRaw<Array<Record<string, unknown>>>`
+          SELECT *
+          FROM attendance_regularisations
+          WHERE employee_id = ${employeeId}
+          ORDER BY created_at DESC
+          LIMIT 30
+        `,
+      ]);
+
+      return {
+        year,
+        month,
+        quota,
+        requests: monthRows.map(mapRegularisationRow),
+        recentRequests: recentRows.map(mapRegularisationRow),
+      };
+    }),
+
+  /**
+   * Employee applies for attendance regularisation (max 3 per calendar month, remarks mandatory).
+   */
+  requestRegularisation: protectedProcedure
+    .input(requestRegularisationSchema)
+    .mutation(async ({ ctx, input }) => {
+      const employeeId = resolveEmployeeId(ctx);
+      await ensureAttendanceRegularisationTable(ctx.prisma);
+
+      const todayIST = getISTDateString(new Date());
+      if (input.date > todayIST) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Future dates cannot be regularised.",
+        });
+      }
+
+      const targetUtc = startOfDayUTC(input.date);
+      const todayUtc = startOfDayUTC(todayIST);
+      const diffDays = Math.round((todayUtc.getTime() - targetUtc.getTime()) / 86_400_000);
+      if (diffDays > 45) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Regularisation can only be requested for dates within the last 45 days.",
+        });
+      }
+
+      const [yearStr, monthStr] = input.date.split("-");
+      const reqYear = Number(yearStr);
+      const reqMonth = Number(monthStr);
+
+      const emp = await ctx.prisma.employee.findUnique({
+        where: { id: employeeId },
+        select: {
+          id: true,
+          organizationId: true,
+          firstName: true,
+          lastName: true,
+          employeeCode: true,
+          email: true,
+          status: true,
+          manager: { select: { email: true } },
+        },
+      });
+      if (!emp || !["ACTIVE", "ON_LEAVE"].includes(emp.status)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Only active employees can submit regularisation requests.",
+        });
+      }
+
+      const id = `reg_${crypto.randomUUID().replace(/-/g, "")}`;
+      const orgId = emp.organizationId || ctx.session.user.organizationId || "org_default_realty";
+      const cleanRemarks = input.remarks.trim();
+      const cleanCategory = input.reasonCategory?.trim() || null;
+
+      let quotaAfter = MONTHLY_REGULARISATION_LIMIT;
+      try {
+        quotaAfter = await ctx.prisma.$transaction(async (tx) => {
+          const existingForDate = await tx.$queryRaw<Array<{ id: string; status: string }>>`
+            SELECT id, status
+            FROM attendance_regularisations
+            WHERE employee_id = ${employeeId}
+              AND attendance_date = ${input.date}
+              AND status IN ('PENDING', 'APPROVED')
+            LIMIT 1
+          `;
+          if (existingForDate.length > 0) {
+            const st = existingForDate[0].status === "APPROVED" ? "already approved" : "already pending";
+            throw new TRPCError({
+              code: "CONFLICT",
+              message: `A regularisation request for ${input.date} is ${st}.`,
+            });
+          }
+
+          const countRows = await tx.$queryRaw<Array<{ cnt: bigint | number }>>`
+            SELECT COUNT(*)::int AS cnt
+            FROM attendance_regularisations
+            WHERE employee_id = ${employeeId}
+              AND req_year = ${reqYear}
+              AND req_month = ${reqMonth}
+              AND status IN ('PENDING', 'APPROVED')
+          `;
+          const used = Number(countRows[0]?.cnt || 0);
+          if (used >= MONTHLY_REGULARISATION_LIMIT) {
+            const monthLabel = new Date(Date.UTC(reqYear, reqMonth - 1, 1)).toLocaleDateString(
+              "en-US",
+              { month: "long", year: "numeric", timeZone: "UTC" }
+            );
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: `Monthly limit reached (${used}/${MONTHLY_REGULARISATION_LIMIT}): You have already used all ${MONTHLY_REGULARISATION_LIMIT} regularisations for ${monthLabel}.`,
+            });
+          }
+
+          await tx.$executeRaw`
+            INSERT INTO attendance_regularisations (
+              id, organization_id, employee_id, attendance_date, req_year, req_month,
+              requested_status, requested_check_in, requested_check_out,
+              reason_category, remarks, status, created_at, updated_at
+            )
+            VALUES (
+              ${id},
+              ${orgId},
+              ${employeeId},
+              ${input.date},
+              ${reqYear},
+              ${reqMonth},
+              ${input.requestedStatus},
+              ${input.checkInTime},
+              ${input.checkOutTime},
+              ${cleanCategory},
+              ${cleanRemarks},
+              'PENDING',
+              NOW(),
+              NOW()
+            )
+          `;
+
+          return used + 1;
+        });
+      } catch (err: unknown) {
+        if (err instanceof TRPCError) throw err;
+        const msg = err instanceof Error ? err.message : "";
+        if (msg.includes("23505") || msg.includes("idx_att_reg_unique_active")) {
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: `A regularisation request for ${input.date} already exists.`,
+          });
+        }
+        throw err;
+      }
+
+      const empName = `${emp.firstName} ${emp.lastName}`.trim();
+      scheduleAfterResponse(ctx, async () => {
+        try {
+          const { notifyRegularisationApplied } = await import("../lib/email");
+          await notifyRegularisationApplied({
+            employeeName: empName,
+            employeeEmail: emp.email,
+            employeeCode: emp.employeeCode,
+            date: input.date,
+            requestedStatus: input.requestedStatus,
+            checkInTime: input.checkInTime,
+            checkOutTime: input.checkOutTime,
+            reasonCategory: cleanCategory,
+            remarks: cleanRemarks,
+            usedQuota: quotaAfter,
+            limitQuota: MONTHLY_REGULARISATION_LIMIT,
+            managerEmail: emp.manager?.email,
+          });
+        } catch (mailErr) {
+          console.error("[attendance.requestRegularisation] email notify failed:", mailErr);
+        }
+
+        try {
+          const { sendTelegramNotification } = await import("../lib/telegram");
+          const statusLabel = input.requestedStatus === "HALF_DAY" ? "Half Day" : "Full Day (Present)";
+          const html = [
+            `<b>Attendance Regularisation Request</b>`,
+            `Employee: <b>${empName}</b> (${emp.employeeCode})`,
+            `Date: ${input.date} (${statusLabel})`,
+            `Timing: ${input.checkInTime} - ${input.checkOutTime}`,
+            cleanCategory ? `Reason: ${cleanCategory}` : null,
+            `Remarks: ${cleanRemarks}`,
+            `Quota Used: ${quotaAfter}/${MONTHLY_REGULARISATION_LIMIT}`,
+          ]
+            .filter(Boolean)
+            .join("\n");
+          await sendTelegramNotification(ctx.prisma, "ATTENDANCE_LEAVE", "notifyLeave", html, orgId);
+        } catch (tgErr) {
+          console.error("[attendance.requestRegularisation] telegram notify failed:", tgErr);
+        }
+      });
+
+      return {
+        success: true,
+        id,
+        usedQuota: quotaAfter,
+        remainingQuota: Math.max(0, MONTHLY_REGULARISATION_LIMIT - quotaAfter),
+        message: `Regularisation request submitted for ${input.date} (${quotaAfter}/${MONTHLY_REGULARISATION_LIMIT} used this month).`,
+      };
+    }),
+
+  /**
+   * Employee cancels their own PENDING regularisation request, freeing the monthly slot.
+   */
+  cancelRegularisation: protectedProcedure
+    .input(z.object({ id: z.string().min(1) }))
+    .mutation(async ({ ctx, input }) => {
+      const employeeId = resolveEmployeeId(ctx);
+      await ensureAttendanceRegularisationTable(ctx.prisma);
+
+      const updated = await ctx.prisma.$executeRaw`
+        UPDATE attendance_regularisations
+        SET status = 'CANCELLED', updated_at = NOW()
+        WHERE id = ${input.id}
+          AND employee_id = ${employeeId}
+          AND status = 'PENDING'
+      `;
+
+      if (updated === 0) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Only pending regularisation requests can be cancelled.",
+        });
+      }
+
+      return { success: true, message: "Regularisation request cancelled." };
+    }),
+
+  /**
+   * Admin / HR / Attendance-permitted staff / Manager: list regularisation requests.
+   */
+  listRegularisationRequests: protectedProcedure
+    .input(
+      z
+        .object({
+          status: z.enum(["PENDING", "APPROVED", "REJECTED", "ALL"]).default("PENDING"),
+          year: z.number().int().min(2000).max(2100).optional(),
+          month: z.number().int().min(1).max(12).optional(),
+        })
+        .optional()
+    )
+    .query(async ({ ctx, input }) => {
+      await ensureAttendanceRegularisationTable(ctx.prisma);
+      const actorId = ctx.session.user.id;
+      const role = ctx.session.user.role as Role;
+      const orgId = ctx.session.user.organizationId || "org_default_realty";
+
+      const [hasAttendancePerm, directReports] = await Promise.all([
+        hasModulePermission(ctx.prisma, actorId, role, "attendance"),
+        ctx.prisma.employee.findMany({
+          where: { organizationId: orgId, managerId: actorId },
+          select: { id: true },
+        }),
+      ]);
+
+      const isFullAdmin = role === "ADMIN" || role === "HR" || hasAttendancePerm;
+      const isManagerLead = role === "MANAGER" || directReports.length > 0;
+
+      if (!isFullAdmin && !isManagerLead) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You do not have permission to view regularisation approvals.",
+        });
+      }
+
+      const statusFilter = input?.status ?? "PENDING";
+      const rows = await ctx.prisma.$queryRaw<Array<Record<string, unknown>>>`
+        SELECT r.*
+        FROM attendance_regularisations r
+        WHERE r.organization_id = ${orgId}
+          AND (${statusFilter === "ALL"} OR r.status = ${statusFilter})
+          AND (${input?.year == null} OR r.req_year = ${input?.year ?? 0})
+          AND (${input?.month == null} OR r.req_month = ${input?.month ?? 0})
+        ORDER BY
+          CASE WHEN r.status = 'PENDING' THEN 0 ELSE 1 END,
+          r.created_at DESC
+        LIMIT 200
+      `;
+
+      const mapped = rows.map(mapRegularisationRow);
+      const directSet = new Set(directReports.map((d) => d.id));
+      const scoped = isFullAdmin ? mapped : mapped.filter((r) => directSet.has(r.employeeId));
+
+      if (scoped.length === 0) return [];
+
+      const empIds = [...new Set(scoped.map((r) => r.employeeId))];
+      const uniqueDates = [...new Set(scoped.map((r) => r.attendanceDate))].map((d) =>
+        startOfDayUTC(d)
+      );
+
+      const [employees, existingLogs, usageRows] = await Promise.all([
+        ctx.prisma.employee.findMany({
+          where: { id: { in: empIds } },
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            employeeCode: true,
+            email: true,
+            profilePhotoUrl: true,
+            department: { select: { name: true } },
+            designation: { select: { title: true } },
+            manager: { select: { id: true, firstName: true, lastName: true } },
+          },
+        }),
+        ctx.prisma.attendanceLog.findMany({
+          where: {
+            employeeId: { in: empIds },
+            date: { in: uniqueDates },
+          },
+          select: {
+            employeeId: true,
+            date: true,
+            status: true,
+            checkInTime: true,
+            checkOutTime: true,
+            totalHours: true,
+          },
+        }),
+        ctx.prisma.$queryRaw<
+          Array<{ employee_id: string; req_year: number; req_month: number; cnt: bigint | number }>
+        >`
+          SELECT employee_id, req_year, req_month, COUNT(*)::int AS cnt
+          FROM attendance_regularisations
+          WHERE organization_id = ${orgId}
+            AND status IN ('PENDING', 'APPROVED')
+          GROUP BY employee_id, req_year, req_month
+        `,
+      ]);
+
+      const empMap = new Map(employees.map((e) => [e.id, e]));
+      const logMap = new Map(
+        existingLogs.map((l) => [`${l.employeeId}_${l.date.toISOString().slice(0, 10)}`, l])
+      );
+      const usageMap = new Map(
+        usageRows.map((u) => [`${u.employee_id}_${u.req_year}_${u.req_month}`, Number(u.cnt || 0)])
+      );
+
+      return scoped
+        .map((req) => {
+          const employee = empMap.get(req.employeeId);
+          if (!employee) return null;
+          const recordedLog = logMap.get(`${req.employeeId}_${req.attendanceDate}`) ?? null;
+          const usedInMonth = usageMap.get(`${req.employeeId}_${req.year}_${req.month}`) ?? 0;
+          return {
+            ...req,
+            employee,
+            recordedLog,
+            monthlyQuotaUsed: usedInMonth,
+            monthlyQuotaLimit: MONTHLY_REGULARISATION_LIMIT,
+          };
+        })
+        .filter((item): item is NonNullable<typeof item> => Boolean(item));
+    }),
+
+  pendingRegularisationCount: protectedProcedure.query(async ({ ctx }) => {
+    await ensureAttendanceRegularisationTable(ctx.prisma);
+    const actorId = ctx.session.user.id;
+    const role = ctx.session.user.role as Role;
+    const orgId = ctx.session.user.organizationId || "org_default_realty";
+
+    const [hasAttendancePerm, directReports] = await Promise.all([
+      hasModulePermission(ctx.prisma, actorId, role, "attendance"),
+      ctx.prisma.employee.findMany({
+        where: { organizationId: orgId, managerId: actorId },
+        select: { id: true },
+      }),
+    ]);
+
+    const isFullAdmin = role === "ADMIN" || role === "HR" || hasAttendancePerm;
+    if (isFullAdmin) {
+      const rows = await ctx.prisma.$queryRaw<Array<{ cnt: bigint | number }>>`
+        SELECT COUNT(*)::int AS cnt
+        FROM attendance_regularisations
+        WHERE organization_id = ${orgId}
+          AND status = 'PENDING'
+      `;
+      return Number(rows[0]?.cnt || 0);
+    }
+
+    if (role === "MANAGER" || directReports.length > 0) {
+      const directIds = directReports.map((d) => d.id);
+      if (directIds.length === 0) return 0;
+      const rows = await ctx.prisma.$queryRaw<Array<{ employee_id: string }>>`
+        SELECT employee_id
+        FROM attendance_regularisations
+        WHERE organization_id = ${orgId}
+          AND status = 'PENDING'
+      `;
+      const set = new Set(directIds);
+      return rows.filter((r) => set.has(r.employee_id)).length;
+    }
+
+    return 0;
+  }),
+
+  /**
+   * Admin / HR / Attendance-permitted staff / Manager approves or rejects a pending request.
+   * Approving atomically updates/creates AttendanceLog for that date.
+   */
+  respondRegularisationRequest: protectedProcedure
+    .input(respondRegularisationSchema)
+    .mutation(async ({ ctx, input }) => {
+      await ensureAttendanceRegularisationTable(ctx.prisma);
+      const actorId = ctx.session.user.id;
+      const actorName = ctx.session.user.name || "Admin/HR";
+      const role = ctx.session.user.role as Role;
+      const orgId = ctx.session.user.organizationId || "org_default_realty";
+
+      const hasAttendancePerm = await hasModulePermission(ctx.prisma, actorId, role, "attendance");
+      const isFullAdmin = role === "ADMIN" || role === "HR" || hasAttendancePerm;
+
+      const reqRows = await ctx.prisma.$queryRaw<Array<Record<string, unknown>>>`
+        SELECT *
+        FROM attendance_regularisations
+        WHERE id = ${input.id}
+          AND organization_id = ${orgId}
+        LIMIT 1
+      `;
+      if (reqRows.length === 0) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Regularisation request not found." });
+      }
+
+      const reqItem = mapRegularisationRow(reqRows[0]);
+      if (reqItem.status !== "PENDING") {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: `This request has already been ${reqItem.status.toLowerCase()}.`,
+        });
+      }
+
+      const targetEmp = await ctx.prisma.employee.findUnique({
+        where: { id: reqItem.employeeId },
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          employeeCode: true,
+          email: true,
+          managerId: true,
+          manager: { select: { email: true } },
+        },
+      });
+      if (!targetEmp) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Employee not found." });
+      }
+
+      if (!isFullAdmin) {
+        if (targetEmp.managerId !== actorId) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "You can only review regularisation requests for your direct team members.",
+          });
+        }
+      }
+
+      if (reqItem.employeeId === actorId && role !== "ADMIN") {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You cannot approve or reject your own regularisation request.",
+        });
+      }
+
+      const cleanNote = input.reviewerNote?.trim() || null;
+
+      if (input.action === "REJECT") {
+        const updated = await ctx.prisma.$executeRaw`
+          UPDATE attendance_regularisations
+          SET status = 'REJECTED',
+              reviewed_by_id = ${actorId},
+              reviewed_by_name = ${actorName},
+              reviewer_note = ${cleanNote},
+              reviewed_at = NOW(),
+              updated_at = NOW()
+          WHERE id = ${reqItem.id}
+            AND status = 'PENDING'
+        `;
+        if (updated === 0) {
+          throw new TRPCError({ code: "CONFLICT", message: "Request was already processed." });
+        }
+
+        const empName = `${targetEmp.firstName} ${targetEmp.lastName}`.trim();
+        scheduleAfterResponse(ctx, async () => {
+          try {
+            const { notifyRegularisationDecision } = await import("../lib/email");
+            await notifyRegularisationDecision({
+              employeeName: empName,
+              employeeEmail: targetEmp.email,
+              employeeCode: targetEmp.employeeCode,
+              date: reqItem.attendanceDate,
+              requestedStatus: reqItem.requestedStatus,
+              remarks: reqItem.remarks,
+              action: "REJECTED",
+              reviewerNote: cleanNote,
+              decisionBy: actorName,
+              managerEmail: targetEmp.manager?.email,
+            });
+          } catch (mailErr) {
+            console.error("[attendance.respondRegularisation] email error:", mailErr);
+          }
+
+          try {
+            await sendEmployeePushNotification({
+              prisma: ctx.prisma,
+              employeeId: targetEmp.id,
+              title: "Attendance Regularisation Rejected",
+              body: `Your regularisation request for ${reqItem.attendanceDate} was rejected${cleanNote ? `: ${cleanNote}` : "."}`,
+              url: "/employee-portal/attendance",
+              type: "attendance",
+              tag: `reg-decision-${reqItem.id}`,
+              dedupeKey: `reg-reject-${reqItem.id}`,
+            });
+          } catch (pushErr) {
+            console.error("[attendance.respondRegularisation] push error:", pushErr);
+          }
+        });
+
+        return {
+          success: true,
+          status: "REJECTED" as const,
+          message: `Regularisation request rejected for ${empName}.`,
+        };
+      }
+
+      // APPROVE: atomically update request status & upsert AttendanceLog
+      const finalStatus = input.overrideStatus ?? reqItem.requestedStatus;
+      const inHHMM = reqItem.requestedCheckIn || "10:00";
+      const outHHMM =
+        reqItem.requestedCheckOut || (finalStatus === "HALF_DAY" ? "14:30" : "19:00");
+      const checkInDate = parseISTDateTime(reqItem.attendanceDate, inHHMM);
+      const checkOutDate = parseISTDateTime(reqItem.attendanceDate, outHHMM);
+      const rawHours = (checkOutDate.getTime() - checkInDate.getTime()) / (1000 * 60 * 60);
+      const totalHours =
+        rawHours > 0
+          ? Math.round(rawHours * 10) / 10
+          : finalStatus === "HALF_DAY"
+            ? 4.5
+            : 9.0;
+
+      const reasonSummary = [reqItem.reasonCategory, reqItem.remarks].filter(Boolean).join(" — ");
+      const todayIST = getISTDateString(new Date());
+      const regulariseTag = `[Regularised: ${reasonSummary} (Approved by ${actorName} on ${todayIST})]`;
+      const targetDate = startOfDayUTC(reqItem.attendanceDate);
+
+      await ctx.prisma.$transaction(async (tx) => {
+        const claimed = await tx.$executeRaw`
+          UPDATE attendance_regularisations
+          SET status = 'APPROVED',
+              requested_status = ${finalStatus},
+              reviewed_by_id = ${actorId},
+              reviewed_by_name = ${actorName},
+              reviewer_note = ${cleanNote},
+              reviewed_at = NOW(),
+              updated_at = NOW()
+          WHERE id = ${reqItem.id}
+            AND status = 'PENDING'
+        `;
+        if (claimed === 0) {
+          throw new TRPCError({ code: "CONFLICT", message: "Request was already processed." });
+        }
+
+        const existingLog = await tx.attendanceLog.findUnique({
+          where: {
+            employeeId_date: {
+              employeeId: reqItem.employeeId,
+              date: targetDate,
+            },
+          },
+        });
+
+        if (existingLog) {
+          const mergedNotes = existingLog.notes
+            ? `${regulariseTag}\n${existingLog.notes}`
+            : regulariseTag;
+          await tx.attendanceLog.update({
+            where: { id: existingLog.id },
+            data: {
+              status: finalStatus,
+              checkInTime: checkInDate,
+              checkOutTime: checkOutDate,
+              totalHours,
+              withinGeofence: true,
+              notes: mergedNotes,
+            },
+          });
+        } else {
+          await tx.attendanceLog.create({
+            data: {
+              employeeId: reqItem.employeeId,
+              date: targetDate,
+              status: finalStatus,
+              checkInTime: checkInDate,
+              checkOutTime: checkOutDate,
+              totalHours,
+              withinGeofence: true,
+              notes: regulariseTag,
+            },
+          });
+        }
+      });
+
+      const empName = `${targetEmp.firstName} ${targetEmp.lastName}`.trim();
+      scheduleAfterResponse(ctx, async () => {
+        try {
+          const { notifyRegularisationDecision } = await import("../lib/email");
+          await notifyRegularisationDecision({
+            employeeName: empName,
+            employeeEmail: targetEmp.email,
+            employeeCode: targetEmp.employeeCode,
+            date: reqItem.attendanceDate,
+            requestedStatus: finalStatus,
+            remarks: reqItem.remarks,
+            action: "APPROVED",
+            reviewerNote: cleanNote,
+            decisionBy: actorName,
+            managerEmail: targetEmp.manager?.email,
+          });
+        } catch (mailErr) {
+          console.error("[attendance.respondRegularisation] email error:", mailErr);
+        }
+
+        try {
+          await sendEmployeePushNotification({
+            prisma: ctx.prisma,
+            employeeId: targetEmp.id,
+            title: "Attendance Regularisation Approved",
+            body: `Your regularisation for ${reqItem.attendanceDate} (${finalStatus === "HALF_DAY" ? "Half Day" : "Present"}) was approved by ${actorName}.`,
+            url: "/employee-portal/attendance",
+            type: "attendance",
+            tag: `reg-decision-${reqItem.id}`,
+            dedupeKey: `reg-approve-${reqItem.id}`,
+          });
+        } catch (pushErr) {
+          console.error("[attendance.respondRegularisation] push error:", pushErr);
+        }
+
+        if (reqItem.attendanceDate === todayIST) {
+          await scheduleSheetSync(ctx.prisma, targetDate);
+        }
+      });
+
+      return {
+        success: true,
+        status: "APPROVED" as const,
+        message: `Attendance regularised to ${finalStatus} for ${empName} (${reqItem.attendanceDate}).`,
       };
     }),
 });

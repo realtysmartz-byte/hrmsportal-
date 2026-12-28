@@ -1195,6 +1195,96 @@ export async function notifyTargetUpdated(args: {
   });
 }
 
+export async function notifyRegularisationApplied(args: {
+  employeeName: string;
+  employeeEmail: string;
+  employeeCode: string;
+  date: string;
+  requestedStatus: string;
+  checkInTime: string;
+  checkOutTime: string;
+  reasonCategory?: string | null;
+  remarks: string;
+  usedQuota: number;
+  limitQuota: number;
+  managerEmail?: string | null;
+}) {
+  const statusLabel = args.requestedStatus === "HALF_DAY" ? "Half Day" : "Full Day (Present)";
+  const body = `
+    <p style="margin:0 0 12px 0;">Dear <strong>${escapeHtml(args.employeeName)}</strong>,</p>
+    <p style="margin:0 0 12px 0;">Your attendance regularisation request has been submitted and is pending review by your manager/HR.</p>
+    ${detailsTable([
+    ["Employee", `${args.employeeName} (${args.employeeCode})`],
+    ["Attendance Date", args.date],
+    ["Requested Status", statusLabel],
+    ["Requested Timing", `${args.checkInTime} – ${args.checkOutTime}`],
+    ...(args.reasonCategory ? ([["Reason", args.reasonCategory]] as [string, string][]) : []),
+    ["Remarks", args.remarks],
+    ["Monthly Quota Used", `${args.usedQuota} of ${args.limitQuota}`],
+  ])}
+  `;
+
+  const { to, bcc } = employeeWithStaffBcc(args.employeeEmail, [args.managerEmail]);
+
+  return sendMail({
+    to,
+    bcc,
+    subject: `Attendance Regularisation Request — ${args.employeeName} (${args.date})`,
+    html: layout({
+      title: "Attendance Regularisation Submitted",
+      body,
+      actionButton: {
+        text: "Review Requests",
+        url: `${appBaseUrl()}/admin-portal/attendance/team`,
+      },
+    }),
+  });
+}
+
+export async function notifyRegularisationDecision(args: {
+  employeeName: string;
+  employeeEmail: string;
+  employeeCode: string;
+  date: string;
+  requestedStatus: string;
+  remarks: string;
+  action: "APPROVED" | "REJECTED";
+  reviewerNote?: string | null;
+  decisionBy: string;
+  managerEmail?: string | null;
+}) {
+  const isApproved = args.action === "APPROVED";
+  const statusLabel = args.requestedStatus === "HALF_DAY" ? "Half Day" : "Full Day (Present)";
+  const body = `
+    <p style="margin:0 0 12px 0;">Dear <strong>${escapeHtml(args.employeeName)}</strong>,</p>
+    <p style="margin:0 0 12px 0;">Your attendance regularisation request for <strong>${escapeHtml(args.date)}</strong> has been <strong>${isApproved ? "approved" : "rejected"}</strong> by ${escapeHtml(args.decisionBy)}.</p>
+    ${detailsTable([
+    ["Employee", `${args.employeeName} (${args.employeeCode})`],
+    ["Attendance Date", args.date],
+    ["Requested Status", statusLabel],
+    ["Decision", isApproved ? "Approved" : "Rejected"],
+    ["Employee Remarks", args.remarks],
+    ...(args.reviewerNote ? ([["Reviewer Remarks", args.reviewerNote]] as [string, string][]) : []),
+  ])}
+  `;
+
+  const { to, bcc } = employeeWithStaffBcc(args.employeeEmail, [args.managerEmail]);
+
+  return sendMail({
+    to,
+    bcc,
+    subject: `Attendance Regularisation ${isApproved ? "Approved" : "Rejected"} — ${args.employeeName} (${args.date})`,
+    html: layout({
+      title: `Regularisation ${isApproved ? "Approved" : "Rejected"}`,
+      body,
+      actionButton: {
+        text: "View My Attendance",
+        url: `${appBaseUrl()}/employee-portal/attendance`,
+      },
+    }),
+  });
+}
+
 export async function getHrAndManagerEmails(
   prisma: {
     employee: {

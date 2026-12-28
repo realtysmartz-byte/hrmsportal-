@@ -20,9 +20,11 @@ import {
   Upload,
   SlidersHorizontal,
   Sparkles,
+  FileEdit,
 } from "lucide-react";
 import { ExcelImportModal } from "@/components/ExcelImportModal";
 import { AttendanceRegulariseModal } from "@/components/AttendanceRegulariseModal";
+import { AttendanceRegularisationQueue } from "@/components/AttendanceRegularisationQueue";
 import { TablePagination } from "@/components/TablePagination";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -104,8 +106,23 @@ export default function TeamAttendancePage() {
   const currentMonthIST = useMemo(() => todayIST.slice(0, 7), [todayIST]);
 
   // View modes: daily (1 day), monthly (1 full month), custom (date range)
+  const [activeSection, setActiveSection] = useState<"records" | "regularisations">("records");
   const [importOpen, setImportOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("daily");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("tab") === "regularisations") {
+      setActiveSection("regularisations");
+    }
+  }, []);
+
+  const { data: pendingRegCount = 0 } =
+    trpc.attendance.pendingRegularisationCount.useQuery(undefined, {
+      enabled: allowed,
+      staleTime: 30_000,
+    });
   const [selectedDate, setSelectedDate] = useState(todayIST);
   const [selectedMonth, setSelectedMonth] = useState(currentMonthIST);
   const [customStartDate, setCustomStartDate] = useState(todayIST);
@@ -574,6 +591,54 @@ export default function TeamAttendancePage() {
           </button>
         </div>
       )}
+
+      {/* Top Section Switcher: Attendance Records vs Regularisation Requests */}
+      <div className="flex items-center gap-2 border-b border-neutral-200 pb-2.5 overflow-x-auto">
+        <button
+          type="button"
+          onClick={() => setActiveSection("records")}
+          className={cn(
+            "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap cursor-pointer",
+            activeSection === "records"
+              ? "bg-neutral-900 text-white"
+              : "bg-white border border-neutral-200 text-neutral-600 hover:text-neutral-900"
+          )}
+        >
+          <Clock className="h-3.5 w-3.5" />
+          <span>Attendance Records</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSection("regularisations")}
+          className={cn(
+            "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap cursor-pointer",
+            activeSection === "regularisations"
+              ? "bg-[#2B2FD1] text-white"
+              : "bg-white border border-neutral-200 text-neutral-700 hover:text-neutral-900"
+          )}
+        >
+          <FileEdit className="h-3.5 w-3.5" />
+          <span>Regularisation Requests</span>
+          {pendingRegCount > 0 && (
+            <span
+              className={cn(
+                "px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none",
+                activeSection === "regularisations"
+                  ? "bg-white text-[#2B2FD1]"
+                  : "bg-amber-100 text-amber-800 border border-amber-200"
+              )}
+            >
+              {pendingRegCount}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {activeSection === "regularisations" ? (
+        <AttendanceRegularisationQueue onActionSuccess={() => refetch()} />
+      ) : (
+        <>
 
       {/* 2. ADVANCED FILTERS: VIEW MODE, DATES, EMPLOYEE & STATUS */}
       <div className="rounded-xl border border-neutral-200/90 bg-white p-3.5 space-y-3.5">
@@ -1309,6 +1374,8 @@ export default function TeamAttendancePage() {
           onPageSizeChange={setPageSize}
           itemLabel="attendance records"
         />
+      )}
+        </>
       )}
 
       {mapModalTarget && (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { MapPin, Loader2, AlertCircle, CalendarClock, ArrowDownLeft, Sparkles, RefreshCw } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { trpc } from "@/lib/trpc";
@@ -548,6 +549,17 @@ export function CheckInOutCard() {
             <circle cx="12" cy="10" r="3" />
           </svg>
           <span className="truncate">{locationLabel}</span>
+        </div>
+
+        {/* Missed punch / meeting regularisation quick link */}
+        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[var(--muted)]">
+          <span>In a meeting or unable to punch?</span>
+          <Link
+            href="/employee-portal/attendance?regularise=1"
+            className="font-semibold text-[var(--accent)] hover:underline whitespace-nowrap"
+          >
+            Request Regularisation →
+          </Link>
         </div>
 
         {/* Today's Punches History */}

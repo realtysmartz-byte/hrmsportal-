@@ -385,4 +385,22 @@ export const TARGET_CATEGORIES = [
 
 export type TargetCategory = (typeof TARGET_CATEGORIES)[number];
 
+/** Maximum attendance regularisation requests allowed per employee per calendar month */
+export const MONTHLY_REGULARISATION_LIMIT = 3;
+
+export const REGULARISATION_STATUSES = [
+  "PENDING",
+  "APPROVED",
+  "REJECTED",
+  "CANCELLED",
+] as const;
+export type RegularisationStatus = (typeof REGULARISATION_STATUSES)[number];
+
+export const REGULARISATION_REASONS = [
+  "Client Meeting / Site Visit",
+  "Punch / App / GPS Issue",
+  "Network / Connectivity Glitch",
+  "Forgot to Clock In / Out",
+] as const;
+
 

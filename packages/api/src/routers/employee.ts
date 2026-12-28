@@ -30,6 +30,7 @@ import {
   invalidatePunchGeofenceCache,
   syncLegacyWorkLocation,
 } from "../lib/work-location";
+import { ensureAttendanceRegularisationTable } from "../lib/attendance-regularisation";
 import { logAccountActivity } from "../lib/account-activity";
 import {
   ensureAdminPermissionsTable,
@@ -1647,7 +1648,7 @@ export const employeeRouter = router({
         },
       };
 
-      const [pendingLeaves, outsideGeofenceLogs, lateLogs, newCandidates, pendingTargetActivities] =
+      const [pendingLeaves, outsideGeofenceLogs, lateLogs, newCandidates, pendingTargetActivities, pendingRegRows] =
         await Promise.all([
           ctx.prisma.leaveRequest.findMany({
             where: leaveWhere,
@@ -1734,11 +1735,43 @@ export const employeeRouter = router({
             orderBy: { createdAt: "desc" },
             take: 10,
           }),
+          (async () => {
+            try {
+              await ensureAttendanceRegularisationTable(ctx.prisma);
+              const raw = await ctx.prisma.$queryRaw<
+                Array<{
+                  id: string;
+                  employee_id: string;
+                  attendance_date: string;
+                  remarks: string;
+                  created_at: Date;
+                }>
+              >`
+                SELECT id, employee_id, attendance_date, remarks, created_at
+                FROM attendance_regularisations
+                WHERE organization_id = ${orgId}
+                  AND status = 'PENDING'
+                ORDER BY created_at DESC
+                LIMIT 10
+              `;
+              if (raw.length === 0) return [];
+              const emps = await ctx.prisma.employee.findMany({
+                where: { id: { in: [...new Set(raw.map((r) => r.employee_id))] } },
+                select: { id: true, firstName: true, lastName: true, profilePhotoUrl: true, managerId: true },
+              });
+              const eMap = new Map(emps.map((e) => [e.id, e]));
+              return raw
+                .map((r) => ({ ...r, emp: eMap.get(r.employee_id) }))
+                .filter((r) => r.emp && (role !== "MANAGER" || r.emp.managerId === ctx.session.user.id));
+            } catch {
+              return [];
+            }
+          })(),
         ]);
 
       type NotificationItem = {
         id: string;
-        type: "LEAVE" | "GEOFENCE" | "LATE" | "CANDIDATE" | "TARGET";
+        type: "LEAVE" | "GEOFENCE" | "LATE" | "CANDIDATE" | "TARGET" | "REGULARISATION";
         title: string;
         subtitle: string;
         time: Date | null;
@@ -1821,6 +1854,21 @@ export const employeeRouter = router({
         });
       }
 
+      for (const pr of pendingRegRows) {
+        if (!pr.emp) continue;
+        items.push({
+          id: `reg-${pr.id}`,
+          type: "REGULARISATION",
+          title: `${pr.emp.firstName} ${pr.emp.lastName}`,
+          subtitle: `Regularisation for ${pr.attendance_date}: ${pr.remarks.slice(0, 45)}${pr.remarks.length > 45 ? "…" : ""}`,
+          time: pr.created_at,
+          href: "/admin-portal/attendance/team?tab=regularisations",
+          avatar: pr.emp.profilePhotoUrl,
+          badgeColor: "bg-indigo-100 text-indigo-700 border-indigo-200",
+          badgeText: "Regularisation",
+        });
+      }
+
       items.sort((a, b) => {
         const tA = a.time ? new Date(a.time).getTime() : 0;
         const tB = b.time ? new Date(b.time).getTime() : 0;
@@ -1877,7 +1925,7 @@ export const employeeRouter = router({
       }
 
       const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-      const [recentLeaves, recentTargets, recentActivities, teamPendingLeaves, teamPendingTargets, teamPendingTargetCount] = await Promise.all([
+      const [recentLeaves, recentTargets, recentActivities, teamPendingLeaves, teamPendingTargets, teamPendingTargetCount, recentOwnRegs, teamPendingRegs] = await Promise.all([
         ctx.prisma.leaveRequest.findMany({
           where: {
             employeeId: ctx.session.user.id,
@@ -1949,11 +1997,69 @@ export const employeeRouter = router({
             },
           })
           : Promise.resolve(0),
+        (async () => {
+          try {
+            await ensureAttendanceRegularisationTable(ctx.prisma);
+            return await ctx.prisma.$queryRaw<
+              Array<{
+                id: string;
+                attendance_date: string;
+                status: string;
+                reviewer_note: string | null;
+                reviewed_at: Date | null;
+              }>
+            >`
+              SELECT id, attendance_date, status, reviewer_note, reviewed_at
+              FROM attendance_regularisations
+              WHERE employee_id = ${ctx.session.user.id}
+                AND status IN ('APPROVED', 'REJECTED')
+                AND reviewed_at >= ${sevenDaysAgo}
+              ORDER BY reviewed_at DESC
+              LIMIT 5
+            `;
+          } catch {
+            return [];
+          }
+        })(),
+        isDirectManager
+          ? (async () => {
+            try {
+              await ensureAttendanceRegularisationTable(ctx.prisma);
+              const directEmps = await ctx.prisma.employee.findMany({
+                where: { managerId: ctx.session.user.id },
+                select: { id: true, firstName: true, lastName: true, profilePhotoUrl: true },
+              });
+              if (directEmps.length === 0) return [];
+              const dMap = new Map(directEmps.map((d) => [d.id, d]));
+              const rows = await ctx.prisma.$queryRaw<
+                Array<{
+                  id: string;
+                  employee_id: string;
+                  attendance_date: string;
+                  remarks: string;
+                  created_at: Date;
+                }>
+              >`
+                SELECT id, employee_id, attendance_date, remarks, created_at
+                FROM attendance_regularisations
+                WHERE organization_id = ${orgId}
+                  AND status = 'PENDING'
+                ORDER BY created_at DESC
+                LIMIT 20
+              `;
+              return rows
+                .map((r) => ({ ...r, emp: dMap.get(r.employee_id) }))
+                .filter((r) => Boolean(r.emp));
+            } catch {
+              return [];
+            }
+          })()
+          : Promise.resolve([]),
       ]);
 
       type EmpNotificationItem = {
         id: string;
-        type: "LEAVE" | "TARGET";
+        type: "LEAVE" | "TARGET" | "REGULARISATION";
         title: string;
         subtitle: string;
         time: Date | null;
@@ -2053,6 +2159,38 @@ export const employeeRouter = router({
               ? "bg-emerald-100 text-emerald-700 border-emerald-200"
               : "bg-rose-100 text-rose-700 border-rose-200",
           badgeText: a.status === "APPROVED" ? "Verified" : "Rejected",
+        });
+      }
+
+      for (const reg of recentOwnRegs) {
+        const isApproved = reg.status === "APPROVED";
+        items.push({
+          id: `reg-res-${reg.id}`,
+          type: "REGULARISATION" as const,
+          title: isApproved ? "Regularisation Approved" : "Regularisation Rejected",
+          subtitle: `Attendance regularisation for ${reg.attendance_date} was ${reg.status.toLowerCase()}${reg.reviewer_note ? ` (${reg.reviewer_note})` : "."}`,
+          time: reg.reviewed_at,
+          href: "/employee-portal/attendance",
+          avatar: null,
+          badgeColor: isApproved
+            ? "bg-emerald-100 text-emerald-700 border-emerald-200"
+            : "bg-rose-100 text-rose-700 border-rose-200",
+          badgeText: isApproved ? "Approved" : "Rejected",
+        });
+      }
+
+      for (const tpr of teamPendingRegs) {
+        if (!tpr.emp) continue;
+        items.push({
+          id: `team-reg-${tpr.id}`,
+          type: "REGULARISATION" as const,
+          title: `Regularisation: ${tpr.emp.firstName} ${tpr.emp.lastName}`,
+          subtitle: `Requested regularisation for ${tpr.attendance_date}: ${tpr.remarks.slice(0, 45)}`,
+          time: tpr.created_at,
+          href: "/employee-portal/leave/approvals?tab=regularisations",
+          avatar: tpr.emp.profilePhotoUrl,
+          badgeColor: "bg-indigo-100 text-indigo-700 border-indigo-200",
+          badgeText: "Regularisation",
         });
       }
 
@@ -2327,46 +2465,46 @@ export const employeeRouter = router({
         });
       }
 
-          const orgId = ctx.session.user.organizationId || "org_default_realty";
-          const existingStaff = await ctx.prisma.employee.findFirst({
-            where: { id: input.employeeId, organizationId: orgId },
-            select: {
-              id: true,
-              email: true,
-              firstName: true,
-              lastName: true,
-              employeeCode: true,
-              role: true,
-              organizationId: true,
-            },
-          });
+      const orgId = ctx.session.user.organizationId || "org_default_realty";
+      const existingStaff = await ctx.prisma.employee.findFirst({
+        where: { id: input.employeeId, organizationId: orgId },
+        select: {
+          id: true,
+          email: true,
+          firstName: true,
+          lastName: true,
+          employeeCode: true,
+          role: true,
+          organizationId: true,
+        },
+      });
 
-          if(!existingStaff) {
-            throw new TRPCError({
-              code: "NOT_FOUND",
-              message: "Staff member not found in your organization.",
-            });
-          }
+      if (!existingStaff) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Staff member not found in your organization.",
+        });
+      }
 
-                  let targetStaff = existingStaff;
-          if(input.role && input.role !== existingStaff.role) {
-          targetStaff = await ctx.prisma.employee.update({
-            where: { id: existingStaff.id },
-            data: { role: input.role },
-            select: {
-              id: true,
-              email: true,
-              firstName: true,
-              lastName: true,
-              employeeCode: true,
-              role: true,
-              organizationId: true,
-            },
-          });
-        }
+      let targetStaff = existingStaff;
+      if (input.role && input.role !== existingStaff.role) {
+        targetStaff = await ctx.prisma.employee.update({
+          where: { id: existingStaff.id },
+          data: { role: input.role },
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+            employeeCode: true,
+            role: true,
+            organizationId: true,
+          },
+        });
+      }
 
-        await ensureAdminPermissionsTable(ctx.prisma);
-        await ctx.prisma.$executeRaw`
+      await ensureAdminPermissionsTable(ctx.prisma);
+      await ctx.prisma.$executeRaw`
         INSERT INTO admin_user_permissions (employee_id, permissions, updated_at)
         VALUES (${targetStaff.id}, ${input.permissions}, NOW())
         ON CONFLICT (employee_id) DO UPDATE SET
@@ -2374,26 +2512,26 @@ export const employeeRouter = router({
           updated_at = NOW()
       `;
 
-        await logAccountActivity({
-          prisma: ctx.prisma,
-          organizationId: targetStaff.organizationId,
-          employeeId: targetStaff.id,
-          email: targetStaff.email,
-          employeeName: `${targetStaff.firstName} ${targetStaff.lastName}`,
-          employeeCode: targetStaff.employeeCode,
-          role: targetStaff.role,
-          eventType: "PERMISSIONS_UPDATED",
-          status: "SUCCESS",
-          ipAddress: ctx.ip,
-          userAgent: ctx.userAgent,
-          locationLabel: ctx.locationLabel,
-          actorId: ctx.session.user.id,
-          actorName: ctx.session.user.name,
-          details: `Updated role (${targetStaff.role}) / modules: ${input.permissions.join(", ") || "none"}`,
-        });
+      await logAccountActivity({
+        prisma: ctx.prisma,
+        organizationId: targetStaff.organizationId,
+        employeeId: targetStaff.id,
+        email: targetStaff.email,
+        employeeName: `${targetStaff.firstName} ${targetStaff.lastName}`,
+        employeeCode: targetStaff.employeeCode,
+        role: targetStaff.role,
+        eventType: "PERMISSIONS_UPDATED",
+        status: "SUCCESS",
+        ipAddress: ctx.ip,
+        userAgent: ctx.userAgent,
+        locationLabel: ctx.locationLabel,
+        actorId: ctx.session.user.id,
+        actorName: ctx.session.user.name,
+        details: `Updated role (${targetStaff.role}) / modules: ${input.permissions.join(", ") || "none"}`,
+      });
 
-        return { success: true };
-      }),
+      return { success: true };
+    }),
 
   resetStaffPassword: hrAdminProcedure
     .input(

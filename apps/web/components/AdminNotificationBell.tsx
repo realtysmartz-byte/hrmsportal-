@@ -93,6 +93,8 @@ export function AdminNotificationBell() {
         return <MapPin className="h-4 w-4 text-[var(--warn)]" strokeWidth={1.8} />;
       case "LATE":
         return <Clock className="h-4 w-4 text-[var(--danger)]" strokeWidth={1.8} />;
+      case "REGULARISATION":
+        return <Clock className="h-4 w-4 text-[var(--accent)]" strokeWidth={1.8} />;
       case "CANDIDATE":
         return <Briefcase className="h-4 w-4 text-[var(--info)]" strokeWidth={1.8} />;
       case "TARGET":
