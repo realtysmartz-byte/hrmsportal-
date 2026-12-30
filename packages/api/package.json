@@ -8,6 +8,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "build": "tsc --noEmit --incremental false",
     "lint": "tsc --noEmit --incremental false"
   },
   "dependencies": {
