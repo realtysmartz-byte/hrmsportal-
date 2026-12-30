@@ -8,8 +8,8 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "build": "tsc --noEmit",
-    "lint": "tsc --noEmit"
+    "build": "tsc --noEmit --incremental false",
+    "lint": "tsc --noEmit --incremental false"
   },
   "dependencies": {
     "zod": "^3.24.1"

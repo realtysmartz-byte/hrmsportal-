@@ -5,6 +5,7 @@
     "postinstall": "node scripts/fix-turbo-permissions.js",
     "prebuild": "node scripts/fix-turbo-permissions.js",
     "build": "turbo run build --concurrency=1",
+    "typecheck": "pnpm --filter @realty-smartz/shared exec tsc --noEmit --incremental false && pnpm --filter @realty-smartz/api exec tsc --noEmit --incremental false && pnpm --filter @realty-smartz/web exec tsc --noEmit --incremental false",
     "start": "pnpm --filter @realty-smartz/web start",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
