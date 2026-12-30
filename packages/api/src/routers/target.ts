@@ -309,14 +309,113 @@ function classifyMetricBucket(title?: string | null, unit?: string | null): stri
   }
   if (t.includes("booking") || t.includes("closure") || t.includes("deal")) return "BOOKING";
   if (t.includes("visit")) return "VISIT";
+  // Check HR Ops & College metrics before generic "joining" / "onboard" / "call"
+  if (t.includes("hr op") || t.includes("compliance")) return "HR_OPS";
+  if (t.includes("college") && t.includes("joining")) return "COLLEGE_JOINING";
+  if (t.includes("college") || t.includes("campus") || t.includes("drive")) return "COLLEGE_DRIVE";
+  if (t.includes("interview") || t.includes("screening") || u === "INTERVIEWS" || u === "INTERVIEW") {
+    return "INTERVIEW";
+  }
+  if (t.includes("joining") || t.includes("hire") || t.includes("onboard") || u === "HIRES" || u === "HIRE") {
+    return "JOINING";
+  }
+  if (t.includes("offer")) return "OFFER";
   if (t.includes("call")) return "CALL";
   if (t.includes("lead")) return "LEAD";
   if (t.includes("meeting")) return "MEETING";
-  if (t.includes("interview") || u === "INTERVIEWS" || u === "INTERVIEW") return "INTERVIEW";
-  if (t.includes("joining") || t.includes("hire") || t.includes("onboard") || u === "HIRES" || u === "HIRE") return "JOINING";
-  if (t.includes("offer")) return "OFFER";
-  if (t.includes("drive") || t.includes("college")) return "DRIVE";
   return null;
+}
+
+function classifyActivityBucket(act: {
+  title?: string | null;
+  activityType?: string | null;
+  targetItem?: { title?: string | null; unit?: string | null } | null;
+  revenueAmount?: number | null;
+}): string | null {
+  if (act.targetItem) {
+    const itemBucket = classifyMetricBucket(act.targetItem.title, act.targetItem.unit);
+    if (itemBucket) return itemBucket;
+  }
+  const titleBucket = classifyMetricBucket(act.title, null);
+  if (titleBucket) return titleBucket;
+  const actType = (act.activityType || "").toUpperCase();
+  if (actType === "SITE_VISIT") return "VISIT";
+  if (actType === "BOOKING") return "BOOKING";
+  if (actType === "INTERVIEW") return "INTERVIEW";
+  if (actType === "JOINING") return "JOINING";
+  if (Number(act.revenueAmount || 0) > 0) return "REVENUE";
+  return null;
+}
+
+async function replaceTargetItemsPreservingAchievements(
+  prisma: any,
+  targetId: string,
+  itemsToCreate: Array<{
+    title: string;
+    category: string;
+    targetValue: number;
+    unit: string;
+    weightPercent: number;
+    notes?: string | null;
+  }>
+): Promise<void> {
+  const existingItems = await prisma.targetItem.findMany({
+    where: { targetId },
+    select: { id: true, title: true, unit: true, achievedValue: true },
+  });
+
+  if (existingItems.length === 0 && itemsToCreate.length === 0) return;
+
+  const usedExistingIds = new Set<string>();
+  await prisma.$transaction(async (tx: any) => {
+    for (const item of itemsToCreate) {
+      const normTitle = (item.title || "").trim().toLowerCase();
+      const normUnit = (item.unit || "").trim().toUpperCase();
+      const itemBucket = classifyMetricBucket(item.title, item.unit);
+
+      let matched = existingItems.find(
+        (ex: any) =>
+          !usedExistingIds.has(ex.id) &&
+          (ex.title || "").trim().toLowerCase() === normTitle &&
+          (ex.unit || "").trim().toUpperCase() === normUnit
+      );
+      if (!matched && itemBucket) {
+        matched = existingItems.find(
+          (ex: any) =>
+            !usedExistingIds.has(ex.id) &&
+            classifyMetricBucket(ex.title, ex.unit) === itemBucket
+        );
+      }
+
+      if (matched) usedExistingIds.add(matched.id);
+
+      const created = await tx.targetItem.create({
+        data: {
+          targetId,
+          title: item.title,
+          category: item.category,
+          targetValue: item.targetValue,
+          achievedValue: matched ? Number(matched.achievedValue || 0) : 0,
+          unit: item.unit,
+          weightPercent: item.weightPercent,
+          notes: item.notes,
+        },
+      });
+
+      if (matched) {
+        await tx.targetActivity.updateMany({
+          where: { targetId, targetItemId: matched.id },
+          data: { targetItemId: created.id },
+        });
+      }
+    }
+
+    if (existingItems.length > 0) {
+      await tx.targetItem.deleteMany({
+        where: { id: { in: existingItems.map((ex: any) => ex.id) } },
+      });
+    }
+  });
 }
 
 async function getTeamHierarchyIds(
@@ -396,35 +495,56 @@ async function syncSingleLeaderTargets(
   const subordinateIds = await getTeamHierarchyIds(prisma, leaderId, orgId);
   if (subordinateIds.length === 0) return 0;
 
-  const leaderTargets = await prisma.employeeTarget.findMany({
+  const allLeaderTargets = await prisma.employeeTarget.findMany({
     where: {
       employeeId: leaderId,
       organizationId: orgId,
-      ...(periodFilter?.year ? { year: periodFilter.year } : {}),
-      ...(periodFilter?.month ? { month: periodFilter.month } : {}),
     },
     include: {
       items: true,
       activities: {
         where: { status: "APPROVED" },
+        include: { targetItem: { select: { id: true, title: true, unit: true } } },
       },
     },
   });
 
+  const leaderTargets = allLeaderTargets.filter((lt: any) => {
+    const p = resolveEffectiveTargetPeriod(lt);
+    if (periodFilter?.year && p.effectiveYear !== periodFilter.year && lt.year !== periodFilter.year) {
+      return false;
+    }
+    if (periodFilter?.month && p.effectiveMonth !== periodFilter.month && lt.month !== periodFilter.month) {
+      return false;
+    }
+    return true;
+  });
+
   if (leaderTargets.length === 0) return 0;
+
+  const allSubordinateTargets = await prisma.employeeTarget.findMany({
+    where: {
+      employeeId: { in: subordinateIds },
+      organizationId: orgId,
+    },
+    include: { items: true },
+  });
 
   let syncedCount = 0;
   for (const lt of leaderTargets) {
-    const memberTargets = await prisma.employeeTarget.findMany({
-      where: {
-        employeeId: { in: subordinateIds },
-        organizationId: orgId,
-        OR: [
-          { year: lt.year, month: lt.month },
-          { startDate: { lte: lt.endDate }, endDate: { gte: lt.startDate } },
-        ],
-      },
-      include: { items: true },
+    const ltPeriod = resolveEffectiveTargetPeriod(lt);
+    const memberTargets = allSubordinateTargets.filter((mt: any) => {
+      const mtPeriod = resolveEffectiveTargetPeriod(mt);
+      if (ltPeriod.effectiveYear && mtPeriod.effectiveYear && ltPeriod.effectiveMonth && mtPeriod.effectiveMonth) {
+        return (
+          mtPeriod.effectiveYear === ltPeriod.effectiveYear &&
+          mtPeriod.effectiveMonth === ltPeriod.effectiveMonth
+        );
+      }
+      return (
+        (mt.year === lt.year && mt.month === lt.month) ||
+        (new Date(mt.startDate) <= new Date(lt.endDate) && new Date(mt.endDate) >= new Date(lt.startDate))
+      );
     });
 
     const memberItems = memberTargets.flatMap((mt: any) => mt.items || []);
@@ -451,7 +571,7 @@ async function syncSingleLeaderTargets(
         }
       }
 
-      // Include leader's own directly approved submissions linked to this item
+      // Include leader's own directly approved submissions matching this deliverable
       let ownSum = 0;
       for (const act of ownApprovedActs) {
         const revAmt = Number(act.revenueAmount || 0);
@@ -459,8 +579,13 @@ async function syncSingleLeaderTargets(
           ownSum += lUnit === "INR" && revAmt > 0 && Number(act.quantity || 0) <= 1
             ? revAmt
             : Number(act.quantity || 0);
-        } else if (lUnit === "INR" && revAmt > 0 && !act.targetItemId) {
-          ownSum += revAmt;
+        } else if (!act.targetItemId) {
+          const actBucket = classifyActivityBucket(act);
+          if (lUnit === "INR" && revAmt > 0) {
+            ownSum += revAmt;
+          } else if (lBucket && actBucket === lBucket) {
+            ownSum += Number(act.quantity || 0);
+          }
         }
       }
 
@@ -651,6 +776,7 @@ export const targetRouter = router({
         },
         data: { managerId: input.toManagerId },
       });
+      await syncSingleLeaderTargets(ctx.prisma, input.toManagerId, orgId);
       return { success: true, transferredCount: res.count, newLeaderName: `${targetTL.firstName} ${targetTL.lastName}` };
     }),
 
@@ -675,12 +801,22 @@ export const targetRouter = router({
           throw new TRPCError({ code: "NOT_FOUND", message: "Selected Team Leader not found or inactive." });
         }
       }
+      const prevEmp = await ctx.prisma.employee.findFirst({
+        where: { id: input.employeeId, organizationId: orgId },
+        select: { managerId: true },
+      });
       const updated = await ctx.prisma.employee.updateMany({
         where: { id: input.employeeId, organizationId: orgId },
         data: { managerId: input.managerId },
       });
       if (updated.count === 0) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Employee not found." });
+      }
+      if (prevEmp?.managerId && prevEmp.managerId !== input.managerId) {
+        await syncSingleLeaderTargets(ctx.prisma, prevEmp.managerId, orgId);
+      }
+      if (input.managerId) {
+        await syncSingleLeaderTargets(ctx.prisma, input.managerId, orgId);
       }
       return { success: true };
     }),
@@ -742,6 +878,25 @@ export const targetRouter = router({
       }
       if (input?.companyName && input.companyName !== "ALL") {
         where.companyName = input.companyName;
+      }
+
+      // Keep Team Leader targets freshly synced with all subordinates (including HR teams & recently separated members)
+      const mgrRows = await ctx.prisma.employee.findMany({
+        where: { organizationId: orgId, managerId: { not: null } },
+        select: { managerId: true },
+      });
+      const uniqueMgrIds = Array.from(
+        new Set(mgrRows.map((m) => m.managerId).filter((id): id is string => Boolean(id)))
+      );
+      if (uniqueMgrIds.length > 0) {
+        await Promise.all(
+          uniqueMgrIds.map((mgrId) =>
+            syncSingleLeaderTargets(ctx.prisma, mgrId, orgId, {
+              year: input?.year ?? null,
+              month: input?.month ?? null,
+            })
+          )
+        );
       }
 
       const targets = await ctx.prisma.employeeTarget.findMany({
@@ -844,16 +999,10 @@ export const targetRouter = router({
           if ((t.employee?.directReports?.length ?? 0) > 0) {
             const subordinateIds = await getTeamHierarchyIds(ctx.prisma, t.employeeId, orgId);
             if (subordinateIds.length > 0) {
-              teamActivities = await ctx.prisma.targetActivity.findMany({
+              const rawSubActs = await ctx.prisma.targetActivity.findMany({
                 where: {
                   employeeId: { in: subordinateIds },
-                  target: {
-                    organizationId: orgId,
-                    OR: [
-                      { year: t.year, month: t.month },
-                      { startDate: { lte: t.endDate }, endDate: { gte: t.startDate } },
-                    ],
-                  },
+                  target: { organizationId: orgId },
                 },
                 include: {
                   employee: {
@@ -861,12 +1010,34 @@ export const targetRouter = router({
                       id: true,
                       firstName: true,
                       lastName: true,
+                      status: true,
                       employeeCode: true,
+                    },
+                  },
+                  target: {
+                    select: {
+                      id: true,
+                      month: true,
+                      year: true,
+                      startDate: true,
+                      endDate: true,
                     },
                   },
                   targetItem: { select: { id: true, title: true, unit: true } },
                 },
                 orderBy: [{ activityDate: "desc" }, { createdAt: "desc" }],
+              });
+              teamActivities = rawSubActs.filter((act) => {
+                if (!act.target) return false;
+                const actP = resolveEffectiveTargetPeriod(act.target);
+                if (effectiveYear && actP.effectiveYear && effectiveMonth && actP.effectiveMonth) {
+                  return actP.effectiveYear === effectiveYear && actP.effectiveMonth === effectiveMonth;
+                }
+                return (
+                  (act.target.year === t.year && act.target.month === t.month) ||
+                  (new Date(act.target.startDate) <= effectiveEndDate &&
+                    new Date(act.target.endDate) >= effectiveStartDate)
+                );
               });
             }
           }
@@ -1051,6 +1222,13 @@ export const targetRouter = router({
             achievedVisits: repTarget?.currentVisits ?? 0,
             targetBookings: repTarget?.targetBookings ?? 0,
             achievedBookings: repTarget?.currentBookings ?? 0,
+            items: (repTarget?.items ?? []).map((it: any) => ({
+              id: it.id,
+              title: it.title,
+              unit: it.unit || "units",
+              targetValue: Number(it.targetValue || 0),
+              achievedValue: Number(it.achievedValue || 0),
+            })),
           };
         });
 
@@ -1283,10 +1461,6 @@ export const targetRouter = router({
               updatedAt: new Date(),
             },
           });
-          // Clear old items to replace with updated deliverables
-          await ctx.prisma.targetItem.deleteMany({
-            where: { targetId: target.id },
-          });
         } else {
           isNew = true;
           // 1. Create target parent record
@@ -1475,24 +1649,19 @@ export const targetRouter = router({
           }
         }
 
-        // Bulk create items for this target
+        // Bulk replace/create items while preserving existing achievedValue & activity links
         if (itemsToCreate.length > 0) {
-          await ctx.prisma.$transaction(
-            itemsToCreate.map((item) =>
-              ctx.prisma.targetItem.create({
-                data: {
-                  targetId: target.id,
-                  title: item.title,
-                  category: item.category,
-                  targetValue: item.targetValue,
-                  unit: item.unit,
-                  weightPercent: item.weightPercent,
-                  notes: item.notes,
-                },
-              })
-            )
-          );
+          await replaceTargetItemsPreservingAchievements(ctx.prisma, target.id, itemsToCreate);
         }
+
+        await syncTeamLeaderChainFromMember(ctx.prisma, empId, orgId, {
+          month: target.month,
+          year: target.year,
+        });
+        await syncSingleLeaderTargets(ctx.prisma, empId, orgId, {
+          month: target.month,
+          year: target.year,
+        });
 
         const periodLabel = target.month ? `${target.month}/${target.year}` : `${target.year}`;
 
@@ -1571,27 +1740,19 @@ export const targetRouter = router({
         });
       }
 
-      // If items provided, synchronize items
+      // If items provided, synchronize items while preserving existing achievedValue & activity links
       if (items && items.length > 0) {
-        await ctx.prisma.targetItem.deleteMany({
-          where: { targetId: id },
-        });
-        await ctx.prisma.$transaction(
-          items.map((item) =>
-            ctx.prisma.targetItem.create({
-              data: {
-                targetId: id,
-                title: item.title,
-                category: item.category,
-                targetValue: item.targetValue,
-                unit: item.unit,
-                weightPercent: item.weightPercent,
-                notes: item.notes,
-              },
-            })
-          )
-        );
+        await replaceTargetItemsPreservingAchievements(ctx.prisma, id, items);
       }
+
+      await syncTeamLeaderChainFromMember(ctx.prisma, existing.employeeId, orgId, {
+        month: updated.month,
+        year: updated.year,
+      });
+      await syncSingleLeaderTargets(ctx.prisma, existing.employeeId, orgId, {
+        month: updated.month,
+        year: updated.year,
+      });
 
       // Notify employee of target updates
       const emp = await ctx.prisma.employee.findUnique({

@@ -120,6 +120,7 @@ export default function AdminTargetsPage() {
     "ALL" | "ACHIEVED" | "ON_TRACK" | "NEEDS_ATTENTION"
   >("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [selectedFilterEmployeeId, setSelectedFilterEmployeeId] = useState<string>("ALL");
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>("");
 
   // Navigation Tab State
@@ -892,6 +893,26 @@ export default function AdminTargetsPage() {
     });
   }
 
+  // Available employee choices in the single-employee filter dropdown (scoped by Company/Dept, independent of status/employee filter)
+  const employeeFilterOptions = useMemo(() => {
+    let list = (targetsData?.targets ?? []).filter((t: any) => !isExemptFromPerformanceTargets(t.employee));
+    if (selectedCompany !== "ALL") {
+      list = list.filter((t) => t.companyName === selectedCompany);
+    }
+    const seen = new Set<string>();
+    return list
+      .filter((t) => {
+        if (!t.employeeId || seen.has(t.employeeId)) return false;
+        seen.add(t.employeeId);
+        return true;
+      })
+      .sort((a, b) =>
+        `${a.employee.firstName} ${a.employee.lastName}`.localeCompare(
+          `${b.employee.firstName} ${b.employee.lastName}`
+        )
+      );
+  }, [targetsData?.targets, selectedCompany]);
+
   // Filtered Targets list
   const filteredTargets = useMemo(() => {
     let list = (targetsData?.targets ?? []).filter((t: any) => !isExemptFromPerformanceTargets(t.employee));
@@ -900,6 +921,9 @@ export default function AdminTargetsPage() {
     }
     if (selectedPeriodType !== "ALL") {
       list = list.filter((t) => (t.periodType || "MONTHLY") === selectedPeriodType);
+    }
+    if (selectedFilterEmployeeId !== "ALL") {
+      list = list.filter((t) => t.employeeId === selectedFilterEmployeeId);
     }
     if (selectedStatusFilter !== "ALL") {
       list = list.filter((t) => {
@@ -920,7 +944,7 @@ export default function AdminTargetsPage() {
       });
     }
     return list;
-  }, [targetsData?.targets, selectedCompany, selectedPeriodType, selectedStatusFilter, searchQuery]);
+  }, [targetsData?.targets, selectedCompany, selectedPeriodType, selectedFilterEmployeeId, selectedStatusFilter, searchQuery]);
 
   // Active target for the currently selected employee
   const activeEmployeeTarget = useMemo(() => {
@@ -954,17 +978,43 @@ export default function AdminTargetsPage() {
     }
   }, [filteredTargets, selectedEmployeeId]);
 
-  const summary = targetsData?.summary ?? {
-    totalTargetRevenue: 0,
-    totalAchievedRevenue: 0,
-    totalTargetVisits: 0,
-    totalAchievedVisits: 0,
-    totalTargetBookings: 0,
-    totalAchievedBookings: 0,
-    totalIncentivePaid: 0,
-    avgScore: 0,
-    totalAssigned: 0,
-  };
+  const summary = useMemo(() => {
+    const base = targetsData?.summary ?? {
+      totalTargetRevenue: 0,
+      totalAchievedRevenue: 0,
+      totalTargetVisits: 0,
+      totalAchievedVisits: 0,
+      totalTargetBookings: 0,
+      totalAchievedBookings: 0,
+      totalIncentivePaid: 0,
+      avgScore: 0,
+      totalAssigned: 0,
+    };
+    const isNarrowed =
+      selectedFilterEmployeeId !== "ALL" ||
+      selectedStatusFilter !== "ALL" ||
+      selectedPeriodType !== "ALL" ||
+      Boolean(searchQuery.trim());
+    if (!isNarrowed) return base;
+    let totalTargetRevenue = 0;
+    let totalAchievedRevenue = 0;
+    let scoreSum = 0;
+    for (const t of filteredTargets) {
+      totalTargetRevenue += t.targetRevenue || 0;
+      totalAchievedRevenue += t.currentRevenue || 0;
+      scoreSum += t.scorecard?.totalScore ?? 0;
+    }
+    return {
+      ...base,
+      totalTargetRevenue,
+      totalAchievedRevenue,
+      avgScore:
+        filteredTargets.length > 0
+          ? Math.round((scoreSum / filteredTargets.length) * 10) / 10
+          : 0,
+      totalAssigned: filteredTargets.length,
+    };
+  }, [targetsData?.summary, filteredTargets, selectedFilterEmployeeId, selectedStatusFilter, selectedPeriodType, searchQuery]);
 
   const pendingCount = pendingVerifications?.length ?? 0;
 
@@ -1625,24 +1675,36 @@ export default function AdminTargetsPage() {
                   {filteredTargets.length} shown
                 </span>
               </div>
-              {(searchQuery || selectedCompany !== "ALL" || selectedDept !== "ALL" || selectedStatusFilter !== "ALL") && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery("");
-                    setSelectedCompany("ALL");
-                    setSelectedDept("ALL");
-                    setSelectedStatusFilter("ALL");
-                    setSelectedPeriodType("ALL");
-                  }}
-                  className="text-[11px] font-bold text-rose-600 hover:underline"
-                >
-                  Reset Filters
-                </button>
+              {(searchQuery || selectedFilterEmployeeId !== "ALL" || selectedCompany !== "ALL" || selectedDept !== "ALL" || selectedStatusFilter !== "ALL" || selectedPeriodType !== "ALL") && (
+                <div className="flex items-center gap-3">
+                  {selectedFilterEmployeeId !== "ALL" && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEmployeeId(selectedFilterEmployeeId)}
+                      className="text-[11px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2.5 py-0.5 rounded-lg"
+                    >
+                      Open Scorecard
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setSelectedFilterEmployeeId("ALL");
+                      setSelectedCompany("ALL");
+                      setSelectedDept("ALL");
+                      setSelectedStatusFilter("ALL");
+                      setSelectedPeriodType("ALL");
+                    }}
+                    className="text-[11px] font-bold text-rose-600 hover:underline"
+                  >
+                    Reset Filters
+                  </button>
+                </div>
               )}
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 items-center">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 items-center">
               {/* Search employee */}
               <div className="relative col-span-2 sm:col-span-2 lg:col-span-1 min-w-0">
                 <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-neutral-400" />
@@ -1652,6 +1714,26 @@ export default function AdminTargetsPage() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full pl-9 h-9 rounded-xl border-neutral-200 text-xs focus:border-indigo-500 bg-neutral-50/50"
                 />
+              </div>
+
+              {/* Single Employee Filter */}
+              <div className="relative col-span-2 sm:col-span-2 lg:col-span-1 min-w-0">
+                <select
+                  value={selectedFilterEmployeeId}
+                  onChange={(e) => setSelectedFilterEmployeeId(e.target.value)}
+                  className="w-full h-9 rounded-xl border border-neutral-200 bg-neutral-50/50 px-2.5 text-xs font-semibold text-neutral-700 outline-none truncate focus:border-indigo-500 focus:bg-white"
+                  title="Filter by single employee"
+                >
+                  <option value="ALL">All Employees ({employeeFilterOptions.length})</option>
+                  {employeeFilterOptions.map((t) => (
+                    <option key={t.employeeId} value={t.employeeId}>
+                      {t.employee.firstName} {t.employee.lastName}
+                      {t.employee.status && ["RESIGNED", "TERMINATED", "EXIT"].includes(t.employee.status)
+                        ? ` (${t.employee.status})`
+                        : ""}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {/* Company Filter */}
@@ -2949,6 +3031,28 @@ export default function AdminTargetsPage() {
                             </strong>
                           </div>
                         )}
+                        {(tl.tlTarget?.items ?? [])
+                          .filter((it: any) => {
+                            const u = String(it.unit || "").toUpperCase();
+                            const tLow = String(it.title || "").toLowerCase();
+                            if (u === "INR" && (tl.teamStats.teamTargetRevenue > 0 || tl.teamStats.teamAchievedRevenue > 0)) return false;
+                            if (tLow.includes("booking") && (tl.teamStats.teamTargetBookings > 0 || tl.teamStats.teamAchievedBookings > 0)) return false;
+                            if (tLow.includes("visit") && (tl.teamStats.teamTargetVisits > 0 || tl.teamStats.teamAchievedVisits > 0)) return false;
+                            return true;
+                          })
+                          .slice(0, 4)
+                          .map((it: any) => (
+                            <div key={it.id} className="p-2 min-w-[95px] rounded-xl bg-neutral-50 border border-neutral-200/70 text-center">
+                              <span className="text-[10px] text-neutral-400 font-bold uppercase block truncate max-w-[115px]">
+                                {it.title}
+                              </span>
+                              <strong className="text-neutral-900 font-bold">
+                                {String(it.unit || "").toUpperCase() === "INR"
+                                  ? formatCurrency(it.achievedValue || 0)
+                                  : `${it.achievedValue ?? 0} / ${it.targetValue ?? 0}`}
+                              </strong>
+                            </div>
+                          ))}
                         <div className="p-2 min-w-[90px] rounded-xl bg-sky-50 border border-sky-100 text-center">
                           <span className="text-[10px] text-sky-600 font-bold uppercase block">Team Score</span>
                           <strong className="text-[#0284C7] font-black text-sm">
@@ -3001,6 +3105,24 @@ export default function AdminTargetsPage() {
                                           </strong>
                                         </div>
                                       )}
+                                      {Array.isArray(member.items) && member.items.length > 0 && (
+                                        <div className="space-y-0.5 pt-0.5">
+                                          {member.items.map((it: any) => {
+                                            const isInr = String(it.unit || "").toUpperCase() === "INR";
+                                            if (isInr && (member.targetRevenue > 0 || member.achievedRevenue > 0)) return null;
+                                            return (
+                                              <div key={it.id} className="flex justify-between gap-2 text-[11px]">
+                                                <span className="text-neutral-500 truncate">{it.title}:</span>
+                                                <strong className={isInr ? "text-emerald-700 shrink-0" : "text-neutral-800 shrink-0"}>
+                                                  {isInr
+                                                    ? `${formatCurrency(it.achievedValue)} / ${formatCurrency(it.targetValue)}`
+                                                    : `${it.achievedValue} / ${it.targetValue} ${it.unit}`}
+                                                </strong>
+                                              </div>
+                                            );
+                                          })}
+                                        </div>
+                                      )}
                                       <div className="flex justify-between text-[11px]">
                                         <span className="text-neutral-500">Score:</span>
                                         <strong className="text-[#0284C7] font-bold">
@@ -3017,7 +3139,20 @@ export default function AdminTargetsPage() {
                                   )}
                                 </div>
 
-                                <div className="mt-3 pt-2 border-t border-neutral-100 flex justify-end">
+                                <div className="mt-3 pt-2 border-t border-neutral-100 flex items-center justify-end gap-1.5">
+                                  {member.hasTarget && (
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() => {
+                                        setSelectedFilterEmployeeId("ALL");
+                                        setSelectedEmployeeId(member.id);
+                                      }}
+                                      className="h-6 text-[10px] font-bold rounded-lg px-2 text-indigo-700 hover:bg-indigo-50"
+                                    >
+                                      View
+                                    </Button>
+                                  )}
                                   <Button
                                     size="sm"
                                     variant="outline"
