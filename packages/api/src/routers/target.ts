@@ -562,9 +562,8 @@ async function syncSingleLeaderTargets(
         const mTitleNorm = (mItem.title || "").toLowerCase().replace(/^team\s+/, "").trim();
 
         const matches =
-          lBucket && mBucket
-            ? lBucket === mBucket
-            : mTitleNorm === lTitleNorm && mUnit === lUnit;
+        mTitleNorm === lTitleNorm ||
+          Boolean(lBucket && mBucket && lBucket === mBucket);
 
         if (matches) {
           teamSum += Number(mItem.achievedValue || 0);
@@ -2009,30 +2008,30 @@ export const targetRouter = router({
     const allReportIds = allHierarchyMembers.map((r) => r.id);
     const teamTargetsRaw = allReportIds.length
       ? await ctx.prisma.employeeTarget.findMany({
-          where: {
-            employeeId: { in: allReportIds },
-            organizationId: orgId,
-          },
-          include: {
-            employee: {
-              select: {
-                id: true,
-                firstName: true,
-                lastName: true,
-                status: true,
-                employeeCode: true,
-                companyName: true,
-                designation: { select: { title: true } },
-              },
-            },
-            items: true,
-            activities: {
-              include: { targetItem: { select: { id: true, title: true, unit: true } } },
-              orderBy: { activityDate: "desc" },
+        where: {
+          employeeId: { in: allReportIds },
+          organizationId: orgId,
+        },
+        include: {
+          employee: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              status: true,
+              employeeCode: true,
+              companyName: true,
+              designation: { select: { title: true } },
             },
           },
-          orderBy: { createdAt: "desc" },
-        })
+          items: true,
+          activities: {
+            include: { targetItem: { select: { id: true, title: true, unit: true } } },
+            orderBy: { activityDate: "desc" },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      })
       : [];
 
     // Keep separated members visible if they have a target in the current IST month
@@ -2091,24 +2090,24 @@ export const targetRouter = router({
       })
     );
 
-          let teamTargetRevenue = 0;
-          let teamAchievedRevenue = 0;
-          let teamTargetVisits = 0;
-          let teamAchievedVisits = 0;
-          let teamTargetBookings = 0;
-          let teamAchievedBookings = 0;
-          let scoreSum = 0;
+    let teamTargetRevenue = 0;
+    let teamAchievedRevenue = 0;
+    let teamTargetVisits = 0;
+    let teamAchievedVisits = 0;
+    let teamTargetBookings = 0;
+    let teamAchievedBookings = 0;
+    let scoreSum = 0;
 
-          // Aggregate latest target per team member
-          const latestTargetByEmp = new Map<string, (typeof teamTargets)[number]>();
-          for(const t of teamTargets) {
-            if (!latestTargetByEmp.has(t.employeeId)) {
-              latestTargetByEmp.set(t.employeeId, t);
-            }
-          }
+    // Aggregate latest target per team member
+    const latestTargetByEmp = new Map<string, (typeof teamTargets)[number]>();
+    for (const t of teamTargets) {
+      if (!latestTargetByEmp.has(t.employeeId)) {
+        latestTargetByEmp.set(t.employeeId, t);
+      }
+    }
 
-for(const t of latestTargetByEmp.values()) {
-          const itemsList = t.items || [];
+    for (const t of latestTargetByEmp.values()) {
+      const itemsList = t.items || [];
       const itemVisitsTarget = itemsList
         .filter((i) => i.title.toLowerCase().includes("visit"))
         .reduce((s, i) => s + (i.targetValue || 0), 0);

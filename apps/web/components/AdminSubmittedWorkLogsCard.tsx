@@ -7,81 +7,37 @@ import { Label } from "@/components/ui/label";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Check, FileCheck2 } from "lucide-react";
 
+export function normalizeMetricTitle(label?: string | null): string {
+  return String(label || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^team\s+/i, "")
+    .replace(/\s*-\s*update$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function doesActivityMatchMetricItem(act: any, item: any): boolean {
   if (!act || !item) return true;
-  if (act.targetItemId && act.targetItemId === item.id) return true;
+  if (act.targetItemId && item.id && act.targetItemId === item.id) return true;
 
-  const itemTitle = String(item.title || "").trim().toLowerCase();
+  const targetTitle = normalizeMetricTitle(item.title);
+  const actTitle = normalizeMetricTitle(act.targetItem?.title || act.title);
+
+  // When both carry an explicit deliverable title, match dynamically by normalized title
+  // so logs from one deliverable never leak into another.
+  if (targetTitle && actTitle) {
+    return actTitle === targetTitle;
+  }
+
   const itemUnit = String(item.unit || "").trim().toUpperCase();
-  const actTitle = String(act.targetItem?.title || act.title || "").trim().toLowerCase();
   const actUnit = String(act.targetItem?.unit || "").trim().toUpperCase();
-  const actType = String(act.activityType || "").toUpperCase();
-
-  if (itemTitle && actTitle) {
-    if (
-      actTitle === itemTitle ||
-      actTitle.startsWith(`${itemTitle} `) ||
-      actTitle.startsWith(`${itemTitle} -`)
-    ) {
-      return true;
-    }
-  }
-  if (itemUnit && actUnit && itemUnit === actUnit) {
-    if (itemUnit !== "INR") return true;
+  if (itemUnit && actUnit && itemUnit !== "INR" && itemUnit !== "UNITS" && itemUnit === actUnit) {
+    return true;
   }
 
-  const isItemCollegeJoining = itemTitle.includes("college") && itemTitle.includes("joining");
-  const isActCollegeJoining = actTitle.includes("college") && actTitle.includes("joining");
-  if (isItemCollegeJoining) {
-    return isActCollegeJoining || itemUnit === actUnit;
-  }
-  if (
-    itemTitle.includes("hire") ||
-    itemTitle.includes("candidate joining") ||
-    itemUnit === "HIRES" ||
-    itemUnit === "HIRE"
-  ) {
-    if (isActCollegeJoining) return false;
-    return (
-      actType === "JOINING" ||
-      actTitle.includes("hire") ||
-      actTitle.includes("new candidate joining") ||
-      actUnit === "HIRES"
-    );
-  }
-
-  if (itemTitle.includes("college") || itemTitle.includes("drive")) {
-    return (
-      !isActCollegeJoining &&
-      (actTitle.includes("college drive") ||
-        (actTitle.includes("drive") && !actTitle.includes("joining")))
-    );
-  }
-
-  if (
-    itemTitle.includes("interview") ||
-    itemTitle.includes("screening") ||
-    itemUnit === "INTERVIEWS" ||
-    itemUnit === "INTERVIEW"
-  ) {
-    return actType === "INTERVIEW" || actTitle.includes("interview") || actTitle.includes("screening");
-  }
-
-  if (itemTitle.includes("visit")) {
-    return actType === "SITE_VISIT" || actTitle.includes("visit");
-  }
-
-  if (itemTitle.includes("booking") || itemTitle.includes("closure") || itemTitle.includes("deal")) {
-    return (
-      actType === "BOOKING" ||
-      actTitle.includes("booking") ||
-      actTitle.includes("closure") ||
-      actTitle.includes("deal")
-    );
-  }
-
-  if (itemUnit === "INR" || itemTitle.includes("revenue") || itemTitle.includes("brokerage")) {
-    return actUnit === "INR" || Number(act.revenueAmount || 0) > 0;
+  if (itemUnit === "INR" && Number(act.revenueAmount || 0) > 0) {
+    return true;
   }
 
   return false;
@@ -162,8 +118,30 @@ export function AdminSubmittedWorkLogsCard({
     return tB - tA;
   });
 
-  const selectedMetricItem = (activeEmployeeTarget.items || []).find(
-    (it: any) => it.id === selectedMetricItemId
+  const metricPills: Array<{ id: string; title: string; unit?: string }> = [];
+  const seenMetricTitles = new Set<string>();
+  for (const it of activeEmployeeTarget.items || []) {
+    const norm = normalizeMetricTitle(it.title);
+    if (norm) seenMetricTitles.add(norm);
+    metricPills.push({ id: it.id, title: it.title, unit: it.unit });
+  }
+  for (const act of allCombinedActs) {
+    const rawLabel = String(act.targetItem?.title || act.title || "")
+      .replace(/\s*-\s*Update$/i, "")
+      .trim();
+    const norm = normalizeMetricTitle(rawLabel);
+    if (norm && !seenMetricTitles.has(norm)) {
+      seenMetricTitles.add(norm);
+      metricPills.push({
+        id: `extra:${norm}`,
+        title: rawLabel,
+        unit: act.targetItem?.unit || undefined,
+      });
+    }
+  }
+
+  const selectedMetricItem = metricPills.find(
+    (it) => it.id === selectedMetricItemId
   );
 
   const visibleActivities = allCombinedActs.filter((act: any) => {
@@ -223,7 +201,7 @@ export function AdminSubmittedWorkLogsCard({
           )}
         </div>
 
-        {/* Metric Click-Filter Chips (Hires, Interviews, College Drive, etc.) */}
+        {/* Dynamic Metric Click-Filter Chips (Own + Team Deliverables) */}
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -236,7 +214,7 @@ export function AdminSubmittedWorkLogsCard({
           >
             All Metrics ({allCombinedActs.length})
           </button>
-          {(activeEmployeeTarget.items || []).map((it: any) => {
+          {metricPills.map((it) => {
             const countForItem = allCombinedActs.filter((act: any) =>
               doesActivityMatchMetricItem(act, it)
             ).length;
