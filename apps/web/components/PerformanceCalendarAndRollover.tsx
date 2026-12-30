@@ -480,7 +480,6 @@ interface PerformanceCalendarAndRolloverProps {
   departmentId: string;
   targets: any[];
   onChangeMonthYear: (year: number, month: number) => void;
-  onOpenRolloverModal: () => void;
   onSelectEmployee: (empId: string) => void;
 }
 
@@ -491,7 +490,6 @@ export function PerformanceCalendarAndRollover({
   departmentId,
   targets,
   onChangeMonthYear,
-  onOpenRolloverModal,
   onSelectEmployee,
 }: PerformanceCalendarAndRolloverProps) {
   const utils = trpc.useUtils();
@@ -507,22 +505,6 @@ export function PerformanceCalendarAndRollover({
     { year, month, companyName, departmentId },
     { staleTime: 10_000 }
   );
-
-  const { data: rolloverConfig } = trpc.target.getRolloverConfig.useQuery(undefined, {
-    staleTime: 15_000,
-  });
-
-  const toggleRolloverMutation = trpc.target.setAutoRollover.useMutation({
-    onSuccess: (cfg) => {
-      toast(
-        "success",
-        cfg.autoRolloverEnabled
-          ? "Auto-rollover enabled: targets will start automatically every new month."
-          : "Auto-rollover paused."
-      );
-      void utils.target.getRolloverConfig.invalidate();
-    },
-  });
 
   const leadingBlanks = useMemo(() => {
     const firstDow = new Date(Date.UTC(year, month - 1, 1)).getUTCDay(); // 0=Sun..6=Sat
@@ -587,12 +569,10 @@ export function PerformanceCalendarAndRollover({
     }
   }
 
-  const autoEnabled = rolloverConfig?.autoRolloverEnabled !== false;
-
   return (
     <div className="space-y-4">
-      {/* Top Bar: Auto-Rollover Banner + Calendar Controls + Monthly Downloads */}
-      <Card className="rounded-2xl border-neutral-200/80 bg-white p-4 shadow-xs space-y-3.5">
+      {/* Top Bar: Calendar Controls + Monthly Downloads */}
+      <Card className="rounded-2xl border-neutral-200/80 bg-white p-4 shadow-xs space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           {/* Month Switcher */}
           <div className="flex flex-wrap items-center gap-2">
@@ -638,7 +618,7 @@ export function PerformanceCalendarAndRollover({
             />
           </div>
 
-          {/* Download & Carry Forward Buttons */}
+          {/* Download Buttons */}
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
@@ -671,47 +651,7 @@ export function PerformanceCalendarAndRollover({
               )}
               <span>Download {MONTH_NAMES[month - 1]} (.xlsx)</span>
             </Button>
-
-            <Button
-              type="button"
-              size="sm"
-              onClick={onOpenRolloverModal}
-              className="rounded-xl text-xs font-bold gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white"
-            >
-              <Copy className="h-3.5 w-3.5" />
-              <span>Copy Targets to Next Month</span>
-            </Button>
           </div>
-        </div>
-
-        {/* Auto-Rollover Toggle Strip */}
-        <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2">
-            <RefreshCw className="h-4 w-4 text-indigo-600 shrink-0" />
-            <div>
-              <span className="font-bold text-neutral-900">
-                Auto-Start Same Targets Every New Month:
-              </span>{" "}
-              <span className="text-neutral-600">
-                {autoEnabled
-                  ? "ON — Active employees automatically get next month's sheet at 0% on the 1st."
-                  : "OFF — Manual assignment or Copy Targets required."}
-              </span>
-            </div>
-          </div>
-          <button
-            type="button"
-            disabled={toggleRolloverMutation.isPending}
-            onClick={() => toggleRolloverMutation.mutate({ enabled: !autoEnabled })}
-            className={cn(
-              "self-start sm:self-center px-3 py-1 rounded-lg text-xs font-bold border transition-colors shrink-0",
-              autoEnabled
-                ? "bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700"
-                : "bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-100"
-            )}
-          >
-            {autoEnabled ? "Auto-Rollover: ON" : "Auto-Rollover: OFF"}
-          </button>
         </div>
       </Card>
 

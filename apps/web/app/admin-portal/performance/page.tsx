@@ -75,10 +75,7 @@ import {
   EmployeeLeaderboardTable,
 } from "@/components/PerformanceCharts";
 import { AdminSubmittedWorkLogsCard } from "@/components/AdminSubmittedWorkLogsCard";
-import {
-  PerformanceCalendarAndRollover,
-  RolloverTargetsModal,
-} from "@/components/PerformanceCalendarAndRollover";
+import { PerformanceCalendarAndRollover } from "@/components/PerformanceCalendarAndRollover";
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -152,7 +149,6 @@ export default function AdminTargetsPage() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showVerificationModal, setShowVerificationModal] = useState(false);
-  const [showRolloverModal, setShowRolloverModal] = useState(false);
   const [verificationStatusTab, setVerificationStatusTab] = useState<"PENDING" | "APPROVED" | "REJECTED" | "ALL">("PENDING");
   const [verificationEmployeeFilter, setVerificationEmployeeFilter] = useState<string>("ALL");
   const [verificationMetricFilter, setVerificationMetricFilter] = useState<string>("ALL");
@@ -222,7 +218,6 @@ export default function AdminTargetsPage() {
     showCreateModal ||
     showEditModal ||
     showVerificationModal ||
-    showRolloverModal ||
     showSyncModal ||
     showDisciplineDetailModal ||
     Boolean(selectedEmployeeId)
@@ -236,7 +231,6 @@ export default function AdminTargetsPage() {
         !showCreateModal &&
         !showEditModal &&
         !showVerificationModal &&
-        !showRolloverModal &&
         !showSyncModal
       ) {
         setSelectedEmployeeId("");
@@ -249,7 +243,6 @@ export default function AdminTargetsPage() {
     showCreateModal,
     showEditModal,
     showVerificationModal,
-    showRolloverModal,
     showSyncModal,
   ]);
 
@@ -1233,16 +1226,6 @@ export default function AdminTargetsPage() {
           </Button>
 
           <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setShowRolloverModal(true)}
-            className="rounded-xl text-xs font-semibold gap-1.5 border-indigo-200 bg-indigo-50/60 text-indigo-800 hover:bg-indigo-100"
-          >
-            <Copy className="h-3.5 w-3.5 text-indigo-600" />
-            Next Month Rollover
-          </Button>
-
-          <Button
             size="sm"
             onClick={() => openCreateModal()}
             className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold gap-2 shadow-sm transition-all px-4 py-2"
@@ -1804,7 +1787,7 @@ export default function AdminTargetsPage() {
         </div>
       )}
 
-      {/* CALENDAR & ROLLOVER TAB */}
+      {/* CALENDAR VIEW TAB */}
       {activeTab === "calendar" && (
         <PerformanceCalendarAndRollover
           year={selectedYear}
@@ -1816,7 +1799,6 @@ export default function AdminTargetsPage() {
             setSelectedYear(y);
             setSelectedMonth(String(m));
           }}
-          onOpenRolloverModal={() => setShowRolloverModal(true)}
           onSelectEmployee={(empId) => setSelectedEmployeeId(empId)}
         />
       )}
@@ -2173,8 +2155,8 @@ export default function AdminTargetsPage() {
                               type="button"
                               onClick={() => handleSelectMetricFilter(it.id)}
                               className={`w-full text-left space-y-1.5 rounded-xl p-2 -mx-2 transition-all cursor-pointer ${selectedMetricItemId === it.id
-                                  ? "bg-indigo-50/80 ring-1 ring-indigo-300"
-                                  : "hover:bg-neutral-50"
+                                ? "bg-indigo-50/80 ring-1 ring-indigo-300"
+                                : "hover:bg-neutral-50"
                                 }`}
                               title={`Click to view ${it.title} entries below`}
                             >
@@ -2340,8 +2322,8 @@ export default function AdminTargetsPage() {
                               key={it.id}
                               onClick={() => handleSelectMetricFilter(it.id)}
                               className={`cursor-pointer transition-colors ${selectedMetricItemId === it.id
-                                  ? "bg-indigo-50/70"
-                                  : "hover:bg-neutral-50/60"
+                                ? "bg-indigo-50/70"
+                                : "hover:bg-neutral-50/60"
                                 }`}
                               title={`Click to filter ${it.title} entries below`}
                             >
@@ -4704,17 +4686,6 @@ export default function AdminTargetsPage() {
           </div>
         </div>
       )}
-
-      <RolloverTargetsModal
-        open={showRolloverModal}
-        onClose={() => setShowRolloverModal(false)}
-        defaultSourceYear={selectedYear}
-        defaultSourceMonth={selectedMonth === "ALL" ? currentMonth : parseInt(selectedMonth, 10) || currentMonth}
-        onSuccess={(tgtYear, tgtMonth) => {
-          setSelectedYear(tgtYear);
-          setSelectedMonth(String(tgtMonth));
-        }}
-      />
     </div>
   );
 }

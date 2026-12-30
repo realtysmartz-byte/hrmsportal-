@@ -1723,6 +1723,7 @@ export const targetRouter = router({
   myTeamPerformance: protectedProcedure.query(async ({ ctx }) => {
     const orgId = ctx.session.user.organizationId || "org_default_realty";
     const employeeId = ctx.session.user.id;
+    await ensureCurrentMonthRolloverIfEnabled(ctx.prisma, orgId);
 
     const me = await ctx.prisma.employee.findUnique({
       where: { id: employeeId },

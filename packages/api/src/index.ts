@@ -85,7 +85,7 @@ export {
   getHrNotifyEmails,
   getStaffNotifyEmails,
 } from "./lib/email";
-export { autoRejectExpiredLeaves } from "./routers/leave";
+export { autoRejectExpiredLeaves, ensureYearlyLeaveBalancesForOrg } from "./routers/leave";
 export { ensureCurrentMonthRolloverIfEnabled } from "./lib/target-rollover";
 
 export { ensureAutoPunchOut } from "./lib/attendance-auto";
