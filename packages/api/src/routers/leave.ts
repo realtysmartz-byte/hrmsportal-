@@ -574,32 +574,6 @@ export const leaveRouter = router({
         include: { leaveType: true },
         orderBy: { leaveType: { name: "asc" } },
       });
-      if (leaveTypes.length > 0) {
-        await ctx.prisma.leaveBalance.createMany({
-          data: leaveTypes.map((lt) => {
-            const lower = lt.name.toLowerCase();
-            const initialAllotted = lower.includes("sick")
-              ? 12
-              : lower.includes("casual")
-                ? 6
-                : lt.annualQuota;
-            return {
-              employeeId: ctx.session.user.id,
-              leaveTypeId: lt.id,
-              year,
-              allotted: initialAllotted,
-              used: 0,
-              remaining: initialAllotted,
-            };
-          }),
-          skipDuplicates: true,
-        });
-        balances = await ctx.prisma.leaveBalance.findMany({
-          where: { employeeId: ctx.session.user.id, year },
-          include: { leaveType: true },
-          orderBy: { leaveType: { name: "asc" } },
-        });
-      }
     }
 
     return balances.map((b) => {
@@ -896,17 +870,6 @@ export const leaveRouter = router({
       });
 
       const exceedsBalance = !balance || balance.remaining < totalLeaveDays;
-
-      const empDetails = await ctx.prisma.employee.findUnique({
-        where: { id: actor.id },
-        select: {
-          id: true,
-          firstName: true,
-          lastName: true,
-          managerId: true,
-          organizationId: true,
-        },
-      });
 
       const hasManager = Boolean(empDetails?.managerId);
       const managerStatus = hasManager ? "PENDING" : "NOT_REQUIRED";
@@ -1686,9 +1649,6 @@ export const leaveRouter = router({
       const accruedBalances = balances.map((b) => {
         const annualQuota = Number(b.leaveType?.annualQuota || 0);
         const lower = (b.leaveType?.name || "").toLowerCase();
-        let accruedAllotted = b.allotted;
-        if (lower.includes("sick")) accruedAllotted = Math.round(1.0 * eligibleMonths * 10) / 10;
-        else if (lower.includes("casual")) accruedAllotted = Math.round(0.5 * eligibleMonths * 10) / 10;
         const isUnpaid =
           annualQuota === 0 ||
           lower.includes("unpaid") ||
