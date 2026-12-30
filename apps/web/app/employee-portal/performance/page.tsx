@@ -665,28 +665,28 @@ export default function EmployeeTargetsPage() {
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             )}
-                  {hasPersonalTargets && (
-                    <>
-                      <div className="flex items-center flex-wrap justify-between sm:justify-start gap-1 p-1 bg-[var(--soft)] rounded-xl border border-[var(--line)] w-full sm:w-auto">
-                        {(["ALL", "WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"] as const).map((period) => (
-                          <button
-                            key={period}
-                            type="button"
-                            onClick={() => setSelectedPeriod(period)}
-                            className={`px-2 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all ${selectedPeriod === period
-                              ? "bg-[var(--card)] text-indigo-600 dark:text-indigo-400 shadow-2xs"
-                              : "text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--card)]"
-                              }`}
-                          >
-                            {period === "ALL" ? "All" : period.charAt(0) + period.slice(1).toLowerCase()}
-                          </button>
-                        ))}
-                      </div>
+            {hasPersonalTargets && (
+              <>
+                <div className="flex items-center flex-wrap justify-between sm:justify-start gap-1 p-1 bg-[var(--soft)] rounded-xl border border-[var(--line)] w-full sm:w-auto">
+                  {(["ALL", "WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"] as const).map((period) => (
+                    <button
+                      key={period}
+                      type="button"
+                      onClick={() => setSelectedPeriod(period)}
+                      className={`px-2 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all ${selectedPeriod === period
+                        ? "bg-[var(--card)] text-indigo-600 dark:text-indigo-400 shadow-2xs"
+                        : "text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--card)]"
+                        }`}
+                    >
+                      {period === "ALL" ? "All" : period.charAt(0) + period.slice(1).toLowerCase()}
+                    </button>
+                  ))}
+                </div>
 
-                      <Button
-                        onClick={() => openLogModalForItem()}
-                        className="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-xs rounded-xl shadow-xs gap-1.5 h-9 px-4 shrink-0 transition-all hover:scale-[1.01]"
-                      >
+                <Button
+                  onClick={() => openLogModalForItem()}
+                  className="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-xs rounded-xl shadow-xs gap-1.5 h-9 px-4 shrink-0 transition-all hover:scale-[1.01]"
+                >
                   <Plus className="h-4 w-4 shrink-0" />
                   Submit Work
                 </Button>
@@ -760,111 +760,111 @@ export default function EmployeeTargetsPage() {
           const pagedPending = filteredPending.slice((safePage - 1) * pageSize, safePage * pageSize);
 
           return (
-          <div className="rounded-2xl border-2 border-amber-300 dark:border-amber-600/50 bg-[var(--card)] p-3.5 sm:p-5 shadow-xs space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="flex items-start gap-2.5">
-                <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
-                  <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5" />
+            <div className="rounded-2xl border-2 border-amber-300 dark:border-amber-600/50 bg-[var(--card)] p-3.5 sm:p-5 shadow-xs space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="flex items-start gap-2.5">
+                  <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                    <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm sm:text-base font-black text-[var(--ink)] flex items-center gap-2 flex-wrap">
+                      Pending Approvals
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                        {filteredPending.length} / {pendingTeamActivities.length}
+                      </span>
+                    </h3>
+                    <p className="text-[11px] text-[var(--muted)] mt-0.5">
+                      Filter by team member or deliverable to review quickly
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-sm sm:text-base font-black text-[var(--ink)] flex items-center gap-2 flex-wrap">
-                    Pending Approvals
-                    <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                      {filteredPending.length} / {pendingTeamActivities.length}
-                    </span>
-                  </h3>
-                  <p className="text-[11px] text-[var(--muted)] mt-0.5">
-                    Filter by team member or deliverable to review quickly
-                  </p>
-                </div>
+                {filteredPending.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={bulkVerifyTeamMutation.isLoading}
+                    onClick={() =>
+                      bulkVerifyTeamMutation.mutate({
+                        activityIds: filteredPending.map((a: any) => a.id),
+                        action: "APPROVE",
+                      })
+                    }
+                    className="self-start sm:self-center px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors shrink-0 shadow-2xs"
+                  >
+                    {bulkVerifyTeamMutation.isLoading
+                      ? "Approving..."
+                      : `Approve Filtered (${filteredPending.length})`}
+                  </button>
+                )}
               </div>
-              {filteredPending.length > 0 && (
-                <button
-                  type="button"
-                  disabled={bulkVerifyTeamMutation.isLoading}
-                  onClick={() =>
-                    bulkVerifyTeamMutation.mutate({
-                      activityIds: filteredPending.map((a: any) => a.id),
-                      action: "APPROVE",
-                    })
-                  }
-                  className="self-start sm:self-center px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors shrink-0 shadow-2xs"
+
+              {/* Mobile-Friendly Queue Filters */}
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={teamMemberFilter}
+                  onChange={(e) => {
+                    setTeamMemberFilter(e.target.value);
+                    setPendingQueuePage(1);
+                    setTeamListPage(1);
+                  }}
+                  className="h-8 rounded-lg border border-[var(--line)] bg-[var(--field)] px-2 text-xs font-semibold text-[var(--ink)] outline-none truncate"
                 >
-                  {bulkVerifyTeamMutation.isLoading
-                    ? "Approving..."
-                    : `Approve Filtered (${filteredPending.length})`}
-                </button>
+                  <option value="ALL">All Members ({pendingMembers.length})</option>
+                  {pendingMembers.map((m) => (
+                    <option key={m.id} value={m.id}>{m.name}</option>
+                  ))}
+                </select>
+                <select
+                  value={teamMetricFilter}
+                  onChange={(e) => {
+                    setTeamMetricFilter(e.target.value);
+                    setPendingQueuePage(1);
+                    setTeamListPage(1);
+                  }}
+                  className="h-8 rounded-lg border border-[var(--line)] bg-[var(--field)] px-2 text-xs font-semibold text-[var(--ink)] outline-none truncate"
+                >
+                  <option value="ALL">All Deliverables ({pendingMetrics.length})</option>
+                  {pendingMetrics.map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                </select>
+              </div>
+
+              {pagedPending.length === 0 ? (
+                <div className="py-5 text-center text-xs text-[var(--muted)] rounded-xl border border-[var(--line)] bg-[var(--soft)]">
+                  No pending items match these filters.
+                </div>
+              ) : (
+                <div className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--soft)] px-3 max-h-[340px] overflow-y-auto">
+                  {pagedPending.map((act: any) => renderTeamActivityRow(act))}
+                </div>
+              )}
+
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between text-xs pt-1">
+                  <span className="text-[var(--muted)]">
+                    Page {safePage} of {totalPages}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={safePage <= 1}
+                      onClick={() => setPendingQueuePage((p) => Math.max(1, p - 1))}
+                      className="px-2.5 py-1 rounded-lg border border-[var(--line)] bg-[var(--field)] font-semibold disabled:opacity-40"
+                    >
+                      Prev
+                    </button>
+                    <button
+                      type="button"
+                      disabled={safePage >= totalPages}
+                      onClick={() => setPendingQueuePage((p) => Math.min(totalPages, p + 1))}
+                      className="px-2.5 py-1 rounded-lg border border-[var(--line)] bg-[var(--field)] font-semibold disabled:opacity-40"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
-
-            {/* Mobile-Friendly Queue Filters */}
-            <div className="grid grid-cols-2 gap-2">
-              <select
-                value={teamMemberFilter}
-                onChange={(e) => {
-                  setTeamMemberFilter(e.target.value);
-                  setPendingQueuePage(1);
-                  setTeamListPage(1);
-                }}
-                className="h-8 rounded-lg border border-[var(--line)] bg-[var(--field)] px-2 text-xs font-semibold text-[var(--ink)] outline-none truncate"
-              >
-                <option value="ALL">All Members ({pendingMembers.length})</option>
-                {pendingMembers.map((m) => (
-                  <option key={m.id} value={m.id}>{m.name}</option>
-                ))}
-              </select>
-              <select
-                value={teamMetricFilter}
-                onChange={(e) => {
-                  setTeamMetricFilter(e.target.value);
-                  setPendingQueuePage(1);
-                  setTeamListPage(1);
-                }}
-                className="h-8 rounded-lg border border-[var(--line)] bg-[var(--field)] px-2 text-xs font-semibold text-[var(--ink)] outline-none truncate"
-              >
-                <option value="ALL">All Deliverables ({pendingMetrics.length})</option>
-                {pendingMetrics.map((m) => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
-            </div>
-
-            {pagedPending.length === 0 ? (
-              <div className="py-5 text-center text-xs text-[var(--muted)] rounded-xl border border-[var(--line)] bg-[var(--soft)]">
-                No pending items match these filters.
-              </div>
-            ) : (
-              <div className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--soft)] px-3 max-h-[340px] overflow-y-auto">
-                {pagedPending.map((act: any) => renderTeamActivityRow(act))}
-              </div>
-            )}
-
-            {totalPages > 1 && (
-              <div className="flex items-center justify-between text-xs pt-1">
-                <span className="text-[var(--muted)]">
-                  Page {safePage} of {totalPages}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={safePage <= 1}
-                    onClick={() => setPendingQueuePage((p) => Math.max(1, p - 1))}
-                    className="px-2.5 py-1 rounded-lg border border-[var(--line)] bg-[var(--field)] font-semibold disabled:opacity-40"
-                  >
-                    Prev
-                  </button>
-                  <button
-                    type="button"
-                    disabled={safePage >= totalPages}
-                    onClick={() => setPendingQueuePage((p) => Math.min(totalPages, p + 1))}
-                    className="px-2.5 py-1 rounded-lg border border-[var(--line)] bg-[var(--field)] font-semibold disabled:opacity-40"
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
           );
         })()}
 
@@ -1626,7 +1626,7 @@ export default function EmployeeTargetsPage() {
                       My Team Targets &amp; Hierarchy
                     </h3>
                     <p className="text-[11px] text-[var(--muted)] font-medium">
-                      {teamData.leaderName} • {teamData.memberCount} active member(s)
+                      {teamData.leaderName} • {teamData.memberCount} team member(s)
                     </p>
                   </div>
                 </div>
@@ -1664,7 +1664,7 @@ export default function EmployeeTargetsPage() {
                   return {
                     id: member.id,
                     name: `${member.firstName} ${member.lastName}`,
-                    role: `${member.designation?.title || "Staff"} (${member.employeeCode || "RS"})`,
+                    role: `${member.designation?.title || "Staff"} (${member.employeeCode || "RS"})${member.status && ["RESIGNED", "TERMINATED", "EXIT"].includes(member.status) ? ` • ${member.status}` : ""}`,
                     score: mTarget?.totalScore ?? 0,
                     visits: mTarget?.currentVisits || itemVisitsAchieved || 0,
                     targetVisits: mTarget?.targetVisits || itemVisitsTarget || 0,

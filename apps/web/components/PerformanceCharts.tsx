@@ -1215,14 +1215,21 @@ export function EmployeeLeaderboardTable({
                             {t.employee.lastName.charAt(0)}
                           </div>
                           <div>
-                            <div className="text-xs font-bold text-[var(--ink)] truncate max-w-[150px] sm:max-w-[200px]">
-                              {t.employee.firstName} {t.employee.lastName}
-                            </div>
-                            <div className="text-[10px] text-[var(--muted)] font-medium">
-                              {t.employee.employeeCode || "EMP-1001"}
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-xs font-bold text-[var(--ink)] truncate max-w-[150px] sm:max-w-[200px]">
+                                  {t.employee.firstName} {t.employee.lastName}
+                                </span>
+                                {t.employee.status && ["RESIGNED", "TERMINATED", "EXIT"].includes(t.employee.status) && (
+                                  <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase bg-rose-50 text-rose-700 border border-rose-200">
+                                    {t.employee.status}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[10px] text-[var(--muted)] font-medium">
+                                {t.employee.employeeCode || "EMP-1001"}
+                              </div>
                             </div>
                           </div>
-                        </div>
                       </td>
 
                       {/* Employee User / Role */}
