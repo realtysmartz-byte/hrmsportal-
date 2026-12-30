@@ -70,6 +70,15 @@ export function EmployeeRegularisationModal({
 
   useBodyScrollLock(open);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   const [pickedYear, pickedMonth] = useMemo(() => {
     const [y, m] = (date || todayIST).split("-").map(Number);
     return [y || new Date().getFullYear(), m || new Date().getMonth() + 1];

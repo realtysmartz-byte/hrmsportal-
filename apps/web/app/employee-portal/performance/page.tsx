@@ -143,6 +143,10 @@ export default function EmployeeTargetsPage() {
     "ALL" | "PENDING" | "APPROVED" | "REJECTED"
   >("ALL");
   const [teamActivitySearch, setTeamActivitySearch] = useState("");
+  const [teamMemberFilter, setTeamMemberFilter] = useState("ALL");
+  const [teamMetricFilter, setTeamMetricFilter] = useState("ALL");
+  const [pendingQueuePage, setPendingQueuePage] = useState(1);
+  const [teamListPage, setTeamListPage] = useState(1);
   const [selectedItemId, setSelectedItemId] = useState<string>("");
 
   // Activity Submission Form State
@@ -726,47 +730,143 @@ export default function EmployeeTargetsPage() {
         })()}
 
         {/* PROMINENT PENDING TEAM TARGET APPROVALS QUEUE (For Managers / Team Leaders) */}
-        {hasTeamSection && pendingTeamActivities.length > 0 && (
-          <div className="rounded-2xl border-2 border-amber-300 dark:border-amber-600/50 bg-[var(--card)] p-4 sm:p-5 shadow-xs space-y-3">
+        {hasTeamSection && pendingTeamActivities.length > 0 && (() => {
+          const pendingMembersMap = new Map<string, { id: string; name: string }>();
+          const pendingMetricsSet = new Set<string>();
+          for (const act of pendingTeamActivities) {
+            if (act.employee?.id) {
+              pendingMembersMap.set(act.employee.id, {
+                id: act.employee.id,
+                name: `${act.employee.firstName || ""} ${act.employee.lastName || ""}`.trim(),
+              });
+            }
+            const metricLabel = (act.targetItem?.title || act.title || act.activityType || "").trim();
+            if (metricLabel) pendingMetricsSet.add(metricLabel);
+          }
+          const pendingMembers = Array.from(pendingMembersMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+          const pendingMetrics = Array.from(pendingMetricsSet).sort();
+
+          const filteredPending = pendingTeamActivities.filter((act: any) => {
+            if (teamMemberFilter !== "ALL" && act.employee?.id !== teamMemberFilter) return false;
+            if (teamMetricFilter !== "ALL") {
+              const m = (act.targetItem?.title || act.title || act.activityType || "").trim();
+              if (m !== teamMetricFilter) return false;
+            }
+            return true;
+          });
+          const pageSize = 5;
+          const totalPages = Math.max(1, Math.ceil(filteredPending.length / pageSize));
+          const safePage = Math.min(pendingQueuePage, totalPages);
+          const pagedPending = filteredPending.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+          return (
+          <div className="rounded-2xl border-2 border-amber-300 dark:border-amber-600/50 bg-[var(--card)] p-3.5 sm:p-5 shadow-xs space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex items-start gap-2.5">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
-                  <ShieldCheck className="h-5 w-5" />
+                <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                  <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
                 <div>
                   <h3 className="text-sm sm:text-base font-black text-[var(--ink)] flex items-center gap-2 flex-wrap">
-                    Pending Team Target Approvals
+                    Pending Approvals
                     <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                      {pendingTeamActivities.length} Action Required
+                      {filteredPending.length} / {pendingTeamActivities.length}
                     </span>
                   </h3>
-                  <p className="text-xs text-[var(--muted)] mt-0.5">
-                    Target deliverables submitted by staff under your reporting hierarchy waiting for your approval.
+                  <p className="text-[11px] text-[var(--muted)] mt-0.5">
+                    Filter by team member or deliverable to review quickly
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                disabled={bulkVerifyTeamMutation.isLoading}
-                onClick={() =>
-                  bulkVerifyTeamMutation.mutate({
-                    activityIds: pendingTeamActivities.map((a: any) => a.id),
-                    action: "APPROVE",
-                  })
-                }
-                className="self-start sm:self-center px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors shrink-0 shadow-2xs"
-              >
-                {bulkVerifyTeamMutation.isLoading
-                  ? "Approving..."
-                  : `Approve All (${pendingTeamActivities.length})`}
-              </button>
+              {filteredPending.length > 0 && (
+                <button
+                  type="button"
+                  disabled={bulkVerifyTeamMutation.isLoading}
+                  onClick={() =>
+                    bulkVerifyTeamMutation.mutate({
+                      activityIds: filteredPending.map((a: any) => a.id),
+                      action: "APPROVE",
+                    })
+                  }
+                  className="self-start sm:self-center px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors shrink-0 shadow-2xs"
+                >
+                  {bulkVerifyTeamMutation.isLoading
+                    ? "Approving..."
+                    : `Approve Filtered (${filteredPending.length})`}
+                </button>
+              )}
             </div>
 
-            <div className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--soft)] px-3.5 max-h-[380px] overflow-y-auto">
-              {pendingTeamActivities.map((act: any) => renderTeamActivityRow(act))}
+            {/* Mobile-Friendly Queue Filters */}
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={teamMemberFilter}
+                onChange={(e) => {
+                  setTeamMemberFilter(e.target.value);
+                  setPendingQueuePage(1);
+                  setTeamListPage(1);
+                }}
+                className="h-8 rounded-lg border border-[var(--line)] bg-[var(--field)] px-2 text-xs font-semibold text-[var(--ink)] outline-none truncate"
+              >
+                <option value="ALL">All Members ({pendingMembers.length})</option>
+                {pendingMembers.map((m) => (
+                  <option key={m.id} value={m.id}>{m.name}</option>
+                ))}
+              </select>
+              <select
+                value={teamMetricFilter}
+                onChange={(e) => {
+                  setTeamMetricFilter(e.target.value);
+                  setPendingQueuePage(1);
+                  setTeamListPage(1);
+                }}
+                className="h-8 rounded-lg border border-[var(--line)] bg-[var(--field)] px-2 text-xs font-semibold text-[var(--ink)] outline-none truncate"
+              >
+                <option value="ALL">All Deliverables ({pendingMetrics.length})</option>
+                {pendingMetrics.map((m) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
             </div>
+
+            {pagedPending.length === 0 ? (
+              <div className="py-5 text-center text-xs text-[var(--muted)] rounded-xl border border-[var(--line)] bg-[var(--soft)]">
+                No pending items match these filters.
+              </div>
+            ) : (
+              <div className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--soft)] px-3 max-h-[340px] overflow-y-auto">
+                {pagedPending.map((act: any) => renderTeamActivityRow(act))}
+              </div>
+            )}
+
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between text-xs pt-1">
+                <span className="text-[var(--muted)]">
+                  Page {safePage} of {totalPages}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => setPendingQueuePage((p) => Math.max(1, p - 1))}
+                    className="px-2.5 py-1 rounded-lg border border-[var(--line)] bg-[var(--field)] font-semibold disabled:opacity-40"
+                  >
+                    Prev
+                  </button>
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => setPendingQueuePage((p) => Math.min(totalPages, p + 1))}
+                    className="px-2.5 py-1 rounded-lg border border-[var(--line)] bg-[var(--field)] font-semibold disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
-        )}
+          );
+        })()}
 
         {/* 4 PREMIUM KPI CARDS (Team Overview for Leaders without personal sheet, else Personal KPIs) */}
         {hasTeamSection && !hasPersonalTargets ? (
@@ -1587,23 +1687,50 @@ export default function EmployeeTargetsPage() {
               {(() => {
                 const allTeamActs = mergedTeamActivities;
                 const pendingTeamActs = pendingTeamActivities;
+                const memberMap = new Map<string, { id: string; name: string }>();
+                const metricSet = new Set<string>();
+                for (const act of allTeamActs) {
+                  if (act.employee?.id) {
+                    memberMap.set(act.employee.id, {
+                      id: act.employee.id,
+                      name: `${act.employee.firstName || ""} ${act.employee.lastName || ""}`.trim(),
+                    });
+                  }
+                  const ml = (act.targetItem?.title || act.title || act.activityType || "").trim();
+                  if (ml) metricSet.add(ml);
+                }
+                const allMemberOptions = Array.from(memberMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+                const allMetricOptions = Array.from(metricSet).sort();
+
                 const q = teamActivitySearch.trim().toLowerCase();
                 const filteredTeamActs = allTeamActs.filter((act) => {
                   if (teamActivityFilter !== "ALL" && act.status !== teamActivityFilter) return false;
+                  if (teamMemberFilter !== "ALL" && act.employee?.id !== teamMemberFilter) return false;
+                  if (teamMetricFilter !== "ALL") {
+                    const ml = (act.targetItem?.title || act.title || act.activityType || "").trim();
+                    if (ml !== teamMetricFilter) return false;
+                  }
                   if (!q) return true;
                   const hay = `${act.employee?.firstName || ""} ${act.employee?.lastName || ""} ${act.employee?.employeeCode || ""} ${act.targetItem?.title || ""} ${act.title || ""} ${act.projectName || ""} ${act.clientName || ""} ${act.clientPhone || ""} ${act.unitNumber || ""}`.toLowerCase();
                   return hay.includes(q);
                 });
+                const listPageSize = 5;
+                const listTotalPages = Math.max(1, Math.ceil(filteredTeamActs.length / listPageSize));
+                const safeListPage = Math.min(teamListPage, listTotalPages);
+                const pagedTeamActs = filteredTeamActs.slice(
+                  (safeListPage - 1) * listPageSize,
+                  safeListPage * listPageSize
+                );
 
                 return (
                   <div className="pt-4 border-t border-[var(--line)] space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                       <div>
                         <h4 className="text-xs font-extrabold text-[var(--ink)] uppercase tracking-wider">
-                          Team Member Work &amp; Submissions ({allTeamActs.length})
+                          Team Member Work &amp; Submissions ({filteredTeamActs.length})
                         </h4>
                         <p className="text-[11px] text-[var(--muted)]">
-                          View submitted deliverables, details, proof links &amp; verify pending entries
+                          Filter by member or deliverable • Compact view on mobile
                         </p>
                       </div>
                       {pendingTeamActs.length > 0 && (
@@ -1623,8 +1750,8 @@ export default function EmployeeTargetsPage() {
                       )}
                     </div>
 
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+                    <div className="flex flex-col gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5 w-full">
                         {(["ALL", "PENDING", "APPROVED", "REJECTED"] as const).map((tab) => {
                           const active = teamActivityFilter === tab;
                           const btnCls = active
@@ -1634,7 +1761,10 @@ export default function EmployeeTargetsPage() {
                             <button
                               key={tab}
                               type="button"
-                              onClick={() => setTeamActivityFilter(tab)}
+                              onClick={() => {
+                                setTeamActivityFilter(tab);
+                                setTeamListPage(1);
+                              }}
                               className={btnCls}
                             >
                               {tab === "ALL" ? `All (${allTeamActs.length})` : tab === "PENDING" ? `Pending (${pendingTeamActs.length})` : tab.charAt(0) + tab.slice(1).toLowerCase()}
@@ -1642,22 +1772,79 @@ export default function EmployeeTargetsPage() {
                           );
                         })}
                       </div>
-                      <input
-                        type="text"
-                        placeholder="Search member, client, project..."
-                        value={teamActivitySearch}
-                        onChange={(e) => setTeamActivitySearch(e.target.value)}
-                        className="h-8 w-full sm:w-56 rounded-lg border border-[var(--line)] bg-[var(--field)] px-2.5 text-xs text-[var(--ink)] outline-none focus:border-indigo-500"
-                      />
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        <input
+                          type="text"
+                          placeholder="Search member, client..."
+                          value={teamActivitySearch}
+                          onChange={(e) => {
+                            setTeamActivitySearch(e.target.value);
+                            setTeamListPage(1);
+                          }}
+                          className="col-span-2 sm:col-span-1 h-8 w-full rounded-lg border border-[var(--line)] bg-[var(--field)] px-2.5 text-xs text-[var(--ink)] outline-none focus:border-indigo-500"
+                        />
+                        <select
+                          value={teamMemberFilter}
+                          onChange={(e) => {
+                            setTeamMemberFilter(e.target.value);
+                            setTeamListPage(1);
+                          }}
+                          className="h-8 rounded-lg border border-[var(--line)] bg-[var(--field)] px-2 text-xs font-semibold text-[var(--ink)] outline-none truncate"
+                        >
+                          <option value="ALL">All Members ({allMemberOptions.length})</option>
+                          {allMemberOptions.map((m) => (
+                            <option key={m.id} value={m.id}>{m.name}</option>
+                          ))}
+                        </select>
+                        <select
+                          value={teamMetricFilter}
+                          onChange={(e) => {
+                            setTeamMetricFilter(e.target.value);
+                            setTeamListPage(1);
+                          }}
+                          className="h-8 rounded-lg border border-[var(--line)] bg-[var(--field)] px-2 text-xs font-semibold text-[var(--ink)] outline-none truncate"
+                        >
+                          <option value="ALL">All Deliverables ({allMetricOptions.length})</option>
+                          {allMetricOptions.map((m) => (
+                            <option key={m} value={m}>{m}</option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
 
-                    {filteredTeamActs.length === 0 ? (
+                    {pagedTeamActs.length === 0 ? (
                       <div className="py-6 text-center text-xs text-[var(--muted)] rounded-xl border border-[var(--line)] bg-[var(--soft)]">
                         No team submissions match this filter yet.
                       </div>
                     ) : (
-                      <div className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--soft)] px-3.5">
-                        {filteredTeamActs.slice(0, 25).map((act: any) => renderTeamActivityRow(act))}
+                      <div className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--soft)] px-3.5 max-h-[360px] overflow-y-auto">
+                        {pagedTeamActs.map((act: any) => renderTeamActivityRow(act))}
+                      </div>
+                    )}
+
+                    {listTotalPages > 1 && (
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-[var(--muted)]">
+                          Showing {(safeListPage - 1) * listPageSize + 1}–{Math.min(safeListPage * listPageSize, filteredTeamActs.length)} of {filteredTeamActs.length}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={safeListPage <= 1}
+                            onClick={() => setTeamListPage((p) => Math.max(1, p - 1))}
+                            className="px-2.5 py-1 rounded-lg border border-[var(--line)] bg-[var(--field)] font-semibold disabled:opacity-40"
+                          >
+                            Prev
+                          </button>
+                          <button
+                            type="button"
+                            disabled={safeListPage >= listTotalPages}
+                            onClick={() => setTeamListPage((p) => Math.min(listTotalPages, p + 1))}
+                            className="px-2.5 py-1 rounded-lg border border-[var(--line)] bg-[var(--field)] font-semibold disabled:opacity-40"
+                          >
+                            Next
+                          </button>
+                        </div>
                       </div>
                     )}
                   </div>

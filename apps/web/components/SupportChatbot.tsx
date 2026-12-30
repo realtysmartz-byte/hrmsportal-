@@ -192,254 +192,258 @@ export function SupportChatbot() {
             type="button"
             onClick={() => setIsOpen(!isOpen)}
             aria-label="Open Help Assistant"
-            style={{
-              backgroundColor: isOpen ? "var(--active)" : "var(--card)",
-              color: isOpen ? "var(--accent)" : "var(--ink)",
-              borderColor: isOpen ? "var(--accent)" : "var(--line)",
-            }}
-            className={cn(
-              "pointer-events-auto flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold shadow-md transition-all hover:scale-105 active:scale-95",
-              isOpen && "ring-1 ring-[var(--accent)]"
-            )}
+          style={{
+            backgroundColor: isOpen ? "var(--active)" : "var(--card)",
+            color: isOpen ? "var(--accent)" : "var(--ink)",
+            borderColor: isOpen ? "var(--accent)" : "var(--line)",
+          }}
+          className={cn(
+            "pointer-events-auto flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold shadow-md transition-all hover:scale-105 active:scale-95",
+            isOpen && "ring-1 ring-[var(--accent)]"
+          )}
           >
-            <HelpCircle className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
-            <span>Help</span>
-          </button>
-        </div>
+          <HelpCircle className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
+          <span>Help</span>
+        </button>
       </div>
+    </div >
 
-      {/* 
+    {/* 
         Background Backdrop: Blocks clicks and touch scrolling behind the dialog
       */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] touch-none overscroll-none transition-opacity"
-          onClick={() => setIsOpen(false)}
-          onTouchMove={(e) => {
-            if (e.cancelable) e.preventDefault();
-          }}
-          aria-hidden="true"
-        />
-      )}
+  {
+    isOpen && (
+      <div
+        className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] touch-none overscroll-none transition-opacity"
+        onClick={() => setIsOpen(false)}
+        onTouchMove={(e) => {
+          if (e.cancelable) e.preventDefault();
+        }}
+        aria-hidden="true"
+      />
+    )
+  }
 
-      {/* 
+  {/* 
         Chatbot Dialog: Clean, responsive, compact window anchored above navigation
       */}
-      {isOpen && (
-          <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] left-0 right-0 max-w-[430px] mx-auto pointer-events-none z-50 px-2.5 flex justify-end">
-            <div
-              ref={dialogRef}
-              role="dialog"
-              aria-labelledby="support-dialog-title"
-              style={{
-                maxHeight: "min(490px, 72vh)",
-                backgroundColor: "var(--card)",
-                borderColor: "var(--line)",
-                color: "var(--ink)",
-              }}
-              className="pointer-events-auto w-full max-w-[360px] rounded-[10px] border shadow-2xl overflow-hidden overscroll-contain animate-in fade-in slide-in-from-bottom-2 duration-150 flex flex-col"
+  {
+    isOpen && (
+      <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] left-0 right-0 max-w-[430px] mx-auto pointer-events-none z-50 px-2.5 flex justify-end">
+        <div
+          ref={dialogRef}
+          role="dialog"
+          aria-labelledby="support-dialog-title"
+          style={{
+            maxHeight: "min(490px, 72vh)",
+            backgroundColor: "var(--card)",
+            borderColor: "var(--line)",
+            color: "var(--ink)",
+          }}
+          className="pointer-events-auto w-full max-w-[360px] rounded-[10px] border shadow-2xl overflow-hidden overscroll-contain animate-in fade-in slide-in-from-bottom-2 duration-150 flex flex-col"
+        >
+          {/* Header */}
+          <div
+            style={{ backgroundColor: "var(--soft)", borderColor: "var(--line)" }}
+            className="flex items-center justify-between border-b px-3.5 py-2.5 select-none"
+          >
+            <div className="flex items-center gap-2">
+              <div
+                style={{ backgroundColor: "var(--active)", borderColor: "var(--line)", color: "var(--accent)" }}
+                className="flex h-6 w-6 items-center justify-center rounded-full border"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+              </div>
+              <div>
+                <h3 id="support-dialog-title" className="text-xs font-bold leading-tight" style={{ color: "var(--ink)" }}>
+                  Help Assistant
+                </h3>
+                <p className="text-[10px] flex items-center gap-1" style={{ color: "var(--muted)" }}>
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: "var(--ok)" }} /> Operational Support
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              className="rounded p-1 transition-colors hover:opacity-80"
+              style={{ color: "var(--muted)" }}
+              aria-label="Close Assistant"
             >
-                  {/* Header */}
-                  <div
-                    style={{ backgroundColor: "var(--soft)", borderColor: "var(--line)" }}
-                    className="flex items-center justify-between border-b px-3.5 py-2.5 select-none"
-                  >
-                    <div className="flex items-center gap-2">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Scrollable Conversation Content */}
+          <div
+            ref={scrollRef}
+            className="flex flex-col gap-3 p-3 overflow-y-auto overscroll-contain"
+            style={{
+              maxHeight: "calc(min(490px, 72vh) - 50px)",
+              touchAction: "pan-y",
+              WebkitOverflowScrolling: "touch",
+            }}
+          >
+            {/* Greeting */}
+            <div className="flex gap-2 items-start">
+              <div
+                style={{ backgroundColor: "var(--active)", color: "var(--accent)" }}
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
+              >
+                RS
+              </div>
+              <div
+                style={{ backgroundColor: "var(--soft)", borderColor: "var(--line)", color: "var(--ink)" }}
+                className="rounded-[8px] rounded-tl-none p-2.5 text-xs border leading-relaxed"
+              >
+                Hello! How can we assist you today? Please choose an issue below or submit your details.
+              </div>
+            </div>
+
+            {/* Success State */}
+            {isSuccess ? (
+              <div className="flex flex-col gap-2 rounded-[6px] border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-800 dark:text-emerald-200">
+                <div className="flex items-center gap-2 font-bold text-sm">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                  Request Submitted Successfully
+                </div>
+                <p className="text-[11px] leading-relaxed">
+                  Your issue report has been logged and forwarded directly to the operations team with your profile details. A representative will review this shortly.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  style={{ backgroundColor: "var(--card)", borderColor: "var(--line)", color: "var(--ink)" }}
+                  className="mt-1 flex items-center justify-center gap-1.5 rounded-[4px] border py-1.5 px-3 text-xs font-semibold hover:opacity-90 transition-opacity"
+                >
+                  <RefreshCw className="h-3 w-3" /> Submit Another Request
+                </button>
+              </div>
+            ) : !selectedIssue ? (
+              /* Issue Options List */
+              <div className="flex flex-col gap-1.5 pt-1">
+                <p className="text-[11px] font-semibold px-1" style={{ color: "var(--muted)" }}>
+                  Select a category:
+                </p>
+                {COMMON_ISSUES.map((issue) => {
+                  const Icon = issue.icon;
+                  return (
+                    <button
+                      key={issue.id}
+                      type="button"
+                      onClick={() => handleSelectIssue(issue)}
+                      style={{ backgroundColor: "var(--card)", borderColor: "var(--line)" }}
+                      className="group flex items-start gap-2.5 rounded-[6px] border p-2 text-left transition-all hover:scale-[1.01] active:scale-[0.99]"
+                    >
                       <div
-                        style={{ backgroundColor: "var(--active)", borderColor: "var(--line)", color: "var(--accent)" }}
-                        className="flex h-6 w-6 items-center justify-center rounded-full border"
+                        style={{ backgroundColor: "var(--soft)", color: "var(--accent)" }}
+                        className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] transition-colors"
                       >
-                        <Sparkles className="h-3.5 w-3.5" />
+                        <Icon className="h-3.5 w-3.5" />
                       </div>
-                      <div>
-                        <h3 id="support-dialog-title" className="text-xs font-bold leading-tight" style={{ color: "var(--ink)" }}>
-                          Help Assistant
-                        </h3>
-                        <p className="text-[10px] flex items-center gap-1" style={{ color: "var(--muted)" }}>
-                          <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: "var(--ok)" }} /> Operational Support
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-semibold leading-snug" style={{ color: "var(--ink)" }}>
+                          {issue.label}
+                        </p>
+                        <p className="text-[10px] leading-tight truncate" style={{ color: "var(--muted)" }}>
+                          {issue.shortDesc}
                         </p>
                       </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setIsOpen(false)}
-                      className="rounded p-1 transition-colors hover:opacity-80"
-                      style={{ color: "var(--muted)" }}
-                      aria-label="Close Assistant"
-                    >
-                      <X className="h-4 w-4" />
                     </button>
+                  );
+                })}
+              </div>
+            ) : (
+              /* Issue Detail & Form */
+              <form onSubmit={handleSubmit} className="flex flex-col gap-2.5 pt-1">
+                <div className="flex justify-end">
+                  <div
+                    style={{ backgroundColor: "var(--accent)", color: "var(--accent-ink)" }}
+                    className="rounded-[8px] rounded-tr-none px-3 py-1.5 text-xs font-semibold"
+                  >
+                    {selectedIssue.label}
                   </div>
+                </div>
 
-                        {/* Scrollable Conversation Content */}
-                        <div
-                          ref={scrollRef}
-                          className="flex flex-col gap-3 p-3 overflow-y-auto overscroll-contain"
-                          style={{
-                            maxHeight: "calc(min(490px, 72vh) - 50px)",
-                            touchAction: "pan-y",
-                            WebkitOverflowScrolling: "touch",
-                          }}
-                        >
-                          {/* Greeting */}
-                          <div className="flex gap-2 items-start">
-                            <div
-                              style={{ backgroundColor: "var(--active)", color: "var(--accent)" }}
-                              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
-                            >
-                              RS
-                            </div>
-                <div
-                              style={{ backgroundColor: "var(--soft)", borderColor: "var(--line)", color: "var(--ink)" }}
-                              className="rounded-[8px] rounded-tl-none p-2.5 text-xs border leading-relaxed"
-                            >
-                            Hello! How can we assist you today? Please choose an issue below or submit your details.
-                          </div>
-                        </div>
+                {/* Instant Troubleshooting Hint */}
+                <div className="flex gap-2 items-start">
+                  <div
+                    style={{ backgroundColor: "var(--active)", color: "var(--accent)" }}
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
+                  >
+                    RS
+                  </div>
+                  <div
+                    style={{ backgroundColor: "var(--soft)", borderColor: "var(--line)", color: "var(--ink)" }}
+                    className="rounded-[8px] rounded-tl-none p-2.5 text-[11px] border leading-relaxed"
+                  >
+                    <span className="font-semibold" style={{ color: "var(--accent)" }}>Guidance: </span>
+                    {selectedIssue.tip}
+                  </div>
+                </div>
 
-                                {/* Success State */}
-                                {isSuccess ? (
-                                  <div className="flex flex-col gap-2 rounded-[6px] border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-800 dark:text-emerald-200">
-                                    <div className="flex items-center gap-2 font-bold text-sm">
-                                      <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                                      Request Submitted Successfully
-                                    </div>
-                                    <p className="text-[11px] leading-relaxed">
-                                      Your issue report has been logged and forwarded directly to the operations team with your profile details. A representative will review this shortly.
-                                    </p>
-                                    <button
-                                      type="button"
-                                      onClick={handleReset}
-                                      style={{ backgroundColor: "var(--card)", borderColor: "var(--line)", color: "var(--ink)" }}
-                                      className="mt-1 flex items-center justify-center gap-1.5 rounded-[4px] border py-1.5 px-3 text-xs font-semibold hover:opacity-90 transition-opacity"
-                                    >
-                                      <RefreshCw className="h-3 w-3" /> Submit Another Request
-                                    </button>
-                                  </div>
-                                ) : !selectedIssue ? (
-                                  /* Issue Options List */
-                                  <div className="flex flex-col gap-1.5 pt-1">
-                                    <p className="text-[11px] font-semibold px-1" style={{ color: "var(--muted)" }}>
-                                      Select a category:
-                                    </p>
-                                    {COMMON_ISSUES.map((issue) => {
-                                      const Icon = issue.icon;
-                                      return (
-                                        <button
-                                          key={issue.id}
-                                          type="button"
-                                          onClick={() => handleSelectIssue(issue)}
-                                          style={{ backgroundColor: "var(--card)", borderColor: "var(--line)" }}
-                                          className="group flex items-start gap-2.5 rounded-[6px] border p-2 text-left transition-all hover:scale-[1.01] active:scale-[0.99]"
-                                        >
-                                          <div
-                                            style={{ backgroundColor: "var(--soft)", color: "var(--accent)" }}
-                                            className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] transition-colors"
-                                          >
-                                            <Icon className="h-3.5 w-3.5" />
-                                          </div>
-                                          <div className="flex-1 min-w-0">
-                                            <p className="text-xs font-semibold leading-snug" style={{ color: "var(--ink)" }}>
-                                              {issue.label}
-                                            </p>
-                                            <p className="text-[10px] leading-tight truncate" style={{ color: "var(--muted)" }}>
-                                              {issue.shortDesc}
-                                            </p>
-                                          </div>
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                ) : (
-                                  /* Issue Detail & Form */
-                                  <form onSubmit={handleSubmit} className="flex flex-col gap-2.5 pt-1">
-                                    <div className="flex justify-end">
-                                      <div
-                                        style={{ backgroundColor: "var(--accent)", color: "var(--accent-ink)" }}
-                                        className="rounded-[8px] rounded-tr-none px-3 py-1.5 text-xs font-semibold"
-                                      >
-                                          {selectedIssue.label}
-                                        </div>
-                                      </div>
+                {/* Description Input */}
+                <div className="flex flex-col gap-1 mt-1">
+                  <label htmlFor="support-notes" className="text-[11px] font-semibold" style={{ color: "var(--muted)" }}>
+                    Additional Details (Optional):
+                  </label>
+                  <textarea
+                    id="support-notes"
+                    value={customDetails}
+                    onChange={(e) => setCustomDetails(e.target.value)}
+                    placeholder="Provide any additional context or describe what occurred..."
+                    rows={2}
+                    maxLength={500}
+                    style={{ backgroundColor: "var(--field)", borderColor: "var(--line)", color: "var(--ink)" }}
+                    className="w-full rounded-[4px] border p-2 text-xs placeholder:text-[var(--muted)] focus:outline-none resize-none"
+                  />
+                </div>
 
-                                        {/* Instant Troubleshooting Hint */}
-                                        <div className="flex gap-2 items-start">
-                                          <div
-                                            style={{ backgroundColor: "var(--active)", color: "var(--accent)" }}
-                                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
-                                          >
-                                            RS
-                                          </div>
-                                          <div
-                                            style={{ backgroundColor: "var(--soft)", borderColor: "var(--line)", color: "var(--ink)" }}
-                                            className="rounded-[8px] rounded-tl-none p-2.5 text-[11px] border leading-relaxed"
-                                          >
-                                            <span className="font-semibold" style={{ color: "var(--accent)" }}>Guidance: </span>
-                                            {selectedIssue.tip}
-                                          </div>
-                                        </div>
+                {/* Error Banner */}
+                {errorMsg && (
+                  <div className="flex items-center gap-1.5 rounded-[4px] border border-rose-500/30 bg-rose-500/10 p-2 text-[11px] text-rose-700 dark:text-rose-300">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <span>{errorMsg}</span>
+                  </div>
+                )}
 
-                                          {/* Description Input */}
-                                          <div className="flex flex-col gap-1 mt-1">
-                                            <label htmlFor="support-notes" className="text-[11px] font-semibold" style={{ color: "var(--muted)" }}>
-                                              Additional Details (Optional):
-                                            </label>
-                                            <textarea
-                                              id="support-notes"
-                                              value={customDetails}
-                                              onChange={(e) => setCustomDetails(e.target.value)}
-                                              placeholder="Provide any additional context or describe what occurred..."
-                                              rows={2}
-                                              maxLength={500}
-                                              style={{ backgroundColor: "var(--field)", borderColor: "var(--line)", color: "var(--ink)" }}
-                                              className="w-full rounded-[4px] border p-2 text-xs placeholder:text-[var(--muted)] focus:outline-none resize-none"
-                                            />
-                                          </div>
-
-                                        {/* Error Banner */}
-                                        {errorMsg && (
-                                          <div className="flex items-center gap-1.5 rounded-[4px] border border-rose-500/30 bg-rose-500/10 p-2 text-[11px] text-rose-700 dark:text-rose-300">
-                                            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                                            <span>{errorMsg}</span>
-                                          </div>
-                                        )}
-
-                                            {/* Actions */}
-                                            <div className="flex items-center gap-2 pt-1">
-                                              <button
-                                                type="button"
-                                                onClick={handleReset}
-                                                disabled={isSubmitting}
-                                                style={{ backgroundColor: "var(--card)", borderColor: "var(--line)", color: "var(--muted)" }}
-                                                className="flex-1 flex items-center justify-center gap-1 rounded-[4px] border py-2 px-2 text-xs font-semibold hover:opacity-80 transition-opacity disabled:opacity-50"
-                                              >
-                                                <ChevronLeft className="h-3 w-3" /> Back
-                                              </button>
-                                              <button
-                                                type="submit"
-                                                disabled={isSubmitting}
-                                                style={{ backgroundColor: "var(--accent)", color: "var(--accent-ink)" }}
-                                                className="flex-[2] flex items-center justify-center gap-1.5 rounded-[4px] py-2 px-3 text-xs font-bold hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-50 shadow-sm"
-                                              >
-                                                {isSubmitting ? (
-                                                  <>
-                                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                                    <span>Submitting...</span>
-                                                  </>
-                                                ) : (
-                                                  <>
-                                                    <Send className="h-3.5 w-3.5" />
-                                                    <span>Submit Request</span>
-                                                  </>
-                                                )}
-                                              </button>
-                                            </div>
-                                      </form>
-              )}
-                                    </div>
-                                  </div>
+                {/* Actions */}
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    disabled={isSubmitting}
+                    style={{ backgroundColor: "var(--card)", borderColor: "var(--line)", color: "var(--muted)" }}
+                    className="flex-1 flex items-center justify-center gap-1 rounded-[4px] border py-2 px-2 text-xs font-semibold hover:opacity-80 transition-opacity disabled:opacity-50"
+                  >
+                    <ChevronLeft className="h-3 w-3" /> Back
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    style={{ backgroundColor: "var(--accent)", color: "var(--accent-ink)" }}
+                    className="flex-[2] flex items-center justify-center gap-1.5 rounded-[4px] py-2 px-3 text-xs font-bold hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-50 shadow-sm"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <span>Submitting...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="h-3.5 w-3.5" />
+                        <span>Submit Request</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         </div>
-      )}
+      </div>
+    )
+  }
                       </>
                       );
 }

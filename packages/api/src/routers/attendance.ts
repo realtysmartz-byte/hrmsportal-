@@ -2253,7 +2253,9 @@ export const attendanceRouter = router({
 
       let quotaAfter = MONTHLY_REGULARISATION_LIMIT;
       try {
+        const regLockKey = `att_reg:${employeeId}:${reqYear}-${reqMonth}`;
         quotaAfter = await ctx.prisma.$transaction(async (tx) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${regLockKey}))`;
           const existingForDate = await tx.$queryRaw<Array<{ id: string; status: string }>>`
             SELECT id, status
             FROM attendance_regularisations

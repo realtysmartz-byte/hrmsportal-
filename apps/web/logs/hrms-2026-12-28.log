@@ -51249,3 +51249,663 @@ Require stack:
 [2026-12-28 11:11:31.357 IST] [ERROR]  ⨯ unhandledRejection:  Error: ENOENT: no such file or directory, stat 'D:\Realty Smartz\Realty HRMS Portal\apps\web\.next\cache\webpack\client-development\5.pack.gz'
 [2026-12-28 11:11:31.357 IST] [ERROR]  ⨯ unhandledRejection:  Error: ENOENT: no such file or directory, stat 'D:\Realty Smartz\Realty HRMS Portal\apps\web\.next\cache\webpack\client-development\5.pack.gz'
 [2026-12-28 11:11:31.357 IST] [ERROR]  ⨯ unhandledRejection:  Error: ENOENT: no such file or directory, stat 'D:\Realty Smartz\Realty HRMS Portal\apps\web\.next\cache\webpack\client-development\5.pack.gz'
+[2026-12-28 13:59:42.754 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 13:59:42.759 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 13:59:42.761 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 13:59:42.760 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 13:59:42.765 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 13:59:42.763 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 13:59:42.767 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 13:59:42.770 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 13:59:42.772 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 13:59:42.773 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 13:59:42.766 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 13:59:42.775 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 13:59:42.776 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 13:59:42.771 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 13:59:42.777 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:04.328 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:04.330 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:04.330 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:04.330 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:04.331 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:04.330 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:04.331 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:04.331 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:04.331 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:04.332 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:04.332 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:04.332 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:04.332 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:04.333 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:04.332 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:54.668 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:54.669 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:54.669 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:54.669 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:54.669 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:54.669 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:54.669 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:54.669 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:54.669 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:54.669 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:54.669 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:54.669 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:54.669 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:54.669 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 15:34:54.669 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 18:18:00.754 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 18:18:00.758 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 18:18:00.759 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 18:18:00.760 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 18:18:00.761 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 18:18:00.762 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 18:18:00.763 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 18:18:00.764 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 18:18:00.766 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 18:18:00.765 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 18:18:00.767 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 18:18:00.767 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 18:18:00.769 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 18:18:00.768 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)
+[2026-12-28 18:18:00.765 IST] [ERROR] [ensureAutoPunchOut] Error running auto punch-out: PrismaClientKnownRequestError: 
+Invalid `prisma.attendanceLog.findMany()` invocation:
+
+
+Can't reach database server at `aws-0-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-0-ap-south-1.pooler.supabase.com:6543`.
+    at ei.handleRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:7268)
+    at ei.handleAndLogRequestError (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6593)
+    at ei.request (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:121:6300)
+    at async a (D:\Realty Smartz\Realty HRMS Portal\node_modules\@prisma\client\runtime\library.js:130:9551)
+    at async ensureAutoPunchOut (webpack-internal:///(instrument)/../../packages/api/src/lib/attendance-auto.ts:42:30)

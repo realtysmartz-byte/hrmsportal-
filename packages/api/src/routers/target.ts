@@ -15,6 +15,12 @@ import { hasModulePermission } from "../lib/permissions";
 import { getHolidaysForOrg } from "./holiday";
 import { sendEmployeePushNotification } from "../lib/push-notify";
 import { sendMail, notifyTargetAssigned, notifyTargetUpdated } from "../lib/email";
+import {
+  ensureCurrentMonthRolloverIfEnabled,
+  getTargetRolloverSettings,
+  rolloverMonthlyTargets,
+  setTargetAutoRollover,
+} from "../lib/target-rollover";
 
 /**
  * Calculates real-time 10% Discipline (Attendance & Punctuality) Score
@@ -694,6 +700,10 @@ export const targetRouter = router({
     )
     .query(async ({ ctx, input }) => {
       const orgId = ctx.session.user.organizationId || "org_default_realty";
+      const istNow = getISTDateParts(new Date());
+      if (!input?.year || (input.year === istNow.year && (!input.month || input.month === istNow.month))) {
+        await ensureCurrentMonthRolloverIfEnabled(ctx.prisma, orgId);
+      }
 
       const where: any = {
         organizationId: orgId,
@@ -1628,6 +1638,7 @@ export const targetRouter = router({
   myTargets: protectedProcedure.query(async ({ ctx }) => {
     const employeeId = ctx.session.user.id;
     const orgId = ctx.session.user.organizationId || "org_default_realty";
+    await ensureCurrentMonthRolloverIfEnabled(ctx.prisma, orgId);
     const directReportsCount = await ctx.prisma.employee.count({
       where: { managerId: employeeId, status: { in: ["ACTIVE", "ON_LEAVE"] } },
     });
@@ -2742,6 +2753,174 @@ export const targetRouter = router({
         employeeName: `${target.employee.firstName} ${target.employee.lastName}`,
         month,
         year,
+      };
+    }),
+
+  getRolloverConfig: performanceManageProcedure.query(async ({ ctx }) => {
+    const orgId = ctx.session.user.organizationId || "org_default_realty";
+    return getTargetRolloverSettings(ctx.prisma, orgId);
+  }),
+
+  setAutoRollover: performanceManageProcedure
+    .input(z.object({ enabled: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      const orgId = ctx.session.user.organizationId || "org_default_realty";
+      return setTargetAutoRollover(ctx.prisma, orgId, input.enabled);
+    }),
+
+  cloneTargetsToMonth: performanceManageProcedure
+    .input(
+      z.object({
+        sourceYear: z.number().int().min(2020).max(2100),
+        sourceMonth: z.number().int().min(1).max(12),
+        targetYear: z.number().int().min(2020).max(2100),
+        targetMonth: z.number().int().min(1).max(12),
+        employeeIds: z.array(z.string().min(1)).optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (input.sourceYear === input.targetYear && input.sourceMonth === input.targetMonth) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Source month and target month must be different.",
+        });
+      }
+      const orgId = ctx.session.user.organizationId || "org_default_realty";
+      const result = await rolloverMonthlyTargets(ctx.prisma, {
+        organizationId: orgId,
+        sourceYear: input.sourceYear,
+        sourceMonth: input.sourceMonth,
+        targetYear: input.targetYear,
+        targetMonth: input.targetMonth,
+        createdById: ctx.session.user.id,
+        employeeIds: input.employeeIds,
+      });
+
+      return {
+        success: true,
+        ...result,
+        message:
+          result.createdCount > 0
+            ? `Copied ${result.createdCount} target sheet${result.createdCount === 1 ? "" : "s"} (${result.skippedCount} already existed).`
+            : `All ${result.skippedCount} active targets already exist for the selected month.`,
+      };
+    }),
+
+  getCalendarReport: performanceManageProcedure
+    .input(
+      z.object({
+        year: z.number().int().min(2020).max(2100),
+        month: z.number().int().min(1).max(12),
+        companyName: z.string().optional(),
+        departmentId: z.string().optional(),
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      const orgId = ctx.session.user.organizationId || "org_default_realty";
+      const monthStart = new Date(Date.UTC(input.year, input.month - 1, 1, 0, 0, 0, 0));
+      const monthEnd = new Date(Date.UTC(input.year, input.month, 0, 23, 59, 59, 999));
+      const daysInMonth = new Date(Date.UTC(input.year, input.month, 0)).getUTCDate();
+
+      const activities = await ctx.prisma.targetActivity.findMany({
+        where: {
+          activityDate: { gte: monthStart, lte: monthEnd },
+          target: {
+            organizationId: orgId,
+            ...(input.companyName && input.companyName !== "ALL"
+              ? { companyName: input.companyName }
+              : {}),
+          },
+          employee: {
+            status: { in: ["ACTIVE", "ON_LEAVE"] },
+            role: { notIn: ["ADMIN", "HR"] },
+            ...(input.departmentId && input.departmentId !== "ALL"
+              ? { departmentId: input.departmentId }
+              : {}),
+          },
+        },
+        include: {
+          employee: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              employeeCode: true,
+              companyName: true,
+              department: { select: { name: true } },
+              designation: { select: { title: true } },
+            },
+          },
+          targetItem: { select: { id: true, title: true, unit: true, category: true } },
+          target: { select: { id: true, title: true, companyName: true } },
+        },
+        orderBy: [{ activityDate: "asc" }, { createdAt: "desc" }],
+      });
+
+      const dayBuckets = new Map<
+        string,
+        {
+          date: string;
+          day: number;
+          totalLogs: number;
+          approvedCount: number;
+          pendingCount: number;
+          rejectedCount: number;
+          totalQuantity: number;
+          approvedRevenue: number;
+          employees: Set<string>;
+        }
+      >();
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${input.year}-${String(input.month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        dayBuckets.set(dateStr, {
+          date: dateStr,
+          day: d,
+          totalLogs: 0,
+          approvedCount: 0,
+          pendingCount: 0,
+          rejectedCount: 0,
+          totalQuantity: 0,
+          approvedRevenue: 0,
+          employees: new Set<string>(),
+        });
+      }
+
+      for (const act of activities) {
+        const dateStr = act.activityDate.toISOString().slice(0, 10);
+        const bucket = dayBuckets.get(dateStr);
+        if (!bucket) continue;
+        bucket.totalLogs++;
+        if (act.status === "APPROVED") {
+          bucket.approvedCount++;
+          bucket.totalQuantity += Number(act.quantity || 0);
+          bucket.approvedRevenue += Number(act.revenueAmount || 0);
+        } else if (act.status === "PENDING") {
+          bucket.pendingCount++;
+        } else if (act.status === "REJECTED") {
+          bucket.rejectedCount++;
+        }
+        bucket.employees.add(act.employeeId);
+      }
+
+      const days = Array.from(dayBuckets.values()).map((b) => ({
+        date: b.date,
+        day: b.day,
+        totalLogs: b.totalLogs,
+        approvedCount: b.approvedCount,
+        pendingCount: b.pendingCount,
+        rejectedCount: b.rejectedCount,
+        totalQuantity: Math.round(b.totalQuantity * 100) / 100,
+        approvedRevenue: Math.round(b.approvedRevenue),
+        uniqueEmployees: b.employees.size,
+      }));
+
+      return {
+        year: input.year,
+        month: input.month,
+        daysInMonth,
+        days,
+        activities,
       };
     }),
 });
