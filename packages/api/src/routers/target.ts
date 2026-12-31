@@ -527,8 +527,27 @@ async function syncSingleLeaderTargets(
       employeeId: { in: subordinateIds },
       organizationId: orgId,
     },
-    include: { items: true },
+    include: {
+      items: true,
+      activities: {
+        where: { status: "APPROVED" },
+        include: { targetItem: { select: { id: true, title: true, unit: true } } },
+      },
+    },
   });
+
+  // Detect mid-level managers among subordinates so we only count their own direct activities
+  // (their subordinates are already included via getTeamHierarchyIds, preventing multi-level double-counting).
+  const subManagerRows = await prisma.employee.findMany({
+    where: {
+      organizationId: orgId,
+      managerId: { in: subordinateIds },
+    },
+    select: { managerId: true },
+  });
+  const midManagerSet = new Set<string>(
+    subManagerRows.map((r: any) => r.managerId).filter((id: any): id is string => Boolean(id))
+  );
 
   let syncedCount = 0;
   for (const lt of leaderTargets) {
@@ -547,7 +566,6 @@ async function syncSingleLeaderTargets(
       );
     });
 
-    const memberItems = memberTargets.flatMap((mt: any) => mt.items || []);
     const ownApprovedActs = lt.activities || [];
 
     for (const lItem of lt.items || []) {
@@ -556,93 +574,157 @@ async function syncSingleLeaderTargets(
       const lTitleNorm = (lItem.title || "").toLowerCase().replace(/^team\s+/, "").trim();
 
       let teamSum = 0;
-      for (const mItem of memberItems) {
-        const mBucket = classifyMetricBucket(mItem.title, mItem.unit);
-        const mUnit = (mItem.unit || "").trim().toUpperCase();
-        const mTitleNorm = (mItem.title || "").toLowerCase().replace(/^team\s+/, "").trim();
-
-        const matches =
-        mTitleNorm === lTitleNorm ||
-          Boolean(lBucket && mBucket && lBucket === mBucket);
-
-        if (matches) {
-          teamSum += Number(mItem.achievedValue || 0);
+      for (const mt of memberTargets) {
+        if (midManagerSet.has(mt.employeeId)) {
+          // Mid-level manager: count only their own directly approved activities
+          for (const act of mt.activities || []) {
+            const revAmt = Number(act.revenueAmount || 0);
+            const actTitleNorm = (act.targetItem?.title || act.title || "")
+              .toLowerCase()
+              .replace(/^team\s+/, "")
+              .replace(/\s*-\s*update$/i, "")
+              .trim();
+            const actBucket = classifyActivityBucket(act);
+            const actUnit = (act.targetItem?.unit || "").trim().toUpperCase();
+            if (lUnit === "INR" || lBucket === "REVENUE") {
+              if (revAmt > 0) teamSum += revAmt;
+              else if (actUnit === "INR") teamSum += Number(act.quantity || 0);
+            } else if (
+              (actTitleNorm && actTitleNorm === lTitleNorm) ||
+              (lBucket && actBucket === lBucket)
+            ) {
+              teamSum += Number(act.quantity || 0);
+            }
+          }
+          continue;
         }
-      }
 
-      // Include leader's own directly approved submissions matching this deliverable
-      let ownSum = 0;
-      for (const act of ownApprovedActs) {
-        const revAmt = Number(act.revenueAmount || 0);
-        if (act.targetItemId === lItem.id) {
-          ownSum += lUnit === "INR" && revAmt > 0 && Number(act.quantity || 0) <= 1
-            ? revAmt
-            : Number(act.quantity || 0);
-        } else if (!act.targetItemId) {
-          const actBucket = classifyActivityBucket(act);
-          if (lUnit === "INR" && revAmt > 0) {
-            ownSum += revAmt;
-          } else if (lBucket && actBucket === lBucket) {
-            ownSum += Number(act.quantity || 0);
+        const mtItems = mt.items || [];
+        let matchedItemSum = 0;
+        let matchedAnyItem = false;
+        for (const mItem of mtItems) {
+          const mBucket = classifyMetricBucket(mItem.title, mItem.unit);
+          const mTitleNorm = (mItem.title || "").toLowerCase().replace(/^team\s+/, "").trim();
+
+          const matches =
+            mTitleNorm === lTitleNorm ||
+            Boolean(lBucket && mBucket && lBucket === mBucket);
+
+          if (matches) {
+            matchedAnyItem = true;
+            matchedItemSum += Number(mItem.achievedValue || 0);
           }
         }
+
+        if ((lUnit === "INR" || lBucket === "REVENUE") && (!matchedAnyItem || matchedItemSum === 0)) {
+          // Fallback to booking/activity revenue on leaf members who don't have a separate INR target item
+          const ownRev = Number(mt.currentRevenue || 0);
+          if (ownRev > 0) {
+            teamSum += ownRev;
+            continue;
+          }
+        }
+
+        teamSum += matchedItemSum;
       }
 
-      const nextAchieved = Math.round((teamSum + ownSum) * 100) / 100;
-      if (Math.abs(nextAchieved - Number(lItem.achievedValue || 0)) > 0.001) {
-        await prisma.targetItem.update({
-          where: { id: lItem.id },
-          data: { achievedValue: nextAchieved },
-        });
-      }
-    }
-
-    // Also sync parent currentVisits, currentBookings, currentRevenue
-    let sumVisits = 0;
-    let sumBookings = 0;
-    let sumRevenue = 0;
-    for (const mt of memberTargets) {
-      const mItems = mt.items || [];
-      const itemVisits = mItems
-        .filter((i: any) => classifyMetricBucket(i.title, i.unit) === "VISIT")
-        .reduce((s: number, i: any) => s + Number(i.achievedValue || 0), 0);
-      const itemBookings = mItems
-        .filter((i: any) => classifyMetricBucket(i.title, i.unit) === "BOOKING")
-        .reduce((s: number, i: any) => s + Number(i.achievedValue || 0), 0);
-      const itemRev = mItems
-        .filter((i: any) => (i.unit || "").trim().toUpperCase() === "INR")
-        .reduce((s: number, i: any) => s + Number(i.achievedValue || 0), 0);
-
-      sumVisits += Number(mt.currentVisits || itemVisits || 0);
-      sumBookings += Number(mt.currentBookings || itemBookings || 0);
-      sumRevenue += Number(mt.currentRevenue || itemRev || 0);
-    }
+    // Include leader's own directly approved submissions matching this deliverable
+    let ownSum = 0;
     for (const act of ownApprovedActs) {
-      if (act.activityType === "SITE_VISIT") sumVisits += Number(act.quantity || 1);
-      if (act.activityType === "BOOKING") sumBookings += Number(act.quantity || 1);
-      sumRevenue += Number(act.revenueAmount || 0);
+      const revAmt = Number(act.revenueAmount || 0);
+      if (act.targetItemId === lItem.id) {
+        ownSum += lUnit === "INR" && revAmt > 0 && Number(act.quantity || 0) <= 1
+          ? revAmt
+          : Number(act.quantity || 0);
+      } else if (!act.targetItemId) {
+        const actBucket = classifyActivityBucket(act);
+        if (lUnit === "INR" && revAmt > 0) {
+          ownSum += revAmt;
+        } else if (lBucket && actBucket === lBucket) {
+          ownSum += Number(act.quantity || 0);
+        }
+      }
     }
 
-    await prisma.employeeTarget.update({
-      where: { id: lt.id },
-      data: {
-        currentVisits: Math.round(sumVisits),
-        currentBookings: Math.round(sumBookings),
-        currentRevenue: Math.round(sumRevenue * 100) / 100,
-      },
-    });
-    syncedCount++;
+    const nextAchieved = Math.round((teamSum + ownSum) * 100) / 100;
+    if (Math.abs(nextAchieved - Number(lItem.achievedValue || 0)) > 0.001) {
+      await prisma.targetItem.update({
+        where: { id: lItem.id },
+        data: { achievedValue: nextAchieved },
+      });
+    }
   }
-  return syncedCount;
+
+  // Also sync parent currentVisits, currentBookings, currentRevenue without double-counting mid-level leaders
+  let sumVisits = 0;
+  let sumBookings = 0;
+  let sumRevenue = 0;
+  for (const mt of memberTargets) {
+    if (midManagerSet.has(mt.employeeId)) {
+      for (const act of mt.activities || []) {
+        if (act.activityType === "SITE_VISIT") sumVisits += Number(act.quantity || 1);
+        if (act.activityType === "BOOKING") sumBookings += Number(act.quantity || 1);
+        const isInrAct = (act.targetItem?.unit || "").trim().toUpperCase() === "INR";
+        const actRev = Number(act.revenueAmount || 0);
+        sumRevenue += isInrAct && actRev === 0 ? Number(act.quantity || 0) : actRev;
+      }
+      continue;
+    }
+
+    const mItems = mt.items || [];
+    const itemVisits = mItems
+      .filter((i: any) => classifyMetricBucket(i.title, i.unit) === "VISIT")
+      .reduce((s: number, i: any) => s + Number(i.achievedValue || 0), 0);
+    const itemBookings = mItems
+      .filter((i: any) => classifyMetricBucket(i.title, i.unit) === "BOOKING")
+      .reduce((s: number, i: any) => s + Number(i.achievedValue || 0), 0);
+    const itemRev = mItems
+      .filter((i: any) => (i.unit || "").trim().toUpperCase() === "INR")
+      .reduce((s: number, i: any) => s + Number(i.achievedValue || 0), 0);
+
+    sumVisits += Number(mt.currentVisits || itemVisits || 0);
+    sumBookings += Number(mt.currentBookings || itemBookings || 0);
+    sumRevenue += Number(mt.currentRevenue || itemRev || 0);
+  }
+  for (const act of ownApprovedActs) {
+    if (act.activityType === "SITE_VISIT") sumVisits += Number(act.quantity || 1);
+    if (act.activityType === "BOOKING") sumBookings += Number(act.quantity || 1);
+    sumRevenue += Number(act.revenueAmount || 0);
+  }
+
+  await prisma.employeeTarget.update({
+    where: { id: lt.id },
+    data: {
+      currentVisits: Math.round(sumVisits),
+      currentBookings: Math.round(sumBookings),
+      currentRevenue: Math.round(sumRevenue * 100) / 100,
+    },
+  });
+  syncedCount++;
 }
+return syncedCount;
+  }
 
 async function syncTeamLeaderChainFromMember(
   prisma: any,
   memberEmployeeId: string,
   organizationId?: string | null,
-  periodFilter?: { month?: number | null; year?: number | null }
+  periodFilter?: { month?: number | null; year?: number | null; startDate?: Date; endDate?: Date }
 ): Promise<void> {
   const orgId = organizationId || "org_default_realty";
+  let resolvedFilter: { month?: number | null; year?: number | null } | undefined = periodFilter
+    ? { month: periodFilter.month, year: periodFilter.year }
+    : undefined;
+  if (periodFilter?.startDate && periodFilter?.endDate && periodFilter.year) {
+    const eff = resolveEffectiveTargetPeriod({
+      month: periodFilter.month ?? null,
+      year: periodFilter.year,
+      startDate: periodFilter.startDate,
+      endDate: periodFilter.endDate,
+    });
+    resolvedFilter = { month: eff.effectiveMonth, year: eff.effectiveYear };
+  }
+
   let curId: string | null = memberEmployeeId;
   const visited = new Set<string>([memberEmployeeId]);
   for (let depth = 0; depth < 6 && curId; depth++) {
@@ -653,7 +735,7 @@ async function syncTeamLeaderChainFromMember(
     const mgrId: string | null | undefined = emp?.managerId;
     if (!mgrId || visited.has(mgrId)) break;
     visited.add(mgrId);
-    await syncSingleLeaderTargets(prisma, mgrId, orgId, periodFilter);
+    await syncSingleLeaderTargets(prisma, mgrId, orgId, resolvedFilter);
     curId = mgrId;
   }
 }
@@ -887,452 +969,448 @@ export const targetRouter = router({
       const uniqueMgrIds = Array.from(
         new Set(mgrRows.map((m) => m.managerId).filter((id): id is string => Boolean(id)))
       );
-      if (uniqueMgrIds.length > 0) {
-        await Promise.all(
-          uniqueMgrIds.map((mgrId) =>
-            syncSingleLeaderTargets(ctx.prisma, mgrId, orgId, {
-              year: input?.year ?? null,
-              month: input?.month ?? null,
-            })
-          )
-        );
+      for (const mgrId of uniqueMgrIds) {
+        await syncSingleLeaderTargets(ctx.prisma, mgrId, orgId, {
+          year: input?.year ?? null,
+          month: input?.month ?? null,
+        });
       }
 
-      const targets = await ctx.prisma.employeeTarget.findMany({
-        where,
-        include: {
-          employee: {
-            select: {
-              id: true,
-              firstName: true,
-              lastName: true,
-              email: true,
-              status: true,
-              employeeCode: true,
-              companyName: true,
-              managerId: true,
-              manager: {
-                select: {
-                  id: true,
-                  firstName: true,
-                  lastName: true,
-                  employeeCode: true,
-                  designation: { select: { title: true } },
+        const targets = await ctx.prisma.employeeTarget.findMany({
+          where,
+          include: {
+            employee: {
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                email: true,
+                status: true,
+                employeeCode: true,
+                companyName: true,
+                managerId: true,
+                manager: {
+                  select: {
+                    id: true,
+                    firstName: true,
+                    lastName: true,
+                    employeeCode: true,
+                    designation: { select: { title: true } },
+                  },
                 },
-              },
-              directReports: {
-                select: {
-                  id: true,
-                  firstName: true,
-                  lastName: true,
-                  status: true,
-                  employeeCode: true,
-                  companyName: true,
-                  designation: { select: { title: true } },
+                directReports: {
+                  select: {
+                    id: true,
+                    firstName: true,
+                    lastName: true,
+                    status: true,
+                    employeeCode: true,
+                    companyName: true,
+                    designation: { select: { title: true } },
+                  },
                 },
+                department: { select: { id: true, name: true } },
+                designation: { select: { id: true, title: true } },
               },
-              department: { select: { id: true, name: true } },
-              designation: { select: { id: true, title: true } },
+            },
+            items: {
+              orderBy: { createdAt: "asc" },
+            },
+            activities: {
+              include: {
+                targetItem: { select: { id: true, title: true, unit: true } },
+              },
+              orderBy: [{ activityDate: "desc" }, { createdAt: "desc" }],
             },
           },
-          items: {
-            orderBy: { createdAt: "asc" },
-          },
-          activities: {
-            include: {
-              targetItem: { select: { id: true, title: true, unit: true } },
-            },
-            orderBy: [{ activityDate: "desc" }, { createdAt: "desc" }],
-          },
-        },
-        orderBy: [{ year: "desc" }, { month: "desc" }, { createdAt: "desc" }],
-      });
+          orderBy: [{ year: "desc" }, { month: "desc" }, { createdAt: "desc" }],
+        });
 
-      // Compute live scorecard metrics including Discipline 10% for each target
-      const targetsWithScorecard = await Promise.all(
-        targets.map(async (t) => {
-          const {
-            effectiveMonth,
-            effectiveYear,
-            effectiveStartDate,
-            effectiveEndDate,
-          } = resolveEffectiveTargetPeriod(t);
+        // Compute live scorecard metrics including Discipline 10% for each target
+        const targetsWithScorecard = await Promise.all(
+          targets.map(async (t) => {
+            const {
+              effectiveMonth,
+              effectiveYear,
+              effectiveStartDate,
+              effectiveEndDate,
+            } = resolveEffectiveTargetPeriod(t);
 
-          const discipline = await calculateDisciplineScore(
-            ctx.prisma,
-            t.employeeId,
-            effectiveStartDate,
-            effectiveEndDate
-          );
+            const discipline = await calculateDisciplineScore(
+              ctx.prisma,
+              t.employeeId,
+              effectiveStartDate,
+              effectiveEndDate
+            );
 
-          let totalAssignedWeight = 10; // Discipline starts at 10%
-          let totalEarnedScore = discipline.score; // Out of 10
+            let totalAssignedWeight = 10; // Discipline starts at 10%
+            let totalEarnedScore = discipline.score; // Out of 10
 
-          const computedItems = (t.items || []).map((item) => {
-            totalAssignedWeight += item.weightPercent || 0;
-            const targetVal = item.targetValue || 0;
-            const achievedVal = item.achievedValue || 0;
+            const computedItems = (t.items || []).map((item) => {
+              totalAssignedWeight += item.weightPercent || 0;
+              const targetVal = item.targetValue || 0;
+              const achievedVal = item.achievedValue || 0;
 
-            // Pro-rata achievement percentage for this single item (supports >100% overachievement)
-            const itemCompletionRate =
-              targetVal > 0 ? achievedVal / targetVal : 0;
-            const earnedItemScore =
-              Math.round(itemCompletionRate * item.weightPercent * 10) / 10;
-            totalEarnedScore += earnedItemScore;
+              // Pro-rata achievement percentage for this single item (supports >100% overachievement)
+              const itemCompletionRate =
+                targetVal > 0 ? achievedVal / targetVal : 0;
+              const earnedItemScore =
+                Math.round(itemCompletionRate * item.weightPercent * 10) / 10;
+              totalEarnedScore += earnedItemScore;
+
+              return {
+                ...item,
+                itemCompletionRate: Math.round(itemCompletionRate * 100),
+                earnedScore: earnedItemScore,
+              };
+            });
+
+            const finalScore = Math.round(totalEarnedScore * 10) / 10;
+
+            const resolvedCompanyName =
+              t.companyName || t.employee?.companyName || "Realty Smartz";
+
+            // For Team Leaders / Managers, also gather team members' synced activities for this period
+            // so Admin/Performance viewers can see every single entry that rolled up into the leader's metrics.
+            let teamActivities: Array<any> = [];
+            if ((t.employee?.directReports?.length ?? 0) > 0) {
+              const subordinateIds = await getTeamHierarchyIds(ctx.prisma, t.employeeId, orgId);
+              if (subordinateIds.length > 0) {
+                const rawSubActs = await ctx.prisma.targetActivity.findMany({
+                  where: {
+                    employeeId: { in: subordinateIds },
+                    target: { organizationId: orgId },
+                  },
+                  include: {
+                    employee: {
+                      select: {
+                        id: true,
+                        firstName: true,
+                        lastName: true,
+                        status: true,
+                        employeeCode: true,
+                      },
+                    },
+                    target: {
+                      select: {
+                        id: true,
+                        month: true,
+                        year: true,
+                        startDate: true,
+                        endDate: true,
+                      },
+                    },
+                    targetItem: { select: { id: true, title: true, unit: true } },
+                  },
+                  orderBy: [{ activityDate: "desc" }, { createdAt: "desc" }],
+                });
+                teamActivities = rawSubActs.filter((act) => {
+                  if (!act.target) return false;
+                  const actP = resolveEffectiveTargetPeriod(act.target);
+                  if (effectiveYear && actP.effectiveYear && effectiveMonth && actP.effectiveMonth) {
+                    return actP.effectiveYear === effectiveYear && actP.effectiveMonth === effectiveMonth;
+                  }
+                  return (
+                    (act.target.year === t.year && act.target.month === t.month) ||
+                    (new Date(act.target.startDate) <= effectiveEndDate &&
+                      new Date(act.target.endDate) >= effectiveStartDate)
+                  );
+                });
+              }
+            }
 
             return {
-              ...item,
-              itemCompletionRate: Math.round(itemCompletionRate * 100),
-              earnedScore: earnedItemScore,
+              ...t,
+              teamActivities,
+              month: effectiveMonth,
+              year: effectiveYear,
+              companyName: resolvedCompanyName,
+              discipline,
+              items: computedItems,
+              scorecard: {
+                disciplineScore: discipline.score,
+                maxDiscipline: 10,
+                performanceScore: Math.round((finalScore - discipline.score) * 10) / 10,
+                totalScore: finalScore,
+                totalWeight: totalAssignedWeight,
+              },
             };
-          });
+          })
+        );
 
-          const finalScore = Math.round(totalEarnedScore * 10) / 10;
+        // Pending verification count
+        const pendingCount = await ctx.prisma.targetActivity.count({
+          where: {
+            status: "PENDING",
+            target: { organizationId: orgId },
+          },
+        });
 
-          const resolvedCompanyName =
-            t.companyName || t.employee?.companyName || "Realty Smartz";
+        // Company-wise calculations across the 4 companies
+        const TARGET_COMPANIES = [
+          "Realty Smartz",
+          "Smartz Spaces",
+          "EngageXpert",
+          "BuySquad",
+        ] as const;
 
-          // For Team Leaders / Managers, also gather team members' synced activities for this period
-          // so Admin/Performance viewers can see every single entry that rolled up into the leader's metrics.
-          let teamActivities: Array<any> = [];
-          if ((t.employee?.directReports?.length ?? 0) > 0) {
-            const subordinateIds = await getTeamHierarchyIds(ctx.prisma, t.employeeId, orgId);
-            if (subordinateIds.length > 0) {
-              const rawSubActs = await ctx.prisma.targetActivity.findMany({
-                where: {
-                  employeeId: { in: subordinateIds },
-                  target: { organizationId: orgId },
-                },
-                include: {
-                  employee: {
-                    select: {
-                      id: true,
-                      firstName: true,
-                      lastName: true,
-                      status: true,
-                      employeeCode: true,
-                    },
-                  },
-                  target: {
-                    select: {
-                      id: true,
-                      month: true,
-                      year: true,
-                      startDate: true,
-                      endDate: true,
-                    },
-                  },
-                  targetItem: { select: { id: true, title: true, unit: true } },
-                },
-                orderBy: [{ activityDate: "desc" }, { createdAt: "desc" }],
-              });
-              teamActivities = rawSubActs.filter((act) => {
-                if (!act.target) return false;
-                const actP = resolveEffectiveTargetPeriod(act.target);
-                if (effectiveYear && actP.effectiveYear && effectiveMonth && actP.effectiveMonth) {
-                  return actP.effectiveYear === effectiveYear && actP.effectiveMonth === effectiveMonth;
-                }
-                return (
-                  (act.target.year === t.year && act.target.month === t.month) ||
-                  (new Date(act.target.startDate) <= effectiveEndDate &&
-                    new Date(act.target.endDate) >= effectiveStartDate)
-                );
-              });
+        const companyBreakdown = TARGET_COMPANIES.map((company) => {
+          const companyTargets = targetsWithScorecard.filter(
+            (t) => (t.companyName || "Realty Smartz") === company
+          );
+
+          let targetRevenue = 0;
+          let achievedRevenue = 0;
+          let targetVisits = 0;
+          let achievedVisits = 0;
+          let targetBookings = 0;
+          let achievedBookings = 0;
+          let targetCalls = 0;
+          let achievedCalls = 0;
+          let targetLeads = 0;
+          let achievedLeads = 0;
+          let scoreSum = 0;
+
+          for (const ct of companyTargets) {
+            targetRevenue += ct.targetRevenue || 0;
+            achievedRevenue += ct.currentRevenue || 0;
+            targetVisits += ct.targetVisits || 0;
+            achievedVisits += ct.currentVisits || 0;
+            targetBookings += ct.targetBookings || 0;
+            achievedBookings += ct.currentBookings || 0;
+            scoreSum += ct.scorecard.totalScore || 0;
+
+            for (const it of ct.items || []) {
+              const label = ((it.title || "") + " " + (it.category || "")).toLowerCase();
+              if (label.includes("call")) {
+                targetCalls += it.targetValue || 0;
+                achievedCalls += it.achievedValue || 0;
+              } else if (label.includes("lead")) {
+                targetLeads += it.targetValue || 0;
+                achievedLeads += it.achievedValue || 0;
+              }
             }
           }
 
+          const avgScore =
+            companyTargets.length > 0
+              ? Math.round((scoreSum / companyTargets.length) * 10) / 10
+              : 0;
+
+          const revenueProgressPct =
+            targetRevenue > 0
+              ? Math.min(100, Math.round((achievedRevenue / targetRevenue) * 100))
+              : 0;
+
           return {
-            ...t,
-            teamActivities,
-            month: effectiveMonth,
-            year: effectiveYear,
-            companyName: resolvedCompanyName,
-            discipline,
-            items: computedItems,
-            scorecard: {
-              disciplineScore: discipline.score,
-              maxDiscipline: 10,
-              performanceScore: Math.round((finalScore - discipline.score) * 10) / 10,
-              totalScore: finalScore,
-              totalWeight: totalAssignedWeight,
+            companyName: company,
+            targetsCount: companyTargets.length,
+            targetRevenue,
+            achievedRevenue,
+            targetVisits,
+            achievedVisits,
+            targetBookings,
+            achievedBookings,
+            targetCalls,
+            achievedCalls,
+            targetLeads,
+            achievedLeads,
+            avgScore,
+            revenueProgressPct,
+          };
+        });
+
+        // Team Leaders & their team member breakdown
+        const targetByEmpId = new Map<string, any>();
+        for (const t of targetsWithScorecard) {
+          targetByEmpId.set(t.employeeId, t);
+        }
+
+        const targetEmployeeIds = Array.from(targetByEmpId.keys());
+        const activeOrHasTargetFilter = {
+          OR: [
+            { status: { in: ["ACTIVE", "ON_LEAVE"] as ("ACTIVE" | "ON_LEAVE")[] } },
+            ...(targetEmployeeIds.length > 0 ? [{ id: { in: targetEmployeeIds } }] : []),
+          ],
+        };
+
+        const allEmployees = await ctx.prisma.employee.findMany({
+          where: {
+            organizationId: orgId,
+            role: { in: ["EMPLOYEE", "MANAGER"] },
+            ...activeOrHasTargetFilter,
+          },
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            status: true,
+            employeeCode: true,
+            companyName: true,
+            managerId: true,
+            manager: {
+              select: { id: true, firstName: true, lastName: true },
+            },
+            designation: { select: { title: true } },
+            department: { select: { name: true } },
+            directReports: {
+              where: activeOrHasTargetFilter,
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                status: true,
+                employeeCode: true,
+                companyName: true,
+                designation: { select: { title: true } },
+              },
+            },
+          },
+        });
+
+        const tlList = allEmployees.filter((emp) => {
+          const title = (emp.designation?.title || "").toLowerCase();
+          const isTopLeader =
+            title.includes("team leader") ||
+            title.includes("associate director") ||
+            title.includes("dgm") ||
+            title.includes("vice president");
+          const hasReports = emp.directReports && emp.directReports.length > 0;
+          return hasReports || isTopLeader;
+        });
+
+        const teamLeaders = tlList.map((tl) => {
+          const tlTarget = targetByEmpId.get(tl.id);
+          const memberCards = (tl.directReports || []).map((rep) => {
+            const repTarget = targetByEmpId.get(rep.id);
+            return {
+              id: rep.id,
+              name: `${rep.firstName} ${rep.lastName}`.trim(),
+              status: rep.status,
+              employeeCode: rep.employeeCode || "RS",
+              companyName: rep.companyName || tl.companyName || "Realty Smartz",
+              designation: rep.designation?.title || "Executive",
+              hasTarget: !!repTarget,
+              targetId: repTarget?.id,
+              score: repTarget?.scorecard?.totalScore ?? 0,
+              targetRevenue: repTarget?.targetRevenue ?? 0,
+              achievedRevenue: repTarget?.currentRevenue ?? 0,
+              targetVisits: repTarget?.targetVisits ?? 0,
+              achievedVisits: repTarget?.currentVisits ?? 0,
+              targetBookings: repTarget?.targetBookings ?? 0,
+              achievedBookings: repTarget?.currentBookings ?? 0,
+              items: (repTarget?.items ?? []).map((it: any) => ({
+                id: it.id,
+                title: it.title,
+                unit: it.unit || "units",
+                targetValue: Number(it.targetValue || 0),
+                achievedValue: Number(it.achievedValue || 0),
+              })),
+            };
+          });
+
+          const teamTargetRevenue =
+            (tlTarget?.targetRevenue || 0) +
+            memberCards.reduce((acc, m) => acc + m.targetRevenue, 0);
+          const teamAchievedRevenue =
+            (tlTarget?.currentRevenue || 0) +
+            memberCards.reduce((acc, m) => acc + m.achievedRevenue, 0);
+          const teamTargetVisits =
+            (tlTarget?.targetVisits || 0) +
+            memberCards.reduce((acc, m) => acc + m.targetVisits, 0);
+          const teamAchievedVisits =
+            (tlTarget?.currentVisits || 0) +
+            memberCards.reduce((acc, m) => acc + m.achievedVisits, 0);
+          const teamTargetBookings =
+            (tlTarget?.targetBookings || 0) +
+            memberCards.reduce((acc, m) => acc + m.targetBookings, 0);
+          const teamAchievedBookings =
+            (tlTarget?.currentBookings || 0) +
+            memberCards.reduce((acc, m) => acc + m.achievedBookings, 0);
+
+          const sumScore =
+            (tlTarget?.scorecard?.totalScore || 0) +
+            memberCards.reduce((acc, m) => acc + m.score, 0);
+          const totalHeadcount = (tlTarget ? 1 : 0) + memberCards.length;
+          const teamAvgScore =
+            totalHeadcount > 0 ? Math.round((sumScore / totalHeadcount) * 10) / 10 : 0;
+
+          return {
+            id: tl.id,
+            name: `${tl.firstName} ${tl.lastName}`.trim(),
+            employeeCode: tl.employeeCode || "RS",
+            companyName: tl.companyName || "Realty Smartz",
+            managerId: tl.managerId || null,
+            managerName: tl.manager ? `${tl.manager.firstName} ${tl.manager.lastName}`.trim() : null,
+            designation: tl.designation?.title || "Team Leader",
+            department: tl.department?.name || "Sales",
+            memberCount: memberCards.length,
+            members: memberCards,
+            tlTarget,
+            teamStats: {
+              teamTargetRevenue,
+              teamAchievedRevenue,
+              teamTargetVisits,
+              teamAchievedVisits,
+              teamTargetBookings,
+              teamAchievedBookings,
+              teamAvgScore,
+              progressPct:
+                teamTargetRevenue > 0
+                  ? Math.min(100, Math.round((teamAchievedRevenue / teamTargetRevenue) * 100))
+                  : 0,
             },
           };
-        })
-      );
+        });
 
-      // Pending verification count
-      const pendingCount = await ctx.prisma.targetActivity.count({
-        where: {
-          status: "PENDING",
-          target: { organizationId: orgId },
-        },
-      });
+        // Overall aggregates
+        let totalTargetRevenue = 0;
+        let totalAchievedRevenue = 0;
+        let totalTargetVisits = 0;
+        let totalAchievedVisits = 0;
+        let totalTargetBookings = 0;
+        let totalAchievedBookings = 0;
+        let totalIncentivePaid = 0;
+        let sumOfScores = 0;
 
-      // Company-wise calculations across the 4 companies
-      const TARGET_COMPANIES = [
-        "Realty Smartz",
-        "Smartz Spaces",
-        "EngageXpert",
-        "BuySquad",
-      ] as const;
-
-      const companyBreakdown = TARGET_COMPANIES.map((company) => {
-        const companyTargets = targetsWithScorecard.filter(
-          (t) => (t.companyName || "Realty Smartz") === company
-        );
-
-        let targetRevenue = 0;
-        let achievedRevenue = 0;
-        let targetVisits = 0;
-        let achievedVisits = 0;
-        let targetBookings = 0;
-        let achievedBookings = 0;
-        let targetCalls = 0;
-        let achievedCalls = 0;
-        let targetLeads = 0;
-        let achievedLeads = 0;
-        let scoreSum = 0;
-
-        for (const ct of companyTargets) {
-          targetRevenue += ct.targetRevenue || 0;
-          achievedRevenue += ct.currentRevenue || 0;
-          targetVisits += ct.targetVisits || 0;
-          achievedVisits += ct.currentVisits || 0;
-          targetBookings += ct.targetBookings || 0;
-          achievedBookings += ct.currentBookings || 0;
-          scoreSum += ct.scorecard.totalScore || 0;
-
-          for (const it of ct.items || []) {
-            const label = ((it.title || "") + " " + (it.category || "")).toLowerCase();
-            if (label.includes("call")) {
-              targetCalls += it.targetValue || 0;
-              achievedCalls += it.achievedValue || 0;
-            } else if (label.includes("lead")) {
-              targetLeads += it.targetValue || 0;
-              achievedLeads += it.achievedValue || 0;
-            }
+        for (const t of targetsWithScorecard) {
+          totalTargetRevenue += t.targetRevenue || 0;
+          totalAchievedRevenue += t.currentRevenue || 0;
+          totalTargetVisits += t.targetVisits || 0;
+          totalAchievedVisits += t.currentVisits || 0;
+          totalTargetBookings += t.targetBookings || 0;
+          totalAchievedBookings += t.currentBookings || 0;
+          sumOfScores += t.scorecard.totalScore;
+          if (t.isBonusAwarded) {
+            totalIncentivePaid +=
+              (t.incentiveAmount || 0) +
+              ((t.incentivePercent || 0) / 100) * (t.currentRevenue || 0);
           }
         }
 
         const avgScore =
-          companyTargets.length > 0
-            ? Math.round((scoreSum / companyTargets.length) * 10) / 10
-            : 0;
-
-        const revenueProgressPct =
-          targetRevenue > 0
-            ? Math.min(100, Math.round((achievedRevenue / targetRevenue) * 100))
+          targetsWithScorecard.length > 0
+            ? Math.round((sumOfScores / targetsWithScorecard.length) * 10) / 10
             : 0;
 
         return {
-          companyName: company,
-          targetsCount: companyTargets.length,
-          targetRevenue,
-          achievedRevenue,
-          targetVisits,
-          achievedVisits,
-          targetBookings,
-          achievedBookings,
-          targetCalls,
-          achievedCalls,
-          targetLeads,
-          achievedLeads,
-          avgScore,
-          revenueProgressPct,
-        };
-      });
-
-      // Team Leaders & their team member breakdown
-      const targetByEmpId = new Map<string, any>();
-      for (const t of targetsWithScorecard) {
-        targetByEmpId.set(t.employeeId, t);
-      }
-
-      const targetEmployeeIds = Array.from(targetByEmpId.keys());
-      const activeOrHasTargetFilter = {
-        OR: [
-          { status: { in: ["ACTIVE", "ON_LEAVE"] as ("ACTIVE" | "ON_LEAVE")[] } },
-          ...(targetEmployeeIds.length > 0 ? [{ id: { in: targetEmployeeIds } }] : []),
-        ],
-      };
-
-      const allEmployees = await ctx.prisma.employee.findMany({
-        where: {
-          organizationId: orgId,
-          role: { in: ["EMPLOYEE", "MANAGER"] },
-          ...activeOrHasTargetFilter,
-        },
-        select: {
-          id: true,
-          firstName: true,
-          lastName: true,
-          status: true,
-          employeeCode: true,
-          companyName: true,
-          managerId: true,
-          manager: {
-            select: { id: true, firstName: true, lastName: true },
-          },
-          designation: { select: { title: true } },
-          department: { select: { name: true } },
-          directReports: {
-            where: activeOrHasTargetFilter,
-            select: {
-              id: true,
-              firstName: true,
-              lastName: true,
-              status: true,
-              employeeCode: true,
-              companyName: true,
-              designation: { select: { title: true } },
-            },
-          },
-        },
-      });
-
-      const tlList = allEmployees.filter((emp) => {
-        const title = (emp.designation?.title || "").toLowerCase();
-        const isTopLeader =
-          title.includes("team leader") ||
-          title.includes("associate director") ||
-          title.includes("dgm") ||
-          title.includes("vice president");
-        const hasReports = emp.directReports && emp.directReports.length > 0;
-        return hasReports || isTopLeader;
-      });
-
-      const teamLeaders = tlList.map((tl) => {
-        const tlTarget = targetByEmpId.get(tl.id);
-        const memberCards = (tl.directReports || []).map((rep) => {
-          const repTarget = targetByEmpId.get(rep.id);
-          return {
-            id: rep.id,
-            name: `${rep.firstName} ${rep.lastName}`.trim(),
-            status: rep.status,
-            employeeCode: rep.employeeCode || "RS",
-            companyName: rep.companyName || tl.companyName || "Realty Smartz",
-            designation: rep.designation?.title || "Executive",
-            hasTarget: !!repTarget,
-            targetId: repTarget?.id,
-            score: repTarget?.scorecard?.totalScore ?? 0,
-            targetRevenue: repTarget?.targetRevenue ?? 0,
-            achievedRevenue: repTarget?.currentRevenue ?? 0,
-            targetVisits: repTarget?.targetVisits ?? 0,
-            achievedVisits: repTarget?.currentVisits ?? 0,
-            targetBookings: repTarget?.targetBookings ?? 0,
-            achievedBookings: repTarget?.currentBookings ?? 0,
-            items: (repTarget?.items ?? []).map((it: any) => ({
-              id: it.id,
-              title: it.title,
-              unit: it.unit || "units",
-              targetValue: Number(it.targetValue || 0),
-              achievedValue: Number(it.achievedValue || 0),
-            })),
-          };
-        });
-
-        const teamTargetRevenue =
-          (tlTarget?.targetRevenue || 0) +
-          memberCards.reduce((acc, m) => acc + m.targetRevenue, 0);
-        const teamAchievedRevenue =
-          (tlTarget?.currentRevenue || 0) +
-          memberCards.reduce((acc, m) => acc + m.achievedRevenue, 0);
-        const teamTargetVisits =
-          (tlTarget?.targetVisits || 0) +
-          memberCards.reduce((acc, m) => acc + m.targetVisits, 0);
-        const teamAchievedVisits =
-          (tlTarget?.currentVisits || 0) +
-          memberCards.reduce((acc, m) => acc + m.achievedVisits, 0);
-        const teamTargetBookings =
-          (tlTarget?.targetBookings || 0) +
-          memberCards.reduce((acc, m) => acc + m.targetBookings, 0);
-        const teamAchievedBookings =
-          (tlTarget?.currentBookings || 0) +
-          memberCards.reduce((acc, m) => acc + m.achievedBookings, 0);
-
-        const sumScore =
-          (tlTarget?.scorecard?.totalScore || 0) +
-          memberCards.reduce((acc, m) => acc + m.score, 0);
-        const totalHeadcount = (tlTarget ? 1 : 0) + memberCards.length;
-        const teamAvgScore =
-          totalHeadcount > 0 ? Math.round((sumScore / totalHeadcount) * 10) / 10 : 0;
-
-        return {
-          id: tl.id,
-          name: `${tl.firstName} ${tl.lastName}`.trim(),
-          employeeCode: tl.employeeCode || "RS",
-          companyName: tl.companyName || "Realty Smartz",
-          managerId: tl.managerId || null,
-          managerName: tl.manager ? `${tl.manager.firstName} ${tl.manager.lastName}`.trim() : null,
-          designation: tl.designation?.title || "Team Leader",
-          department: tl.department?.name || "Sales",
-          memberCount: memberCards.length,
-          members: memberCards,
-          tlTarget,
-          teamStats: {
-            teamTargetRevenue,
-            teamAchievedRevenue,
-            teamTargetVisits,
-            teamAchievedVisits,
-            teamTargetBookings,
-            teamAchievedBookings,
-            teamAvgScore,
-            progressPct:
-              teamTargetRevenue > 0
-                ? Math.min(100, Math.round((teamAchievedRevenue / teamTargetRevenue) * 100))
-                : 0,
+          targets: targetsWithScorecard,
+          pendingVerificationsCount: pendingCount,
+          companyBreakdown,
+          teamLeaders,
+          summary: {
+            totalTargetRevenue,
+            totalAchievedRevenue,
+            totalTargetVisits,
+            totalAchievedVisits,
+            totalTargetBookings,
+            totalAchievedBookings,
+            totalIncentivePaid,
+            avgScore,
+            totalAssigned: targetsWithScorecard.length,
           },
         };
-      });
-
-      // Overall aggregates
-      let totalTargetRevenue = 0;
-      let totalAchievedRevenue = 0;
-      let totalTargetVisits = 0;
-      let totalAchievedVisits = 0;
-      let totalTargetBookings = 0;
-      let totalAchievedBookings = 0;
-      let totalIncentivePaid = 0;
-      let sumOfScores = 0;
-
-      for (const t of targetsWithScorecard) {
-        totalTargetRevenue += t.targetRevenue || 0;
-        totalAchievedRevenue += t.currentRevenue || 0;
-        totalTargetVisits += t.targetVisits || 0;
-        totalAchievedVisits += t.currentVisits || 0;
-        totalTargetBookings += t.targetBookings || 0;
-        totalAchievedBookings += t.currentBookings || 0;
-        sumOfScores += t.scorecard.totalScore;
-        if (t.isBonusAwarded) {
-          totalIncentivePaid +=
-            (t.incentiveAmount || 0) +
-            ((t.incentivePercent || 0) / 100) * (t.currentRevenue || 0);
-        }
-      }
-
-      const avgScore =
-        targetsWithScorecard.length > 0
-          ? Math.round((sumOfScores / targetsWithScorecard.length) * 10) / 10
-          : 0;
-
-      return {
-        targets: targetsWithScorecard,
-        pendingVerificationsCount: pendingCount,
-        companyBreakdown,
-        teamLeaders,
-        summary: {
-          totalTargetRevenue,
-          totalAchievedRevenue,
-          totalTargetVisits,
-          totalAchievedVisits,
-          totalTargetBookings,
-          totalAchievedBookings,
-          totalIncentivePaid,
-          avgScore,
-          totalAssigned: targetsWithScorecard.length,
-        },
-      };
-    }),
+      }),
 
   getById: protectedProcedure
     .input(z.object({ id: z.string().min(1) }))
@@ -1653,13 +1731,14 @@ export const targetRouter = router({
           await replaceTargetItemsPreservingAchievements(ctx.prisma, target.id, itemsToCreate);
         }
 
+        const targetEff = resolveEffectiveTargetPeriod(target);
         await syncTeamLeaderChainFromMember(ctx.prisma, empId, orgId, {
-          month: target.month,
-          year: target.year,
+          month: targetEff.effectiveMonth,
+          year: targetEff.effectiveYear,
         });
         await syncSingleLeaderTargets(ctx.prisma, empId, orgId, {
-          month: target.month,
-          year: target.year,
+          month: targetEff.effectiveMonth,
+          year: targetEff.effectiveYear,
         });
 
         const periodLabel = target.month ? `${target.month}/${target.year}` : `${target.year}`;
@@ -1744,13 +1823,14 @@ export const targetRouter = router({
         await replaceTargetItemsPreservingAchievements(ctx.prisma, id, items);
       }
 
+      const updatedEff = resolveEffectiveTargetPeriod(updated);
       await syncTeamLeaderChainFromMember(ctx.prisma, existing.employeeId, orgId, {
-        month: updated.month,
-        year: updated.year,
+        month: updatedEff.effectiveMonth,
+        year: updatedEff.effectiveYear,
       });
       await syncSingleLeaderTargets(ctx.prisma, existing.employeeId, orgId, {
-        month: updated.month,
-        year: updated.year,
+        month: updatedEff.effectiveMonth,
+        year: updatedEff.effectiveYear,
       });
 
       // Notify employee of target updates
@@ -2316,6 +2396,8 @@ export const targetRouter = router({
         await syncTeamLeaderChainFromMember(ctx.prisma, target.employeeId, target.organizationId, {
           month: target.month,
           year: target.year,
+          startDate: target.startDate,
+          endDate: target.endDate,
         });
       } else {
         // Notify direct manager & hierarchical Team Leaders in the upline about the pending approval
@@ -2547,7 +2629,12 @@ export const targetRouter = router({
             ctx.prisma,
             empId,
             sampleAct.target.organizationId,
-            { month: sampleAct.target.month, year: sampleAct.target.year }
+            {
+              month: sampleAct.target.month,
+              year: sampleAct.target.year,
+              startDate: sampleAct.target.startDate,
+              endDate: sampleAct.target.endDate,
+            }
           );
         }
       }
@@ -2643,14 +2730,19 @@ export const targetRouter = router({
         });
         const parentTarget = await ctx.prisma.employeeTarget.findUnique({
           where: { id: existing.targetId },
-          select: { employeeId: true, organizationId: true, month: true, year: true },
+          select: { employeeId: true, organizationId: true, month: true, year: true, startDate: true, endDate: true },
         });
         if (parentTarget) {
           await syncTeamLeaderChainFromMember(
             ctx.prisma,
             parentTarget.employeeId,
             parentTarget.organizationId,
-            { month: parentTarget.month, year: parentTarget.year }
+            {
+              month: parentTarget.month,
+              year: parentTarget.year,
+              startDate: parentTarget.startDate,
+              endDate: parentTarget.endDate,
+            }
           );
         }
       }
@@ -2766,7 +2858,12 @@ export const targetRouter = router({
           ctx.prisma,
           activity.target.employeeId,
           activity.target.organizationId,
-          { month: activity.target.month, year: activity.target.year }
+          {
+            month: activity.target.month,
+            year: activity.target.year,
+            startDate: activity.target.startDate,
+            endDate: activity.target.endDate,
+          }
         );
 
         void sendEmployeePushNotification({
@@ -2886,7 +2983,12 @@ export const targetRouter = router({
           ctx.prisma,
           activity.target.employeeId,
           activity.target.organizationId,
-          { month: activity.target.month, year: activity.target.year }
+          {
+            month: activity.target.month,
+            year: activity.target.year,
+            startDate: activity.target.startDate,
+            endDate: activity.target.endDate,
+          }
         );
       }
 

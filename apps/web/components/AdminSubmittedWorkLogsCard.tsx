@@ -215,9 +215,27 @@ export function AdminSubmittedWorkLogsCard({
             All Metrics ({allCombinedActs.length})
           </button>
           {metricPills.map((it) => {
-            const countForItem = allCombinedActs.filter((act: any) =>
+            const matchingActs = allCombinedActs.filter((act: any) =>
               doesActivityMatchMetricItem(act, it)
-            ).length;
+            );
+            const countForItem = matchingActs.length;
+            const totalQty = matchingActs.reduce(
+              (s: number, a: any) => s + Number(a.quantity || 0),
+              0
+            );
+            const isInr = String(it.unit || "").trim().toUpperCase() === "INR";
+            const totalRev = matchingActs.reduce(
+              (s: number, a: any) => s + Number(a.revenueAmount || 0),
+              0
+            );
+            const countDisplay =
+              countForItem === 0
+                ? "0"
+                : isInr && totalRev > 0
+                  ? `${countForItem} · ${formatCurrency(totalRev)}`
+                  : Math.abs(totalQty - countForItem) > 0.01
+                    ? `${countForItem} logs · ${Math.round(totalQty * 100) / 100} qty`
+                    : `${countForItem}`;
             const isActive = selectedMetricItemId === it.id;
             return (
               <button
@@ -230,7 +248,7 @@ export function AdminSubmittedWorkLogsCard({
                     : "bg-indigo-50/60 text-indigo-800 border-indigo-200 hover:bg-indigo-100"
                 }`}
               >
-                {it.title} ({countForItem})
+                {it.title} ({countDisplay})
               </button>
             );
           })}

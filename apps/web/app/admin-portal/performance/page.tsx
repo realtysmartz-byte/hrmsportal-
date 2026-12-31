@@ -1902,20 +1902,20 @@ export default function AdminTargetsPage() {
                   {activeEmployeeTarget.employee.lastName.charAt(0)}
                 </div>
                 <div className="min-w-0">
-                    <h3 className="text-sm font-black text-neutral-900 truncate flex items-center gap-1.5">
-                      <span className="truncate">
-                        {activeEmployeeTarget.employee.firstName} {activeEmployeeTarget.employee.lastName} — Scorecard &amp; Work Logs
-                      </span>
-                      {activeEmployeeTarget.employee.status &&
-                        ["RESIGNED", "TERMINATED", "EXIT"].includes(activeEmployeeTarget.employee.status) && (
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
-                            {activeEmployeeTarget.employee.status}
-                          </span>
-                        )}
-                    </h3>
-                    <p className="text-[11px] text-neutral-500 truncate">
-                      {activeEmployeeTarget.employee.employeeCode || "EMP"} · {activeEmployeeTarget.companyName || "Realty Smartz"} · {activeEmployeeTarget.scorecard.totalScore}% Overall
-                    </p>
+                  <h3 className="text-sm font-black text-neutral-900 truncate flex items-center gap-1.5">
+                    <span className="truncate">
+                      {activeEmployeeTarget.employee.firstName} {activeEmployeeTarget.employee.lastName} — Scorecard &amp; Work Logs
+                    </span>
+                    {activeEmployeeTarget.employee.status &&
+                      ["RESIGNED", "TERMINATED", "EXIT"].includes(activeEmployeeTarget.employee.status) && (
+                        <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
+                          {activeEmployeeTarget.employee.status}
+                        </span>
+                      )}
+                  </h3>
+                  <p className="text-[11px] text-neutral-500 truncate">
+                    {activeEmployeeTarget.employee.employeeCode || "EMP"} · {activeEmployeeTarget.companyName || "Realty Smartz"} · {activeEmployeeTarget.scorecard.totalScore}% Overall
+                  </p>
                 </div>
               </div>
               <button
@@ -2385,7 +2385,7 @@ export default function AdminTargetsPage() {
                         </tr>
 
                         {(activeEmployeeTarget.items || []).map((it: any) => {
-                          const completion = Math.min(100, Math.round(it.itemCompletionRate || 0));
+                          const completion = Math.round(it.itemCompletionRate || 0);
                           let statusPill = {
                             label: "Achieved",
                             classes: "bg-emerald-50 text-emerald-700 border-emerald-200",
@@ -2396,14 +2396,11 @@ export default function AdminTargetsPage() {
                           if (completion >= 100) {
                             statusPill = { label: "Achieved", classes: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: "✔" };
                             pctClasses = "bg-emerald-50 text-emerald-700 border-emerald-200";
-                          } else if (completion >= 80) {
-                            statusPill = { label: "On Track", classes: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: "✔" };
-                            pctClasses = "bg-blue-50 text-blue-700 border-blue-200";
                           } else if (completion >= 50) {
-                            statusPill = { label: "Pending", classes: "bg-amber-50 text-amber-700 border-amber-200", icon: "⏳" };
+                            statusPill = { label: "On Track", classes: "bg-amber-50 text-amber-700 border-amber-200", icon: "⏳" };
                             pctClasses = "bg-amber-50 text-amber-700 border-amber-200";
                           } else {
-                            statusPill = { label: "Pending", classes: "bg-amber-50 text-amber-700 border-amber-200", icon: "⏳" };
+                            statusPill = { label: "Needs Attention", classes: "bg-rose-50 text-rose-700 border-rose-200", icon: "!" };
                             pctClasses = "bg-rose-50 text-rose-700 border-rose-200";
                           }
 
@@ -3076,101 +3073,101 @@ export default function AdminTargetsPage() {
                               className="p-3 rounded-xl border border-neutral-200/80 bg-white hover:border-sky-300 transition-all flex flex-col justify-between"
                             >
                               <div className="space-y-1">
-                                  <div className="flex items-center justify-between gap-1.5">
-                                    <span className="font-bold text-xs text-neutral-900 truncate">
-                                      {member.name}
-                                    </span>
-                                    <div className="flex items-center gap-1 shrink-0">
-                                      {member.status && ["RESIGNED", "TERMINATED", "EXIT"].includes(member.status) && (
-                                        <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase bg-rose-50 text-rose-700 border border-rose-200">
-                                          {member.status}
-                                        </span>
-                                      )}
-                                      <span className="font-mono text-[10px] text-neutral-400">
-                                        {member.employeeCode}
-                                      </span>
-                                    </div>
-                                  </div>
-                                  <span className="text-[11px] text-neutral-500 block truncate">
-                                    {member.designation}
+                                <div className="flex items-center justify-between gap-1.5">
+                                  <span className="font-bold text-xs text-neutral-900 truncate">
+                                    {member.name}
                                   </span>
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    {member.status && ["RESIGNED", "TERMINATED", "EXIT"].includes(member.status) && (
+                                      <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase bg-rose-50 text-rose-700 border border-rose-200">
+                                        {member.status}
+                                      </span>
+                                    )}
+                                    <span className="font-mono text-[10px] text-neutral-400">
+                                      {member.employeeCode}
+                                    </span>
+                                  </div>
+                                </div>
+                                <span className="text-[11px] text-neutral-500 block truncate">
+                                  {member.designation}
+                                </span>
 
-                                  {member.hasTarget ? (
-                                    <div className="pt-2 space-y-1">
-                                      {(member.targetRevenue > 0 || member.achievedRevenue > 0) && (
-                                        <div className="flex justify-between text-[11px]">
-                                          <span className="text-neutral-500">Revenue:</span>
-                                          <strong className="text-emerald-700">
-                                            {formatCurrency(member.achievedRevenue)} / {formatCurrency(member.targetRevenue)}
-                                          </strong>
-                                        </div>
-                                      )}
-                                      {Array.isArray(member.items) && member.items.length > 0 && (
-                                        <div className="space-y-0.5 pt-0.5">
-                                          {member.items.map((it: any) => {
-                                            const isInr = String(it.unit || "").toUpperCase() === "INR";
-                                            if (isInr && (member.targetRevenue > 0 || member.achievedRevenue > 0)) return null;
-                                            return (
-                                              <div key={it.id} className="flex justify-between gap-2 text-[11px]">
-                                                <span className="text-neutral-500 truncate">{it.title}:</span>
-                                                <strong className={isInr ? "text-emerald-700 shrink-0" : "text-neutral-800 shrink-0"}>
-                                                  {isInr
-                                                    ? `${formatCurrency(it.achievedValue)} / ${formatCurrency(it.targetValue)}`
-                                                    : `${it.achievedValue} / ${it.targetValue} ${it.unit}`}
-                                                </strong>
-                                              </div>
-                                            );
-                                          })}
-                                        </div>
-                                      )}
+                                {member.hasTarget ? (
+                                  <div className="pt-2 space-y-1">
+                                    {(member.targetRevenue > 0 || member.achievedRevenue > 0) && (
                                       <div className="flex justify-between text-[11px]">
-                                        <span className="text-neutral-500">Score:</span>
-                                        <strong className="text-[#0284C7] font-bold">
-                                          {member.score}%
+                                        <span className="text-neutral-500">Revenue:</span>
+                                        <strong className="text-emerald-700">
+                                          {formatCurrency(member.achievedRevenue)} / {formatCurrency(member.targetRevenue)}
                                         </strong>
                                       </div>
+                                    )}
+                                    {Array.isArray(member.items) && member.items.length > 0 && (
+                                      <div className="space-y-0.5 pt-0.5">
+                                        {member.items.map((it: any) => {
+                                          const isInr = String(it.unit || "").toUpperCase() === "INR";
+                                          if (isInr && (member.targetRevenue > 0 || member.achievedRevenue > 0)) return null;
+                                          return (
+                                            <div key={it.id} className="flex justify-between gap-2 text-[11px]">
+                                              <span className="text-neutral-500 truncate">{it.title}:</span>
+                                              <strong className={isInr ? "text-emerald-700 shrink-0" : "text-neutral-800 shrink-0"}>
+                                                {isInr
+                                                  ? `${formatCurrency(it.achievedValue)} / ${formatCurrency(it.targetValue)}`
+                                                  : `${it.achievedValue} / ${it.targetValue} ${it.unit}`}
+                                              </strong>
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+                                    )}
+                                    <div className="flex justify-between text-[11px]">
+                                      <span className="text-neutral-500">Score:</span>
+                                      <strong className="text-[#0284C7] font-bold">
+                                        {member.score}%
+                                      </strong>
                                     </div>
-                                  ) : (
-                                    <div className="pt-2">
-                                      <span className="text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded font-medium inline-block">
-                                        No Target Assigned
-                                      </span>
-                                    </div>
-                                  )}
-                                </div>
+                                  </div>
+                                ) : (
+                                  <div className="pt-2">
+                                    <span className="text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded font-medium inline-block">
+                                      No Target Assigned
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
 
-                                <div className="mt-3 pt-2 border-t border-neutral-100 flex items-center justify-end gap-1.5">
-                                  {member.hasTarget && (
-                                    <Button
-                                      size="sm"
-                                      variant="ghost"
-                                      onClick={() => {
-                                        setSelectedFilterEmployeeId("ALL");
-                                        setSelectedEmployeeId(member.id);
-                                      }}
-                                      className="h-6 text-[10px] font-bold rounded-lg px-2 text-indigo-700 hover:bg-indigo-50"
-                                    >
-                                      View
-                                    </Button>
-                                  )}
+                              <div className="mt-3 pt-2 border-t border-neutral-100 flex items-center justify-end gap-1.5">
+                                {member.hasTarget && (
                                   <Button
                                     size="sm"
-                                    variant="outline"
-                                    onClick={() => openCreateModal(member.id, tl.companyName)}
-                                    className="h-6 text-[10px] font-bold rounded-lg px-2"
+                                    variant="ghost"
+                                    onClick={() => {
+                                      setSelectedFilterEmployeeId("ALL");
+                                      setSelectedEmployeeId(member.id);
+                                    }}
+                                    className="h-6 text-[10px] font-bold rounded-lg px-2 text-indigo-700 hover:bg-indigo-50"
                                   >
-                                    {member.hasTarget ? "Update Target" : "+ Assign Target"}
+                                    View
                                   </Button>
-                                </div>
+                                )}
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => openCreateModal(member.id, tl.companyName)}
+                                  className="h-6 text-[10px] font-bold rounded-lg px-2"
+                                >
+                                  {member.hasTarget ? "Update Target" : "+ Assign Target"}
+                                </Button>
                               </div>
-                          ))}
                             </div>
-                          ) : (
-                          <p className="text-xs text-neutral-400 italic">
-                            No team members directly reporting under this team leader yet.
-                          </p>
-                      )}
+                          ))}
                         </div>
+                      ) : (
+                        <p className="text-xs text-neutral-400 italic">
+                          No team members directly reporting under this team leader yet.
+                        </p>
+                      )}
+                    </div>
                   </Card>
                 ))}
               </div>
@@ -3253,17 +3250,17 @@ export default function AdminTargetsPage() {
                                   {t.employee.firstName.charAt(0)}
                                 </div>
                                 <div>
-                                    <strong className="font-bold text-neutral-900 flex items-center gap-1.5 flex-wrap">
-                                      <span>{t.employee.firstName} {t.employee.lastName}</span>
-                                      {t.employee.status && ["RESIGNED", "TERMINATED", "EXIT"].includes(t.employee.status) && (
-                                        <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase bg-rose-50 text-rose-700 border border-rose-200">
-                                          {t.employee.status}
-                                        </span>
-                                      )}
-                                    </strong>
-                                    <span className="text-[10px] text-neutral-400 font-mono">
-                                      {t.employee.employeeCode || "RS"} • {t.employee.designation?.title || "Staff"}
-                                    </span>
+                                  <strong className="font-bold text-neutral-900 flex items-center gap-1.5 flex-wrap">
+                                    <span>{t.employee.firstName} {t.employee.lastName}</span>
+                                    {t.employee.status && ["RESIGNED", "TERMINATED", "EXIT"].includes(t.employee.status) && (
+                                      <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase bg-rose-50 text-rose-700 border border-rose-200">
+                                        {t.employee.status}
+                                      </span>
+                                    )}
+                                  </strong>
+                                  <span className="text-[10px] text-neutral-400 font-mono">
+                                    {t.employee.employeeCode || "RS"} • {t.employee.designation?.title || "Staff"}
+                                  </span>
                                 </div>
                               </div>
                             </td>
