@@ -1067,7 +1067,47 @@ export default function AdminTargetsPage() {
     };
   }
 
-  // CSV Sheet Download Helper (Daily / Weekly / Full TL & Team)
+  function collectDynamicDeliverables(targetList: any[]) {
+    const map = new Map<string, { key: string; title: string; unit: string }>();
+    for (const t of targetList) {
+      for (const it of t?.items ?? []) {
+        const rawTitle = String(it?.title || "").trim();
+        if (!rawTitle) continue;
+        const key = rawTitle.toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            title: rawTitle,
+            unit: String(it?.unit || "Units").trim(),
+          });
+        }
+      }
+    }
+    return Array.from(map.values());
+  }
+
+  function findTargetItemByTitle(target: any, titleKey: string) {
+    return (target?.items ?? []).find(
+      (it: any) => String(it?.title || "").trim().toLowerCase() === titleKey
+    );
+  }
+
+  function formatDeliverablesBreakdown(target: any, kind: "target" | "achieved" | "pair") {
+    const items = (target?.items ?? []) as any[];
+    if (items.length === 0) return "";
+    return items
+      .map((it) => {
+        const unit = it.unit || "units";
+        const tgt = unit === "INR" ? formatCurrency(it.targetValue || 0) : `${it.targetValue ?? 0} ${unit}`;
+        const ach = unit === "INR" ? formatCurrency(it.achievedValue || 0) : `${it.achievedValue ?? 0} ${unit}`;
+        if (kind === "target") return `${it.title}: ${tgt}`;
+        if (kind === "achieved") return `${it.title}: ${ach}`;
+        return `${it.title}: ${ach} / ${tgt}`;
+      })
+      .join(" | ");
+  }
+
+  // CSV Sheet Download Helper (Daily / Weekly / Full TL & Team — includes HR & Sales deliverables)
   function downloadCsvSheet(mode: "DAILY" | "WEEKLY" | "TL_TEAM") {
     const escapeCsv = (val: unknown) => {
       const s = String(val ?? "").replace(/"/g, '""');
@@ -1078,40 +1118,122 @@ export default function AdminTargetsPage() {
     const todayStr = new Date().toISOString().slice(0, 10);
 
     if (mode === "TL_TEAM") {
+      const targetByEmpId = new Map<string, any>();
+      for (const t of filteredTargets) {
+        if (!targetByEmpId.has(t.employeeId)) targetByEmpId.set(t.employeeId, t);
+      }
+      const tlTargetsInScope: any[] = [];
+      (targetsData?.teamLeaders ?? []).forEach((tl: any) => {
+        const tlT = targetByEmpId.get(tl.id);
+        if (tlT) tlTargetsInScope.push(tlT);
+        (tl.members ?? []).forEach((m: any) => {
+          const mT = targetByEmpId.get(m.id);
+          if (mT) tlTargetsInScope.push(mT);
+        });
+      });
+      const dynamicDeliverables = collectDynamicDeliverables(
+        tlTargetsInScope.length > 0 ? tlTargetsInScope : filteredTargets
+      );
+
       headers = [
         "Team Leader",
         "TL Code",
         "Company",
         "Department",
-        "Member Name",
-        "Member Code",
-        "Member Designation",
+        "Role in Team",
+        "Staff Name",
+        "Staff Code",
+        "Designation",
         "Score (%)",
         "RAG Status",
-        "Achieved Revenue (INR)",
+        "Discipline Score (/10)",
         "Target Revenue (INR)",
-        "Visits",
-        "Bookings",
+        "Achieved Revenue (INR)",
+        "Target Visits",
+        "Achieved Visits",
+        "Target Bookings",
+        "Achieved Bookings",
+        ...dynamicDeliverables.flatMap((d) => [
+          `${d.title} (Target)`,
+          `${d.title} (Achieved)`,
+        ]),
+        "All Deliverables (Achieved / Target)",
       ];
+
       (targetsData?.teamLeaders ?? []).forEach((tl: any) => {
-        (tl.members ?? []).forEach((m: any) => {
-          const mTarget = filteredTargets.find((t) => t.employeeId === m.id);
-          const score = mTarget?.scorecard?.totalScore ?? 0;
-          rows.push([
-            tl.name,
-            tl.employeeCode || "",
-            tl.companyName || "Realty Smartz",
-            tl.department || "",
-            m.name,
-            m.employeeCode || "",
-            m.designation || "",
-            String(score),
-            getRagMeta(score).label,
-            String(mTarget?.currentRevenue ?? m.achievedRevenue ?? 0),
-            String(mTarget?.targetRevenue ?? m.targetRevenue ?? 0),
-            String(mTarget?.currentVisits ?? 0),
-            String(mTarget?.currentBookings ?? 0),
-          ]);
+          const tlTarget = targetByEmpId.get(tl.id);
+          const memberTargets = (tl.members ?? [])
+            .map((m: any) => ({ m, mTarget: targetByEmpId.get(m.id) }))
+            .filter((x: any) => Boolean(x.mTarget));
+
+          const hasScopedTargets = Boolean(tlTarget) || memberTargets.length > 0;
+          const isFiltered =
+            selectedCompany !== "ALL" ||
+            selectedDept !== "ALL" ||
+            selectedFilterEmployeeId !== "ALL" ||
+            Boolean(searchQuery.trim());
+          if (isFiltered && !hasScopedTargets) return;
+
+          const pushTeamRow = (
+            roleLabel: "Team Leader" | "Member",
+            staffName: string,
+            staffCode: string,
+            designation: string,
+            t: any,
+            fallbackRevTgt = 0,
+            fallbackRevAch = 0
+          ) => {
+            const score = t?.scorecard?.totalScore ?? 0;
+            rows.push([
+              tl.name,
+              tl.employeeCode || "",
+              t?.companyName || tl.companyName || "Realty Smartz",
+              t?.employee?.department?.name || tl.department || "",
+              roleLabel,
+              staffName,
+              staffCode,
+              designation,
+              String(score),
+              getRagMeta(score).label,
+              String(t?.discipline?.score ?? 0),
+              String(t?.targetRevenue ?? fallbackRevTgt),
+              String(t?.currentRevenue ?? fallbackRevAch),
+              String(t?.targetVisits ?? 0),
+              String(t?.currentVisits ?? 0),
+              String(t?.targetBookings ?? 0),
+              String(t?.currentBookings ?? 0),
+              ...dynamicDeliverables.flatMap((d) => {
+                const item = findTargetItemByTitle(t, d.key);
+                return [
+                  item ? String(item.targetValue ?? 0) : "",
+                  item ? String(item.achievedValue ?? 0) : "",
+                ];
+              }),
+              formatDeliverablesBreakdown(t, "pair") || "Standard KPI",
+            ]);
+          };
+
+          if (tlTarget || !isFiltered) {
+            pushTeamRow(
+              "Team Leader",
+              tl.name,
+              tl.employeeCode || "",
+              tl.designation || "Team Leader",
+              tlTarget
+            );
+          }
+          (tl.members ?? []).forEach((m: any) => {
+            const mTarget = targetByEmpId.get(m.id);
+            if (isFiltered && !mTarget) return;
+            pushTeamRow(
+              "Member",
+              m.name,
+              m.employeeCode || "",
+              m.designation || "",
+            mTarget,
+              m.targetRevenue ?? 0,
+              m.achievedRevenue ?? 0
+          );
         });
       });
     } else {
@@ -1119,6 +1241,8 @@ export default function AdminTargetsPage() {
         mode === "WEEKLY"
           ? filteredTargets.filter((t) => t.periodType === "WEEKLY" || selectedPeriodType === "ALL")
           : filteredTargets;
+      const dynamicDeliverables = collectDynamicDeliverables(source);
+
       headers = [
         "Date",
         "Period",
@@ -1126,15 +1250,25 @@ export default function AdminTargetsPage() {
         "Code",
         "Company",
         "Department",
+        "Designation",
         "Team Leader",
         "Score (%)",
         "RAG Status",
-        "Discipline (%)",
+        "Discipline (/10)",
+        "Attended / Expected Days",
         "Late Marks (10:15+)",
         "Half Days",
-        "Visits",
-        "Bookings",
+        "Target Visits",
+        "Achieved Visits",
+        "Target Bookings",
+        "Achieved Bookings",
+        "Target Revenue (INR)",
         "Achieved Revenue (INR)",
+        ...dynamicDeliverables.flatMap((d) => [
+          `${d.title} (Target)`,
+          `${d.title} (Achieved)`,
+        ]),
+        "All Deliverables (Achieved / Target)",
       ];
       source.forEach((t: any) => {
         const score = t.scorecard?.totalScore ?? 0;
@@ -1148,15 +1282,28 @@ export default function AdminTargetsPage() {
           t.employee.employeeCode || "",
           t.companyName || "Realty Smartz",
           t.employee.department?.name || "",
+          t.employee.designation?.title || "",
           mgrName,
           String(score),
           getRagMeta(score).label,
           String(t.discipline?.score ?? 0),
+          `${t.discipline?.earnedCredits ?? 0} / ${t.discipline?.expectedWorkingDays ?? 0}`,
           String(t.discipline?.lateMarkOnlyDays ?? 0),
           String(t.discipline?.halfDays ?? 0),
+          String(t.targetVisits ?? 0),
           String(t.currentVisits ?? 0),
+          String(t.targetBookings ?? 0),
           String(t.currentBookings ?? 0),
+          String(t.targetRevenue ?? 0),
           String(t.currentRevenue ?? 0),
+          ...dynamicDeliverables.flatMap((d) => {
+            const item = findTargetItemByTitle(t, d.key);
+            return [
+              item ? String(item.targetValue ?? 0) : "",
+              item ? String(item.achievedValue ?? 0) : "",
+            ];
+          }),
+          formatDeliverablesBreakdown(t, "pair") || "Standard KPI",
         ]);
       });
     }
@@ -1759,7 +1906,7 @@ export default function AdminTargetsPage() {
                   onChange={(e) => setSelectedYear(parseInt(e.target.value, 10))}
                   className="w-full h-9 rounded-xl border border-neutral-200 bg-neutral-50/50 px-2.5 text-xs font-semibold text-neutral-700 outline-none truncate focus:border-indigo-500 focus:bg-white"
                 >
-                  {[currentYear - 1, currentYear, currentYear + 1].map((y) => (
+                  {[currentYear + 1, currentYear, currentYear - 1, currentYear - 2].map((y) => (
                     <option key={y} value={y}>
                       {y}
                     </option>
@@ -3220,7 +3367,7 @@ export default function AdminTargetsPage() {
                     <th className="py-3 px-4">Employee</th>
                     <th className="py-3 px-3">Company</th>
                     <th className="py-3 px-3">Target Title & Period</th>
-                    <th className="py-3 px-4">Target Revenue</th>
+                    <th className="py-3 px-4">Assigned Targets</th>
                     <th className="py-3 px-4">Achieved</th>
                     <th className="py-3 px-3 text-center">Score</th>
                     <th className="py-3 px-3 text-center">Status</th>
@@ -3278,10 +3425,47 @@ export default function AdminTargetsPage() {
                               </span>
                             </td>
                             <td className="py-3 px-4 font-semibold text-neutral-700">
-                              {formatCurrency(t.targetRevenue || 0)}
+                              {(t.targetRevenue || 0) > 0 && (
+                                <div>{formatCurrency(t.targetRevenue || 0)}</div>
+                              )}
+                              {(t.items || []).filter((it: any) => (it.unit || "").toUpperCase() !== "INR").length > 0 ? (
+                                <div className="space-y-0.5 text-[11px] font-medium text-neutral-600">
+                                  {(t.items || [])
+                                    .filter((it: any) => (it.unit || "").toUpperCase() !== "INR")
+                                    .slice(0, 3)
+                                    .map((it: any) => (
+                                      <div key={it.id} className="truncate max-w-[200px]" title={`${it.title}: ${it.targetValue} ${it.unit}`}>
+                                        {it.title}: <span className="font-bold text-neutral-800">{it.targetValue} {it.unit}</span>
+                                      </div>
+                                    ))}
+                                  {(t.items || []).filter((it: any) => (it.unit || "").toUpperCase() !== "INR").length > 3 && (
+                                    <div className="text-[10px] text-indigo-600 font-semibold">
+                                      +{(t.items || []).filter((it: any) => (it.unit || "").toUpperCase() !== "INR").length - 3} more
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (t.targetRevenue || 0) === 0 ? (
+                                <span>{formatCurrency(0)}</span>
+                              ) : null}
                             </td>
                             <td className="py-3 px-4 font-bold text-emerald-700">
-                              {formatCurrency(t.currentRevenue || 0)}
+                              {((t.targetRevenue || 0) > 0 || (t.currentRevenue || 0) > 0) && (
+                                <div>{formatCurrency(t.currentRevenue || 0)}</div>
+                              )}
+                              {(t.items || []).filter((it: any) => (it.unit || "").toUpperCase() !== "INR").length > 0 ? (
+                                <div className="space-y-0.5 text-[11px] font-medium text-neutral-600">
+                                  {(t.items || [])
+                                    .filter((it: any) => (it.unit || "").toUpperCase() !== "INR")
+                                    .slice(0, 3)
+                                    .map((it: any) => (
+                                      <div key={it.id} className="truncate max-w-[200px]" title={`${it.title}: ${it.achievedValue} / ${it.targetValue} ${it.unit}`}>
+                                        {it.title}: <span className="font-bold text-emerald-700">{it.achievedValue} {it.unit}</span>
+                                      </div>
+                                    ))}
+                                </div>
+                              ) : (t.targetRevenue || 0) === 0 && (t.currentRevenue || 0) === 0 ? (
+                                <span>{formatCurrency(0)}</span>
+                              ) : null}
                             </td>
                             <td className="py-3 px-3 text-center">
                               <span className="font-black text-sm text-[#0284C7]">

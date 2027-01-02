@@ -148,6 +148,9 @@ export function KekaAttendancePanel({
 
   // Active tab in Logs & Records
   const [activeTab, setActiveTab] = useState<"log" | "regularisations" | "shifts">("log");
+  const [logStatusFilter, setLogStatusFilter] = useState<
+    "ALL" | "ABSENT" | "ON_LEAVE" | "LATE_HALF"
+  >("ALL");
 
   // State for Keka Map View Modal & Regularise Modal
   const [mapModalDate, setMapModalDate] = useState<string | null>(null);
@@ -443,19 +446,27 @@ export function KekaAttendancePanel({
     const halfDayCount = logs.filter((l) => l.status === "HALF_DAY").length;
     const onLeaveCount = logs.filter((l) => l.status === "ON_LEAVE").length;
     const absentCount = logs.filter((l) => l.status === "ABSENT").length;
+    const paidLeaveDays = monthData?.summary?.paidLeaveDays ?? onLeaveCount;
+    const unpaidLeaveDays = monthData?.summary?.unpaidLeaveDays ?? 0;
+    const leaveDaysTotal = monthData?.summary?.leaveDaysTotal ?? onLeaveCount;
+    const workedDays = logs.filter(
+      (l) => ["PRESENT", "LATE", "HALF_DAY"].includes(l.status) && (l.totalHours || 0) > 0
+    ).length;
     const totalHours = Math.round(
       logs.reduce((acc, l) => acc + (l.totalHours || 0), 0) * 10
     ) / 10;
-    const avgDailyHours = presentCount > 0 ? (totalHours / presentCount).toFixed(1) : "0.0";
+    const avgDailyHours = workedDays > 0 ? (totalHours / workedDays).toFixed(1) : "0.0";
 
     // Punctuality & Compensation Deduction calculation:
     // • 3 lates (>10:30 AM) = 0.5 day cut
     // • Half Day (>11:00 AM) = 0.5 day cut
     // • Absence = 1.0 day cut
+    // • Unpaid Leave (LOP) = unpaidLeaveDays
     const lateCutDays = Math.floor(lateCount / 3) * 0.5;
     const halfDayCutDays = halfDayCount * 0.5;
     const absentCutDays = absentCount * 1.0;
-    const totalDeductionDays = lateCutDays + halfDayCutDays + absentCutDays;
+    const unpaidLeaveCutDays = unpaidLeaveDays;
+    const totalDeductionDays = lateCutDays + halfDayCutDays + absentCutDays + unpaidLeaveCutDays;
     const latesToNextCut = 3 - (lateCount % 3);
 
     return {
@@ -464,16 +475,33 @@ export function KekaAttendancePanel({
       lateCount,
       halfDayCount,
       onLeaveCount,
+      paidLeaveDays,
+      unpaidLeaveDays,
+      leaveDaysTotal,
       absentCount,
       totalHours,
       avgDailyHours,
       lateCutDays,
       halfDayCutDays,
       absentCutDays,
+      unpaidLeaveCutDays,
       totalDeductionDays,
       latesToNextCut,
     };
-  }, [logs]);
+  }, [logs, monthData?.summary]);
+
+  const displayedLogs = useMemo(() => {
+    if (logStatusFilter === "ABSENT") {
+      return logs.filter((l) => l.status === "ABSENT");
+    }
+    if (logStatusFilter === "ON_LEAVE") {
+      return logs.filter((l) => l.status === "ON_LEAVE" || Boolean(l.leaveTypeName));
+    }
+    if (logStatusFilter === "LATE_HALF") {
+      return logs.filter((l) => l.status === "LATE" || l.status === "HALF_DAY");
+    }
+    return logs;
+  }, [logs, logStatusFilter]);
 
   // Initials for avatar
   const initials = useMemo(() => {
@@ -546,8 +574,8 @@ export function KekaAttendancePanel({
             </div>
           </div>
 
-          {/* 4 Stat Tiles */}
-          <div className="grid grid-cols-2 gap-3">
+          {/* 6 Stat Tiles (includes Absent & Leave) */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {/* Present */}
             <div className="border border-[var(--line)] border-l-[3px] border-l-[#1FA36A] rounded-[4px] p-3.5 bg-[var(--card)]">
               <span className="text-[11px] text-[var(--muted)] block">Present</span>
@@ -567,13 +595,55 @@ export function KekaAttendancePanel({
             </div>
 
             {/* Half day */}
-            <div className="border border-[var(--line)] border-l-[3px] border-l-[#D6283A] rounded-[4px] p-3.5 bg-[var(--card)]">
+            <div className="border border-[var(--line)] border-l-[3px] border-l-[#EA580C] rounded-[4px] p-3.5 bg-[var(--card)]">
               <span className="text-[11px] text-[var(--muted)] block">Half day</span>
               <span className="text-[24px] font-bold text-[var(--ink)] block leading-tight my-1">
                 {stats.halfDayCount}
               </span>
               <span className="text-[11px] text-[var(--muted)] block">After 11:00 AM</span>
             </div>
+
+            {/* Absent */}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("log");
+                setLogStatusFilter((prev) => (prev === "ABSENT" ? "ALL" : "ABSENT"));
+              }}
+              className={cn(
+                "text-left border border-[var(--line)] border-l-[3px] border-l-[#D6283A] rounded-[4px] p-3.5 bg-[var(--card)] transition-colors cursor-pointer hover:bg-[var(--soft)]/40",
+                logStatusFilter === "ABSENT" && "ring-1 ring-[#D6283A]/40"
+              )}
+            >
+              <span className="text-[11px] text-[var(--muted)] block">Absent</span>
+              <span className="text-[24px] font-bold text-[#D6283A] block leading-tight my-1">
+                {stats.absentCount}
+              </span>
+              <span className="text-[11px] text-[var(--muted)] block">No punch · 1d cut</span>
+            </button>
+
+            {/* Leave */}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("log");
+                setLogStatusFilter((prev) => (prev === "ON_LEAVE" ? "ALL" : "ON_LEAVE"));
+              }}
+              className={cn(
+                "text-left border border-[var(--line)] border-l-[3px] border-l-[#0284C7] rounded-[4px] p-3.5 bg-[var(--card)] transition-colors cursor-pointer hover:bg-[var(--soft)]/40",
+                logStatusFilter === "ON_LEAVE" && "ring-1 ring-[#0284C7]/40"
+              )}
+            >
+              <span className="text-[11px] text-[var(--muted)] block">Leave</span>
+              <span className="text-[24px] font-bold text-[#0284C7] block leading-tight my-1">
+                {stats.leaveDaysTotal}
+              </span>
+              <span className="text-[11px] text-[var(--muted)] block truncate">
+                {stats.leaveDaysTotal > 0
+                  ? `${stats.paidLeaveDays} Paid · ${stats.unpaidLeaveDays} Unpaid`
+                  : "Approved leave"}
+              </span>
+            </button>
 
             {/* Compensation */}
             <div className="border border-[var(--line)] border-l-[3px] border-l-[#2B2FD1] rounded-[4px] p-3.5 bg-[var(--card)]">
@@ -637,6 +707,39 @@ export function KekaAttendancePanel({
               </div>
               <p className="text-[12px] text-[var(--muted)] leading-relaxed">
                 Check-in after 11:00 AM = 0.5 day. You have {stats.halfDayCount} half day{stats.halfDayCount === 1 ? "" : "s"}.
+              </p>
+            </div>
+
+            {/* Absent */}
+            <div className="p-3.5 space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] font-semibold text-[var(--ink)]">Absent</span>
+                <span className="text-[13px] font-semibold text-[#D6283A]">
+                  {stats.absentCutDays > 0 ? `-${stats.absentCutDays} days` : "0 days"}
+                </span>
+              </div>
+              <p className="text-[12px] text-[var(--muted)] leading-relaxed">
+                Unexcused absent day (no check-in &amp; no approved leave) = 1.0 day. You have {stats.absentCount} absent day{stats.absentCount === 1 ? "" : "s"}.
+              </p>
+            </div>
+
+            {/* Approved Leave */}
+            <div className="p-3.5 space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] font-semibold text-[var(--ink)]">Approved leave</span>
+                <span
+                  className={cn(
+                    "text-[13px] font-semibold",
+                    stats.unpaidLeaveCutDays > 0 ? "text-[#D6283A]" : "text-[#1FA36A]"
+                  )}
+                >
+                  {stats.unpaidLeaveCutDays > 0 ? `-${stats.unpaidLeaveCutDays} days (LOP)` : "0 days cut"}
+                </span>
+              </div>
+              <p className="text-[12px] text-[var(--muted)] leading-relaxed">
+                {stats.leaveDaysTotal > 0
+                  ? `Paid leave: ${stats.paidLeaveDays} day${stats.paidLeaveDays === 1 ? "" : "s"} · Unpaid leave (LOP): ${stats.unpaidLeaveDays} day${stats.unpaidLeaveDays === 1 ? "" : "s"}.`
+                  : `No approved leaves taken in ${monthLabel}.`}
               </p>
             </div>
 
@@ -909,34 +1012,82 @@ export function KekaAttendancePanel({
                                               </div>
                                               ) : (
                                                 <>
+                                                  {/* Quick Status Filter Strip */}
+                                                  <div className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2.5 border-b border-[var(--line)] bg-[var(--field)] overflow-x-auto text-[11px] font-semibold">
+                                                    {(
+                                                      [
+                                                        { key: "ALL", label: `All (${logs.length})` },
+                                                        { key: "ABSENT", label: `Absent (${stats.absentCount})` },
+                                                        { key: "ON_LEAVE", label: `Leave (${stats.onLeaveCount})` },
+                                                        { key: "LATE_HALF", label: `Late / Half (${stats.lateCount + stats.halfDayCount})` },
+                                                      ] as const
+                                                    ).map((pill) => (
+                                                      <button
+                                                        key={pill.key}
+                                                        type="button"
+                                                        onClick={() => setLogStatusFilter(pill.key)}
+                                                        className={cn(
+                                                          "px-2.5 py-1 rounded-[2px] whitespace-nowrap transition-colors cursor-pointer",
+                                                          logStatusFilter === pill.key
+                                                            ? "bg-[#2B2FD1] text-white"
+                                                            : "bg-[var(--card)] text-[var(--muted)] hover:text-[var(--ink)] border border-[var(--line)]"
+                                                        )}
+                                                      >
+                                                        {pill.label}
+                                                      </button>
+                                                    ))}
+                                                  </div>
+
                                                   {/* Mobile Card View */}
                                                   <div className="md:hidden divide-y divide-[var(--line)]">
                                                     {isMonthLoading ? (
                                                       <div className="py-10 text-center text-xs text-[var(--muted)]">
                                                         Loading attendance logs for {monthLabel}...
                                                       </div>
-                                                    ) : logs.length === 0 ? (
+                                                    ) : displayedLogs.length === 0 ? (
                                                       <div className="py-10 text-center text-xs text-[var(--muted)]">
                                                         No attendance records for {monthLabel}.
                                                       </div>
                                                     ) : (
-                                                      logs.map((log) => {
+                                                      displayedLogs.map((log) => {
                                                         const dateStr = formatDateIST(log.date);
                                                         const isCheckedIn = Boolean(log.checkInTime);
                                                         const hours = log.totalHours != null ? `${log.totalHours}h` : "—";
-                                                        const rawDateStr = new Date(log.date).toISOString().slice(0, 10);
+                                                        const rawDateStr =
+                                                          log.date instanceof Date
+                                                            ? log.date.toISOString().slice(0, 10)
+                                                            : String(log.date).slice(0, 10);
                                                         const punches =
                                                           "punches" in log && Array.isArray(log.punches) ? log.punches : [];
                                                         const firstIn = punches[0]?.checkInTime ?? log.checkInTime;
                                                         const existingReg = !isTargetMode ? regByDateMap.get(rawDateStr) : undefined;
+                                                        const statusLabel =
+                                                          log.status === "PRESENT"
+                                                            ? "Present"
+                                                            : log.status === "LATE"
+                                                              ? "Late Mark"
+                                                              : log.status === "HALF_DAY"
+                                                                ? "Half Day"
+                                                                : log.status === "ON_LEAVE"
+                                                                  ? log.leaveIsPaid === false
+                                                                    ? "Unpaid Leave"
+                                                                    : "On Leave"
+                                                                  : "Absent";
 
                                                         return (
                                                           <div key={`mob-${log.id}`} className="p-3.5 space-y-2.5 bg-[var(--card)]">
                                                             <div className="flex items-center justify-between gap-2">
-                                                              <span className="text-xs font-bold text-[var(--ink)]">{dateStr}</span>
+                                                              <div className="min-w-0">
+                                                                <span className="text-xs font-bold text-[var(--ink)] block">{dateStr}</span>
+                                                                {(log.status === "ON_LEAVE" || log.status === "ABSENT" || log.leaveTypeName) && log.notes && (
+                                                                  <span className="text-[10px] text-[var(--muted)] block truncate">
+                                                                    {log.notes}
+                                                                  </span>
+                                                                )}
+                                                              </div>
                                                               <span
                                                                 className={cn(
-                                                                  "px-2 py-0.5 rounded-[2px] text-[10px] font-bold border inline-block",
+                                                                  "px-2 py-0.5 rounded-[2px] text-[10px] font-bold border inline-block shrink-0",
                                                                   log.status === "PRESENT" && "bg-emerald-50 text-emerald-700 border-emerald-200",
                                                                   log.status === "LATE" && "bg-amber-50 text-amber-800 border-amber-200",
                                                                   log.status === "HALF_DAY" && "bg-orange-50 text-orange-800 border-orange-200",
@@ -944,15 +1095,7 @@ export function KekaAttendancePanel({
                                                                   log.status === "ABSENT" && "bg-rose-50 text-rose-700 border-rose-200"
                                                                 )}
                                                               >
-                                                                {log.status === "PRESENT"
-                                                                  ? "Present"
-                                                                  : log.status === "LATE"
-                                                                    ? "Late Mark"
-                                                                    : log.status === "HALF_DAY"
-                                                                      ? "Half Day"
-                                                                      : log.status === "ON_LEAVE"
-                                                                        ? "On Leave"
-                                                                        : "Absent"}
+                                                                {statusLabel}
                                                               </span>
                                                             </div>
 
@@ -1073,14 +1216,14 @@ export function KekaAttendancePanel({
                                                               Loading attendance logs for {monthLabel}...
                                                             </td>
                                                           </tr>
-                                                        ) : logs.length === 0 ? (
+                                                        ) : displayedLogs.length === 0 ? (
                                                           <tr>
                                                             <td colSpan={canManage || !isTargetMode ? 9 : 8} className="py-12 text-center text-[var(--muted)]">
                                                               No attendance records for {monthLabel}.
                                                             </td>
                                                           </tr>
                                                         ) : (
-                                                          logs.map((log) => {
+                                                          displayedLogs.map((log) => {
                                                             const dateStr = formatDateIST(log.date);
                                                             const isCheckedIn = Boolean(log.checkInTime);
                                                             const isCheckedOut = Boolean(log.checkOutTime);
@@ -1088,7 +1231,10 @@ export function KekaAttendancePanel({
                                                             const hoursVal = log.totalHours || (isCheckedIn ? 6 : 0);
                                                             const barWidthPercent = Math.min(100, Math.round((hoursVal / 9) * 100));
 
-                                                            const rawDateStr = new Date(log.date).toISOString().slice(0, 10);
+                                                            const rawDateStr =
+                                                              log.date instanceof Date
+                                                                ? log.date.toISOString().slice(0, 10)
+                                                                : String(log.date).slice(0, 10);
                                                             const punches =
                                                               "punches" in log && Array.isArray(log.punches) ? log.punches : [];
                                                             const firstIn = punches[0]?.checkInTime ?? log.checkInTime;
@@ -1099,7 +1245,12 @@ export function KekaAttendancePanel({
                                                                 <tr className="hover:bg-[var(--soft)]/50 transition-colors">
                                                                   {/* Date */}
                                                                   <td className="py-3 px-4 font-semibold text-[var(--ink)] whitespace-nowrap">
-                                                                    {dateStr}
+                                                                    <div>{dateStr}</div>
+                                                                    {(log.status === "ON_LEAVE" || log.status === "ABSENT" || log.leaveTypeName) && log.notes && (
+                                                                      <div className="text-[10px] font-normal text-[var(--muted)] max-w-[160px] truncate">
+                                                                        {log.notes}
+                                                                      </div>
+                                                                    )}
                                                                     {punches.length > 1 && (
                                                                       <button
                                                                         type="button"
@@ -1199,7 +1350,9 @@ export function KekaAttendancePanel({
                                                                           : log.status === "HALF_DAY"
                                                                             ? "Half Day"
                                                                             : log.status === "ON_LEAVE"
-                                                                              ? "On Leave"
+                                                                              ? log.leaveIsPaid === false
+                                                                                ? "Unpaid Leave"
+                                                                                : "On Leave"
                                                                               : "Absent"}
                                                                     </span>
                                                                   </td>

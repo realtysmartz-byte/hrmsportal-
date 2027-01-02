@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect, useMemo, FormEvent } from "react";
+import { useState, useEffect, useMemo, useRef, FormEvent } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
+import { getISTDateParts } from "@realty-smartz/shared";
 import type { Role } from "@realty-smartz/shared";
 import { trpc } from "@/lib/trpc";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
@@ -110,6 +111,50 @@ const PROGRESS_QUOTES = [
   "Momentum is built one deliverable at a time. Keep up the great pace!",
 ];
 
+const MONTHS_FULL = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+
+const MONTHS_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+function getTargetYearMonth(t: any): { year: number; month: number | null } {
+  const y = typeof t?.year === "number" ? t.year : new Date(t?.endDate || t?.startDate || Date.now()).getUTCFullYear();
+  const m = typeof t?.month === "number" ? t.month : null;
+  return { year: y, month: m };
+}
+
+function formatTargetPeriodLabel(t: any): string {
+  const { year, month } = getTargetYearMonth(t);
+  if (month && month >= 1 && month <= 12) {
+    return `${MONTHS_SHORT[month - 1]} ${year}`;
+  }
+  return `${year}`;
+}
+
 export default function EmployeeTargetsPage() {
   const { data: session } = useSession();
   const userName = session?.user?.name || "Abhishek";
@@ -122,6 +167,10 @@ export default function EmployeeTargetsPage() {
     .toUpperCase();
 
   const utils = trpc.useUtils();
+  const istNow = useMemo(() => getISTDateParts(new Date()), []);
+  const [selectedYear, setSelectedYear] = useState<number | "ALL">(istNow.year);
+  const [selectedMonth, setSelectedMonth] = useState<number | "ALL">(istNow.month);
+  const autoPeriodInitializedRef = useRef(false);
   const [showLogModal, setShowLogModal] = useState(false);
   const [showSubmittedSuccess, setShowSubmittedSuccess] = useState(false);
   const [submissionCelebration, setSubmissionCelebration] = useState<{
@@ -171,7 +220,16 @@ export default function EmployeeTargetsPage() {
     staleTime: 5000,
     refetchOnWindowFocus: true,
   });
-  const { data: teamData } = trpc.target.myTeamPerformance.useQuery(undefined, {
+  const teamQueryInput = useMemo(() => {
+    if (selectedYear === "ALL" && selectedMonth === "ALL") {
+      return { allPeriods: true };
+    }
+    return {
+      year: selectedYear === "ALL" ? undefined : selectedYear,
+      month: selectedMonth === "ALL" ? undefined : selectedMonth,
+    };
+  }, [selectedYear, selectedMonth]);
+  const { data: teamData } = trpc.target.myTeamPerformance.useQuery(teamQueryInput, {
     staleTime: 5000,
     refetchOnWindowFocus: true,
   });
@@ -185,21 +243,93 @@ export default function EmployeeTargetsPage() {
     permData?.permissions?.includes("performance")
   );
 
-  // Filter targets by period
+  // Available years dynamically collected from personal targets, team targets, and current/previous year
+  const availableYears = useMemo(() => {
+    const years = new Set<number>([istNow.year, istNow.year - 1]);
+    for (const t of myTargets ?? []) {
+      const { year } = getTargetYearMonth(t);
+      if (year) years.add(year);
+    }
+    for (const y of (teamData as any)?.availableYears ?? []) {
+      if (typeof y === "number") years.add(y);
+    }
+    return Array.from(years).sort((a, b) => b - a);
+  }, [myTargets, teamData, istNow.year]);
+
+  // Month-wise summaries across the selected year (or all years when ALL)
+  const monthWiseTargetsSummary = useMemo(() => {
+    const list = (myTargets ?? []).filter((t: any) => {
+      const { year } = getTargetYearMonth(t);
+      return selectedYear === "ALL" || year === selectedYear;
+    });
+    const byPeriod = new Map<
+      string,
+      { key: string; year: number; month: number; label: string; score: number; targetCount: number; firstTargetId: string }
+    >();
+    for (const t of list) {
+      const { year, month } = getTargetYearMonth(t);
+      if (!month || month < 1 || month > 12) continue;
+      const key = `${year}-${String(month).padStart(2, "0")}`;
+      const existing = byPeriod.get(key);
+      const score = Math.round((t.totalScore ?? 0) * 10) / 10;
+      if (!existing) {
+        byPeriod.set(key, {
+          key,
+          year,
+          month,
+          label: `${MONTHS_SHORT[month - 1]} ${year}`,
+          score,
+          targetCount: 1,
+          firstTargetId: t.id,
+        });
+      } else {
+        existing.targetCount += 1;
+        existing.score = Math.round(((existing.score + score) / 2) * 10) / 10;
+      }
+    }
+    return Array.from(byPeriod.values()).sort((a, b) => a.year - b.year || a.month - b.month);
+  }, [myTargets, selectedYear]);
+
+  // Auto-select latest available month if current month has no targets yet (e.g. Jan 1 before rollover)
+  useEffect(() => {
+    if (autoPeriodInitializedRef.current) return;
+    const personalList = myTargets ?? [];
+    const teamPeriods = ((teamData as any)?.availablePeriods ?? []) as Array<{ year: number; month: number }>;
+    if (personalList.length === 0 && teamPeriods.length === 0) return;
+
+    autoPeriodInitializedRef.current = true;
+    const hasPersonalCur = personalList.some((t: any) => {
+      const { year, month } = getTargetYearMonth(t);
+      return year === istNow.year && month === istNow.month;
+    });
+    const hasTeamCur = teamPeriods.some((p) => p.year === istNow.year && p.month === istNow.month);
+
+    if (!hasPersonalCur && !hasTeamCur) {
+      if (personalList.length > 0) {
+        const latest = getTargetYearMonth(personalList[0]);
+        setSelectedYear(latest.year);
+        setSelectedMonth(latest.month ?? "ALL");
+      } else if (teamPeriods.length > 0) {
+        setSelectedYear(teamPeriods[0].year);
+        setSelectedMonth(teamPeriods[0].month);
+      }
+    }
+  }, [myTargets, teamData, istNow.year, istNow.month]);
+
+  // Filter targets by year, month, and periodType
   const filteredMyTargets = useMemo(() => {
     return (myTargets ?? []).filter((t: any) => {
+      const { year, month } = getTargetYearMonth(t);
+      if (selectedYear !== "ALL" && year !== selectedYear) return false;
+      if (selectedMonth !== "ALL" && month !== selectedMonth) return false;
       return selectedPeriod === "ALL" || (t.periodType || "MONTHLY") === selectedPeriod;
     });
-  }, [myTargets, selectedPeriod]);
+  }, [myTargets, selectedYear, selectedMonth, selectedPeriod]);
 
   const activeTarget = useMemo(() => {
-    return (
-      filteredMyTargets.find((t: any) => t.id === selectedTargetId) ||
-      filteredMyTargets[0] ||
-      (myTargets && myTargets[0]) ||
-      null
-    );
-  }, [filteredMyTargets, selectedTargetId, myTargets]);
+    if (filteredMyTargets.length === 0) return null;
+    return filteredMyTargets.find((t: any) => t.id === selectedTargetId) || filteredMyTargets[0];
+  }, [filteredMyTargets, selectedTargetId]);
 
   const assignedCompany = activeTarget?.companyName || (myTargets && myTargets[0]?.companyName) || "Realty Smartz";
 
@@ -208,7 +338,7 @@ export default function EmployeeTargetsPage() {
     return activeTarget.items.find((it: any) => it.id === selectedItemId) || activeTarget.items[0];
   }, [activeTarget?.items, selectedItemId]);
 
-  // Set default selected target and target item when targets load
+  // Set default selected target and target item when filtered targets change
   useEffect(() => {
     if (filteredMyTargets.length > 0 && !filteredMyTargets.some((t: any) => t.id === selectedTargetId)) {
       setSelectedTargetId(filteredMyTargets[0].id);
@@ -653,8 +783,8 @@ export default function EmployeeTargetsPage() {
             </p>
           </div>
 
-          {/* Action Row: Period Filter & Submit Button */}
-          <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap w-full md:w-auto">
+          {/* Action Row: Year & Month Filters + Period Type & Submit Button */}
+          <div className="flex items-center gap-2 flex-wrap w-full md:w-auto md:justify-end">
             {hasAllStaffPerformanceAccess && (
               <Link
                 href="/admin-portal/performance"
@@ -665,6 +795,44 @@ export default function EmployeeTargetsPage() {
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             )}
+
+            {/* Year & Month-wise Filter Controls (Always visible for Employees & Team Leaders) */}
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <select
+                aria-label="Filter performance by year"
+                value={selectedYear === "ALL" ? "ALL" : String(selectedYear)}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setSelectedYear(v === "ALL" ? "ALL" : parseInt(v, 10));
+                }}
+                className="h-9 flex-1 sm:flex-none min-w-[100px] rounded-xl border border-[var(--line)] bg-[var(--soft)] px-2.5 text-xs font-bold text-[var(--ink)] outline-none focus:border-indigo-500 cursor-pointer"
+              >
+                <option value="ALL">All Years</option>
+                {availableYears.map((y) => (
+                  <option key={y} value={String(y)}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter performance by month"
+                value={selectedMonth === "ALL" ? "ALL" : String(selectedMonth)}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setSelectedMonth(v === "ALL" ? "ALL" : parseInt(v, 10));
+                }}
+                className="h-9 flex-1 sm:flex-none min-w-[125px] rounded-xl border border-[var(--line)] bg-[var(--soft)] px-2.5 text-xs font-bold text-[var(--ink)] outline-none focus:border-indigo-500 cursor-pointer"
+              >
+                <option value="ALL">All Months</option>
+                {MONTHS_FULL.map((mName, idx) => (
+                  <option key={mName} value={String(idx + 1)}>
+                    {mName}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             {hasPersonalTargets && (
               <>
                 <div className="flex items-center flex-wrap justify-between sm:justify-start gap-1 p-1 bg-[var(--soft)] rounded-xl border border-[var(--line)] w-full sm:w-auto">
@@ -694,6 +862,66 @@ export default function EmployeeTargetsPage() {
             )}
           </div>
         </div>
+
+        {/* MONTH-WISE PERFORMANCE SWITCHER BAR */}
+        {monthWiseTargetsSummary.length > 0 && (
+          <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-3 sm:p-4 shadow-2xs space-y-2.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
+                <Calendar className="h-4 w-4 text-indigo-600 shrink-0" />
+                <span className="text-xs font-extrabold text-[var(--ink)]">
+                  Month-Wise History {selectedYear === "ALL" ? "(All Years)" : `(${selectedYear})`}
+                </span>
+              </div>
+              <span className="text-[11px] font-medium text-[var(--muted)]">
+                Tap any month to view deliverables &amp; achievements
+              </span>
+            </div>
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              <button
+                type="button"
+                onClick={() => setSelectedMonth("ALL")}
+                className={`px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 ${selectedMonth === "ALL"
+                  ? "bg-indigo-600 text-white border-indigo-600 shadow-2xs"
+                  : "bg-[var(--soft)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--ink)]"
+                  }`}
+              >
+                All Months ({monthWiseTargetsSummary.length})
+              </button>
+              {monthWiseTargetsSummary.map((m) => {
+                const isActive =
+                  (selectedYear === "ALL" || selectedYear === m.year) &&
+                  selectedMonth === m.month;
+                const rag = getRagMeta(m.score);
+                return (
+                  <button
+                    key={m.key}
+                    type="button"
+                    onClick={() => {
+                      setSelectedYear(m.year);
+                      setSelectedMonth(m.month);
+                      setSelectedTargetId(m.firstTargetId);
+                    }}
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 ${isActive
+                      ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
+                      : "bg-[var(--field)] text-[var(--ink)] border-[var(--line)] hover:border-indigo-400"
+                      }`}
+                  >
+                    <span>{m.label}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${isActive
+                        ? "bg-white/20 text-white"
+                        : rag.badgeClass
+                        }`}
+                    >
+                      {m.score}%
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* WELCOME SUMMARY STRIP */}
         {(() => {
@@ -1101,13 +1329,19 @@ export default function EmployeeTargetsPage() {
                 <PerformanceOverviewAreaChart
                   currentScore={kpiData.achievedScore}
                   monthlyPoints={
-                    activeTarget?.items && activeTarget.items.length > 0
-                      ? activeTarget.items.map((it: any) => ({
-                        month: String(it.title || "Item").length > 10 ? `${String(it.title || "Item").slice(0, 9)}…` : String(it.title || "Item"),
+                    selectedMonth === "ALL" && monthWiseTargetsSummary.length > 1
+                      ? monthWiseTargetsSummary.map((m) => ({
+                        month: m.label,
                         target: 100,
-                        achieved: Math.round(it.completionRate ?? 0),
+                        achieved: Math.round(m.score),
                       }))
-                      : undefined
+                      : activeTarget?.items && activeTarget.items.length > 0
+                        ? activeTarget.items.map((it: any) => ({
+                          month: String(it.title || "Item").length > 10 ? `${String(it.title || "Item").slice(0, 9)}…` : String(it.title || "Item"),
+                          target: 100,
+                          achieved: Math.round(it.completionRate ?? 0),
+                        }))
+                        : undefined
                   }
                 />
               </div>
@@ -1130,8 +1364,13 @@ export default function EmployeeTargetsPage() {
                     <Layers className="h-4 w-4" />
                   </div>
                   <div>
-                    <h3 className="text-base font-black text-[var(--ink)] tracking-tight">
+                    <h3 className="text-base font-black text-[var(--ink)] tracking-tight flex items-center gap-2 flex-wrap">
                       My Target Details
+                      {activeTarget && (
+                        <span className="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200/80 text-[11px] font-extrabold">
+                          {formatTargetPeriodLabel(activeTarget)}
+                        </span>
+                      )}
                     </h3>
                     <p className="text-xs text-[var(--muted)] font-medium">
                       {assignedCompany} • Strict 90% Deliverables + 10% Attendance Discipline Weightage
@@ -1162,6 +1401,27 @@ export default function EmployeeTargetsPage() {
                 </div>
               </div>
 
+              {filteredMyTargets.length > 1 && (
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                  {filteredMyTargets.map((t: any) => {
+                    const isSel = t.id === activeTarget?.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setSelectedTargetId(t.id)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap border transition-colors cursor-pointer ${isSel
+                          ? "bg-indigo-600 text-white border-indigo-600"
+                          : "bg-[var(--soft)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--ink)]"
+                          }`}
+                      >
+                        {formatTargetPeriodLabel(t)} · {(t.periodType || "MONTHLY").toLowerCase()} ({Math.round((t.totalScore ?? 0) * 10) / 10}%)
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               {isLoading ? (
                 <div className="py-12 text-center space-y-2">
                   <Loader2 className="h-7 w-7 text-indigo-600 animate-spin mx-auto" />
@@ -1170,11 +1430,26 @@ export default function EmployeeTargetsPage() {
               ) : !activeTarget ? (
                 <div className="p-8 text-center bg-[var(--soft)] rounded-2xl border border-[var(--line)] space-y-2">
                   <div className="text-3xl">🎯</div>
-                  <h4 className="font-bold text-[var(--ink)] text-sm">No Active Target Sheet Assigned</h4>
+                  <h4 className="font-bold text-[var(--ink)] text-sm">No Target Sheet Found for Selected Period</h4>
                   <p className="text-xs text-[var(--muted)] max-w-md mx-auto">
-                    No active targets found for {selectedPeriod === "ALL" ? "your profile" : `the ${selectedPeriod.toLowerCase()} period`}. Once your Team Leader or HR assigns
-                    your deliverables, they will be tracked here.
+                    No targets found for{" "}
+                    {selectedMonth !== "ALL" ? `${MONTHS_FULL[selectedMonth - 1]} ` : ""}
+                    {selectedYear === "ALL" ? "selected filters" : selectedYear}
+                    {selectedPeriod === "ALL" ? "" : ` (${selectedPeriod.toLowerCase()})`}. Choose another year/month above or view all available history.
                   </p>
+                  {(myTargets ?? []).length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedYear("ALL");
+                        setSelectedMonth("ALL");
+                        setSelectedPeriod("ALL");
+                      }}
+                      className="mt-1 inline-flex items-center px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition-colors cursor-pointer"
+                    >
+                      Show All Available Months ({(myTargets ?? []).length})
+                    </button>
+                  )}
                 </div>
               ) : (
                 <>
@@ -1626,7 +1901,9 @@ export default function EmployeeTargetsPage() {
                       My Team Targets &amp; Hierarchy
                     </h3>
                     <p className="text-[11px] text-[var(--muted)] font-medium">
-                      {teamData.leaderName} • {teamData.memberCount} team member(s)
+                      {teamData.leaderName} • {teamData.memberCount} team member(s) •{" "}
+                      {selectedMonth !== "ALL" ? `${MONTHS_SHORT[selectedMonth - 1]} ` : ""}
+                      {selectedYear === "ALL" ? "All Years" : selectedYear}
                     </p>
                   </div>
                 </div>

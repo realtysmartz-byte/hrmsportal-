@@ -56,6 +56,19 @@ export async function exportPerformanceMonthWorkbook(args: {
   const monthName = MONTH_NAMES[args.month - 1] || String(args.month);
   const label = `${monthName}-${args.year}`;
 
+  const dynamicMetricsMap = new Map<string, { key: string; title: string }>();
+  for (const t of args.targets ?? []) {
+    for (const it of t?.items ?? []) {
+      const title = String(it?.title || "").trim();
+      if (!title) continue;
+      const key = title.toLowerCase();
+      if (!dynamicMetricsMap.has(key)) {
+        dynamicMetricsMap.set(key, { key, title });
+      }
+    }
+  }
+  const dynamicMetrics = Array.from(dynamicMetricsMap.values());
+
   const summaryRows = (args.targets ?? []).map((t: any, idx: number) => {
     const score = Math.round((t.scorecard?.totalScore ?? 0) * 10) / 10;
     const status =
@@ -72,7 +85,7 @@ export async function exportPerformanceMonthWorkbook(args: {
       })
       .join(" | ");
 
-    return {
+    const baseRow: Record<string, string | number> = {
       "S.No": idx + 1,
       "Employee Code": t.employee?.employeeCode || "",
       "Employee Name": `${t.employee?.firstName || ""} ${t.employee?.lastName || ""}`.trim(),
@@ -91,6 +104,48 @@ export async function exportPerformanceMonthWorkbook(args: {
       "Deliverables Breakdown": metricsText || "Standard KPI",
       "Incentive Bonus Status": t.isBonusAwarded ? "Synced to Payroll" : "Pending",
     };
+
+    for (const metric of dynamicMetrics) {
+      const matchedItem = (t.items || []).find(
+        (it: any) => String(it?.title || "").trim().toLowerCase() === metric.key
+      );
+      baseRow[`${metric.title} (Target)`] = matchedItem ? Number(matchedItem.targetValue ?? 0) : "";
+      baseRow[`${metric.title} (Achieved)`] = matchedItem ? Number(matchedItem.achievedValue ?? 0) : "";
+    }
+
+    return baseRow;
+  });
+
+  const deliverableRows: Array<Record<string, string | number>> = [];
+  (args.targets ?? []).forEach((t: any) => {
+    const empCode = t.employee?.employeeCode || "";
+    const empName = `${t.employee?.firstName || ""} ${t.employee?.lastName || ""}`.trim();
+    const company = t.companyName || "Realty Smartz";
+    const department = t.employee?.department?.name || "";
+    const designation = t.employee?.designation?.title || "";
+
+    (t.items || []).forEach((it: any) => {
+      const pct =
+        it.targetValue > 0
+          ? Math.round((Number(it.achievedValue || 0) / Number(it.targetValue)) * 100)
+          : 0;
+      deliverableRows.push({
+        "S.No": deliverableRows.length + 1,
+        "Employee Code": empCode,
+        "Employee Name": empName,
+        Company: company,
+        Department: department,
+        Designation: designation,
+        Period: `${monthName} ${args.year}`,
+        "Metric / Deliverable": it.title || "",
+        Category: it.category || "KPI",
+        Unit: it.unit || "Units",
+        Target: Number(it.targetValue ?? 0),
+        Achieved: Number(it.achievedValue ?? 0),
+        "Completion %": pct,
+        Status: pct >= 100 ? "Achieved" : pct >= 50 ? "On Track" : "Below Target",
+      });
+    });
   });
 
   const calendarRows = (args.activities ?? []).map((act: any) => ({
@@ -133,8 +188,32 @@ export async function exportPerformanceMonthWorkbook(args: {
     { wch: 18 },
     { wch: 52 },
     { wch: 18 },
+    ...dynamicMetrics.flatMap(() => [{ wch: 18 }, { wch: 18 }]),
   ];
   XLSX.utils.book_append_sheet(wb, wsSummary, "Monthly Summary");
+
+  const wsDeliverables = XLSX.utils.json_to_sheet(
+    deliverableRows.length > 0
+      ? deliverableRows
+      : [{ Info: `No deliverable targets found for ${monthName} ${args.year}` }]
+  );
+  wsDeliverables["!cols"] = [
+    { wch: 6 },
+    { wch: 14 },
+    { wch: 24 },
+    { wch: 16 },
+    { wch: 18 },
+    { wch: 22 },
+    { wch: 16 },
+    { wch: 30 },
+    { wch: 14 },
+    { wch: 12 },
+    { wch: 12 },
+    { wch: 12 },
+    { wch: 14 },
+    { wch: 16 },
+  ];
+  XLSX.utils.book_append_sheet(wb, wsDeliverables, "Deliverable-Wise Targets");
 
   const wsCalendar = XLSX.utils.json_to_sheet(
     calendarRows.length > 0

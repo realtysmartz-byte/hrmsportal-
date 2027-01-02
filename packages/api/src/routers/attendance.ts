@@ -15,6 +15,7 @@ import {
   getISTDateParts,
   getISTDateString,
   isWeeklyOffDay,
+  WEEKLY_OFF_DAY,
   LATE_CHECK_IN_HOUR,
   canViewTeamAttendance,
   formatTimeIST,
@@ -25,6 +26,7 @@ import {
 import type { Role } from "@realty-smartz/shared";
 import type { Context } from "../context";
 import { hrAdminProcedure, protectedProcedure, router } from "../trpc";
+import { getHolidaysForOrg } from "./holiday";
 import { istDateTime, parseExcelDate, parseExcelTime } from "../lib/excel-import";
 import { assertCanViewSensitive } from "../lib/employee-access";
 import { ensureAutoPunchOut } from "../lib/attendance-auto";
@@ -358,6 +360,208 @@ function summarizeLogs(
   };
 }
 
+function isPaidLeaveType(leaveType?: { name?: string | null; annualQuota?: number | null } | null) {
+  const typeName = String(leaveType?.name || "").toLowerCase();
+  const quota = Number(leaveType?.annualQuota ?? 0);
+  return !(
+    quota === 0 ||
+    typeName.includes("unpaid") ||
+    typeName.includes("lwp") ||
+    typeName.includes("lop") ||
+    typeName.includes("loss of pay")
+  );
+}
+
+async function buildEmployeeMonthAttendance(
+  prisma: Context["prisma"],
+  employeeId: string,
+  start: Date,
+  end: Date
+) {
+  const [emp, realLogs, leaveRequests] = await Promise.all([
+    prisma.employee.findUnique({
+      where: { id: employeeId },
+      select: {
+        organizationId: true,
+        dateOfJoining: true,
+        status: true,
+      },
+    }),
+    prisma.attendanceLog.findMany({
+      where: {
+        employeeId,
+        date: { gte: start, lte: end },
+      },
+      include: {
+        punches: { orderBy: { checkInTime: "asc" } },
+      },
+      orderBy: { date: "asc" },
+    }),
+    prisma.leaveRequest.findMany({
+      where: {
+        employeeId,
+        status: "APPROVED",
+        startDate: { lte: end },
+        endDate: { gte: start },
+      },
+      include: { leaveType: true },
+    }),
+  ]);
+
+  const orgId = emp?.organizationId || "org_default_realty";
+  const [compSettings, holidays] = await Promise.all([
+    prisma.companySettings.findFirst({
+      where: { organizationId: orgId },
+      select: { weeklyOffDay: true },
+    }),
+    getHolidaysForOrg(prisma, orgId).catch(() => []),
+  ]);
+
+  const weeklyOffDay =
+    typeof compSettings?.weeklyOffDay === "number" ? compSettings.weeklyOffDay : WEEKLY_OFF_DAY;
+  const holidaySet = new Set<string>(
+    holidays.map((h) => h.date).filter((d): d is string => Boolean(d))
+  );
+
+  const canonicalRealLogs = await canonicalizeOfficeAttendanceLabels(prisma, realLogs);
+  const realLogByDate = new Map<string, (typeof canonicalRealLogs)[number]>();
+  for (const log of canonicalRealLogs) {
+    realLogByDate.set(getISTDateString(new Date(log.date)), log);
+  }
+
+  const leaveByDate = new Map<
+    string,
+    { isPaid: boolean; isHalfDay: boolean; typeName: string }
+  >();
+  for (const req of leaveRequests) {
+    const isPaid = isPaidLeaveType(req.leaveType);
+    const typeName = req.leaveType?.name || "Approved Leave";
+    const rStart = new Date(getISTDateString(new Date(req.startDate)) + "T00:00:00.000Z");
+    const rEnd = new Date(getISTDateString(new Date(req.endDate)) + "T00:00:00.000Z");
+    const cursor = new Date(rStart);
+    while (cursor <= rEnd) {
+      const ds = cursor.toISOString().slice(0, 10);
+      leaveByDate.set(ds, { isPaid, isHalfDay: Boolean(req.isHalfDay), typeName });
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+  }
+
+  const todayISTStr = getISTDateString(new Date());
+  const dojStr = emp?.dateOfJoining ? getISTDateString(new Date(emp.dateOfJoining)) : null;
+  const isActiveEmployee = !emp || emp.status === "ACTIVE" || emp.status === "ON_LEAVE";
+
+  type MonthAttendanceRow = (typeof canonicalRealLogs)[number] & {
+    leaveTypeName?: string | null;
+    leaveIsPaid?: boolean | null;
+    leaveIsHalfDay?: boolean | null;
+    isVirtual?: boolean;
+  };
+
+  const mergedLogs: MonthAttendanceRow[] = [];
+  const startDayUTC = new Date(start.toISOString().slice(0, 10) + "T00:00:00.000Z");
+  const endDayUTC = new Date(end.toISOString().slice(0, 10) + "T00:00:00.000Z");
+
+  let paidLeaveDays = 0;
+  let unpaidLeaveDays = 0;
+
+  const cursor = new Date(startDayUTC);
+  while (cursor <= endDayUTC) {
+    const dStr = cursor.toISOString().slice(0, 10);
+    const dayDate = new Date(dStr + "T00:00:00.000Z");
+    const existing = realLogByDate.get(dStr);
+    const leaveInfo = leaveByDate.get(dStr);
+    const dow = dayDate.getUTCDay();
+    const isOffOrHoliday = dow === weeklyOffDay || holidaySet.has(dStr);
+    const beforeDoj = dojStr !== null && dStr < dojStr;
+
+    if (existing) {
+      if (leaveInfo) {
+        const leaveWeight = leaveInfo.isHalfDay ? 0.5 : 1;
+        if (leaveInfo.isPaid) paidLeaveDays += leaveWeight;
+        else unpaidLeaveDays += leaveWeight;
+      } else if (existing.status === "ON_LEAVE") {
+        paidLeaveDays += 1;
+      }
+
+      const effectiveStatus =
+        existing.status === "ABSENT" && leaveInfo ? ("ON_LEAVE" as const) : existing.status;
+
+      mergedLogs.push({
+        ...existing,
+        status: effectiveStatus,
+        leaveTypeName: leaveInfo?.typeName ?? null,
+        leaveIsPaid: leaveInfo?.isPaid ?? null,
+        leaveIsHalfDay: leaveInfo?.isHalfDay ?? null,
+        isVirtual: false,
+      });
+    } else if (!beforeDoj && leaveInfo && !isOffOrHoliday) {
+      const leaveWeight = leaveInfo.isHalfDay ? 0.5 : 1;
+      if (leaveInfo.isPaid) paidLeaveDays += leaveWeight;
+      else unpaidLeaveDays += leaveWeight;
+
+      mergedLogs.push({
+        id: `leave-${employeeId}-${dStr}`,
+        employeeId,
+        date: dayDate,
+        status: "ON_LEAVE",
+        checkInTime: null,
+        checkOutTime: null,
+        checkInLat: null,
+        checkInLng: null,
+        checkOutLat: null,
+        checkOutLng: null,
+        checkInAddress: null,
+        checkOutAddress: null,
+        withinGeofence: false,
+        totalHours: null,
+        notes: `${leaveInfo.typeName}${leaveInfo.isHalfDay ? " (Half Day)" : ""}${leaveInfo.isPaid ? "" : " · Unpaid"}`,
+        createdAt: dayDate,
+        punches: [],
+        leaveTypeName: leaveInfo.typeName,
+        leaveIsPaid: leaveInfo.isPaid,
+        leaveIsHalfDay: leaveInfo.isHalfDay,
+        isVirtual: true,
+      });
+    } else if (!beforeDoj && isActiveEmployee && !isOffOrHoliday && dStr < todayISTStr) {
+      mergedLogs.push({
+        id: `absent-${employeeId}-${dStr}`,
+        employeeId,
+        date: dayDate,
+        status: "ABSENT",
+        checkInTime: null,
+        checkOutTime: null,
+        checkInLat: null,
+        checkInLng: null,
+        checkOutLat: null,
+        checkOutLng: null,
+        checkInAddress: null,
+        checkOutAddress: null,
+        withinGeofence: false,
+        totalHours: null,
+        notes: "No punch recorded (Absent)",
+        createdAt: dayDate,
+        punches: [],
+        leaveTypeName: null,
+        leaveIsPaid: null,
+        leaveIsHalfDay: null,
+        isVirtual: true,
+      });
+    }
+
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+
+  return {
+    logs: mergedLogs,
+    summary: {
+      ...summarizeLogs(mergedLogs),
+      paidLeaveDays,
+      unpaidLeaveDays,
+      leaveDaysTotal: paidLeaveDays + unpaidLeaveDays,
+    },
+  };
+}
+
 export const attendanceRouter = router({
   today: protectedProcedure.query(async ({ ctx }) => {
     const employeeId = resolveEmployeeId(ctx);
@@ -510,22 +714,7 @@ export const attendanceRouter = router({
         end = new Date(Date.UTC(input.year, input.month, 0, 23, 59, 59, 999));
       }
 
-      const logs = await ctx.prisma.attendanceLog.findMany({
-        where: {
-          employeeId,
-          date: { gte: start, lte: end },
-        },
-        include: {
-          punches: { orderBy: { checkInTime: "asc" } },
-        },
-        orderBy: { date: "asc" },
-      });
-      const displayLogs = await canonicalizeOfficeAttendanceLabels(
-        ctx.prisma,
-        logs
-      );
-
-      return { logs: displayLogs, summary: summarizeLogs(logs) };
+      return buildEmployeeMonthAttendance(ctx.prisma, employeeId, start, end);
     }),
 
   forEmployeeMonth: protectedProcedure
@@ -542,22 +731,7 @@ export const attendanceRouter = router({
         end = new Date(Date.UTC(input.year, input.month, 0, 23, 59, 59, 999));
       }
 
-      const logs = await ctx.prisma.attendanceLog.findMany({
-        where: {
-          employeeId: input.employeeId,
-          date: { gte: start, lte: end },
-        },
-        include: {
-          punches: { orderBy: { checkInTime: "asc" } },
-        },
-        orderBy: { date: "asc" },
-      });
-      const displayLogs = await canonicalizeOfficeAttendanceLabels(
-        ctx.prisma,
-        logs
-      );
-
-      return { logs: displayLogs, summary: summarizeLogs(logs) };
+      return buildEmployeeMonthAttendance(ctx.prisma, input.employeeId, start, end);
     }),
 
   forEmployeeHistory: protectedProcedure

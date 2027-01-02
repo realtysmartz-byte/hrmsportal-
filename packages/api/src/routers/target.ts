@@ -1972,31 +1972,41 @@ export const targetRouter = router({
   }),
 
   // If the logged-in employee is a Team Leader/Manager, get team performance
-  myTeamPerformance: protectedProcedure.query(async ({ ctx }) => {
-    const orgId = ctx.session.user.organizationId || "org_default_realty";
-    const employeeId = ctx.session.user.id;
-    await ensureCurrentMonthRolloverIfEnabled(ctx.prisma, orgId);
+  myTeamPerformance: protectedProcedure
+    .input(
+      z
+        .object({
+          year: z.number().int().optional(),
+          month: z.number().int().min(1).max(12).optional(),
+          allPeriods: z.boolean().optional(),
+        })
+        .optional()
+    )
+    .query(async ({ ctx, input }) => {
+      const orgId = ctx.session.user.organizationId || "org_default_realty";
+      const employeeId = ctx.session.user.id;
+      await ensureCurrentMonthRolloverIfEnabled(ctx.prisma, orgId);
 
-    const me = await ctx.prisma.employee.findUnique({
-      where: { id: employeeId },
-      include: {
-        designation: true,
-        department: true,
-        directReports: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            status: true,
-            employeeCode: true,
-            companyName: true,
-            designation: { select: { title: true } },
+      const me = await ctx.prisma.employee.findUnique({
+        where: { id: employeeId },
+        include: {
+          designation: true,
+          department: true,
+          directReports: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              status: true,
+              employeeCode: true,
+              companyName: true,
+              designation: { select: { title: true } },
+            },
           },
         },
-      },
-    });
+      });
 
-    if (!me) return null;
+      if (!me) return null;
 
     const titleLower = (me.designation?.title || "").toLowerCase();
     const isTL =
@@ -2110,43 +2120,105 @@ export const targetRouter = router({
             orderBy: { activityDate: "desc" },
           },
         },
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ year: "desc" }, { month: "desc" }, { createdAt: "desc" }],
       })
       : [];
 
-    // Keep separated members visible if they have a target in the current IST month
     const istNow = getISTDateParts(new Date());
-    const curMonthStart = new Date(Date.UTC(istNow.year, istNow.month - 1, 1, 0, 0, 0, 0));
-    const curMonthEnd = new Date(Date.UTC(istNow.year, istNow.month, 0, 23, 59, 59, 999));
-    const empIdsWithCurMonthTarget = new Set<string>();
+    const yearsSet = new Set<number>([istNow.year, istNow.year - 1]);
+    const periodsMap = new Map<string, { year: number; month: number; count: number }>();
+
+    for (const t of teamTargetsRaw) {
+      const { effectiveYear, effectiveMonth } = resolveEffectiveTargetPeriod(t);
+      yearsSet.add(effectiveYear);
+      if (effectiveMonth != null) {
+        const key = `${effectiveYear}-${String(effectiveMonth).padStart(2, "0")}`;
+        const prev = periodsMap.get(key) || { year: effectiveYear, month: effectiveMonth, count: 0 };
+        prev.count += 1;
+        periodsMap.set(key, prev);
+      }
+    }
+
+    const availableYears = Array.from(yearsSet).sort((a, b) => b - a);
+    const availablePeriods = Array.from(periodsMap.values()).sort(
+      (a, b) => b.year - a.year || b.month - a.month
+    );
+
+    // Resolve requested period; if omitted (and allPeriods is false), prefer current month when targets exist, else latest available
+    let filterYear = input?.year;
+    let filterMonth = input?.month;
+    if (!input?.allPeriods && filterYear == null && filterMonth == null) {
+      const hasCurMonth = availablePeriods.some(
+        (p) => p.year === istNow.year && p.month === istNow.month
+      );
+      if (hasCurMonth) {
+        filterYear = istNow.year;
+        filterMonth = istNow.month;
+      } else if (availablePeriods.length > 0) {
+        filterYear = availablePeriods[0].year;
+        filterMonth = availablePeriods[0].month;
+      }
+    }
+
+    // Keep separated members visible if they have a target in the active / selected period
+    const curMonthStart = new Date(
+      Date.UTC(filterYear ?? istNow.year, (filterMonth ?? istNow.month) - 1, 1, 0, 0, 0, 0)
+    );
+    const curMonthEnd = new Date(
+      Date.UTC(filterYear ?? istNow.year, filterMonth ?? istNow.month, 0, 23, 59, 59, 999)
+    );
+    const empIdsWithSelectedPeriodTarget = new Set<string>();
     for (const t of teamTargetsRaw) {
       const { effectiveYear, effectiveMonth, effectiveStartDate, effectiveEndDate } =
         resolveEffectiveTargetPeriod(t);
-      const matchesCurMonth =
-        (effectiveYear === istNow.year && effectiveMonth === istNow.month) ||
-        (effectiveStartDate <= curMonthEnd && effectiveEndDate >= curMonthStart);
-      if (matchesCurMonth) {
-        empIdsWithCurMonthTarget.add(t.employeeId);
+      const matchesPeriod =
+        filterYear != null && filterMonth != null
+          ? (effectiveYear === filterYear && effectiveMonth === filterMonth) ||
+            (effectiveStartDate <= curMonthEnd && effectiveEndDate >= curMonthStart)
+          : filterYear != null
+            ? effectiveYear === filterYear
+            : (effectiveYear === istNow.year && effectiveMonth === istNow.month) ||
+              (effectiveStartDate <= curMonthEnd && effectiveEndDate >= curMonthStart);
+      if (matchesPeriod) {
+        empIdsWithSelectedPeriodTarget.add(t.employeeId);
       }
     }
 
     const hierarchyMembers = allHierarchyMembers.filter(
-      (m) => m.status === "ACTIVE" || m.status === "ON_LEAVE" || empIdsWithCurMonthTarget.has(m.id)
+      (m) =>
+        m.status === "ACTIVE" ||
+        m.status === "ON_LEAVE" ||
+        empIdsWithSelectedPeriodTarget.has(m.id)
     );
     const visibleDirectReports = (me.directReports || []).filter(
-      (d) => d.status === "ACTIVE" || d.status === "ON_LEAVE" || empIdsWithCurMonthTarget.has(d.id)
+      (d) =>
+        d.status === "ACTIVE" ||
+        d.status === "ON_LEAVE" ||
+        empIdsWithSelectedPeriodTarget.has(d.id)
     );
     const reportIds = hierarchyMembers.map((r) => r.id);
     const reportIdSet = new Set(reportIds);
-    const visibleTeamTargetsRaw = teamTargetsRaw.filter((t) => reportIdSet.has(t.employeeId));
+    const visibleTeamTargetsRaw = teamTargetsRaw.filter((t) => {
+      if (!reportIdSet.has(t.employeeId)) return false;
+      const { effectiveYear, effectiveMonth } = resolveEffectiveTargetPeriod(t);
+      if (filterYear != null && effectiveYear !== filterYear) return false;
+      if (filterMonth != null && effectiveMonth !== filterMonth) return false;
+      return true;
+    });
 
     const teamTargets = await Promise.all(
       visibleTeamTargetsRaw.map(async (t) => {
+        const {
+          effectiveMonth,
+          effectiveYear,
+          effectiveStartDate,
+          effectiveEndDate,
+        } = resolveEffectiveTargetPeriod(t);
         const discipline = await calculateDisciplineScore(
           ctx.prisma,
           t.employeeId,
-          t.startDate,
-          t.endDate
+          effectiveStartDate,
+          effectiveEndDate
         );
         let perfEarned = 0;
         const computedItems = (t.items || []).map((item) => {
@@ -2163,6 +2235,8 @@ export const targetRouter = router({
         const totalScore = Math.round((perfEarned + discipline.score) * 10) / 10;
         return {
           ...t,
+          month: effectiveMonth,
+          year: effectiveYear,
           items: computedItems,
           discipline,
           totalScore,
@@ -2216,6 +2290,8 @@ export const targetRouter = router({
       scoreSum += t.totalScore || 0;
     }
 
+    const matchingTargetIds = teamTargets.map((t) => t.id);
+
     const [teamPendingActivities, teamAllActivities] = reportIds.length
       ? await Promise.all([
         ctx.prisma.targetActivity.findMany({
@@ -2240,6 +2316,9 @@ export const targetRouter = router({
         ctx.prisma.targetActivity.findMany({
           where: {
             employeeId: { in: reportIds },
+            ...(filterYear != null || filterMonth != null
+              ? { targetId: { in: matchingTargetIds } }
+              : {}),
             target: { organizationId: orgId },
           },
           include: {
@@ -2268,6 +2347,10 @@ export const targetRouter = router({
       isTeamLeader: true,
       leaderName: `${me.firstName} ${me.lastName}`,
       companyName: me.companyName || "Realty Smartz",
+      availableYears,
+      availablePeriods,
+      appliedYear: filterYear ?? null,
+      appliedMonth: filterMonth ?? null,
       memberCount: hierarchyMembers.length,
       directReportCount: visibleDirectReports.length,
       directReports: visibleDirectReports,
