@@ -88,7 +88,7 @@ function getRagMeta(score: number) {
   } else {
     return {
       rag: "RED" as const,
-      label: "Below Target",
+      label: "Low",
       badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
       barClass: "bg-rose-500",
       dotClass: "bg-rose-500",
@@ -914,7 +914,7 @@ export default function EmployeeTargetsPage() {
                         : rag.badgeClass
                         }`}
                     >
-                      {m.score}%
+                      {m.score}% · {rag.label}
                     </span>
                   </button>
                 );
@@ -928,6 +928,13 @@ export default function EmployeeTargetsPage() {
           const teamAvgScore = Math.round((teamData?.summary?.teamAvgScore ?? 0) * 10) / 10;
           const displayScore = hasTeamSection && !hasPersonalTargets ? teamAvgScore : kpiData.achievedScore;
           const displayRag = getRagMeta(displayScore);
+          const activePeriodTag = activeTarget
+            ? formatTargetPeriodLabel(activeTarget)
+            : selectedMonth !== "ALL"
+              ? `${MONTHS_SHORT[selectedMonth - 1]} ${selectedYear === "ALL" ? "" : selectedYear}`.trim()
+              : selectedYear === "ALL"
+                ? "All Periods"
+                : String(selectedYear);
           return (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white shadow-sm">
               <div className="space-y-0.5">
@@ -941,7 +948,7 @@ export default function EmployeeTargetsPage() {
                         : "bg-rose-500/20 text-rose-200 border-rose-400/40"
                       }`}
                   >
-                    ● {hasTeamSection && !hasPersonalTargets ? "Team" : ""} {displayRag.label} ({displayScore}%)
+                    ● {activePeriodTag} {hasTeamSection && !hasPersonalTargets ? "Team" : ""} Performance: {displayScore}% · {displayRag.label}
                   </span>
                 </h2>
                 <p className="text-xs text-indigo-100 font-medium">
@@ -1220,18 +1227,18 @@ export default function EmployeeTargetsPage() {
               </div>
             </div>
 
-            {/* Card 2: Achieved */}
+            {/* Card 2: Month Performance % */}
             <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 shadow-2xs hover:shadow-xs transition-all relative overflow-hidden flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                  Achieved
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)] truncate">
+                  {activeTarget ? `${formatTargetPeriodLabel(activeTarget)} Score` : "Month Score"}
                 </span>
-                <div className={`flex h-8 w-8 items-center justify-center rounded-xl ${overallRag.rag === "GREEN"
-                  ? "bg-emerald-50 text-emerald-600"
-                  : overallRag.rag === "AMBER"
-                    ? "bg-amber-50 text-amber-600"
-                    : "bg-rose-50 text-rose-600"
-                  }`}>
+                <div className={`flex h-8 w-8 items-center justify-center rounded-xl shrink-0 ${overallRag.rag === "GREEN"
+                      ? "bg-emerald-50 text-emerald-600"
+                      : overallRag.rag === "AMBER"
+                        ? "bg-amber-50 text-amber-600"
+                        : "bg-rose-50 text-rose-600"
+                      }`}>
                   <Trophy className="h-4 w-4" />
                 </div>
               </div>
@@ -1384,14 +1391,17 @@ export default function EmployeeTargetsPage() {
                     <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
                       <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
                       Red (&lt;50%)
+                      Low (≤50%)
                     </span>
                     <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
                       <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                       Amber (50-99%)
+                      On Track (51-99%)
                     </span>
                     <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                       Green (100%)
+                      Achieved (100%)
                     </span>
                   </div>
                   <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70 flex items-center gap-1">

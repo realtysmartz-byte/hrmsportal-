@@ -1182,39 +1182,39 @@ export function EmployeeLeaderboardTable({
                     bg: "bg-emerald-50 text-emerald-700 border-emerald-200",
                     icon: "✔",
                   };
-                  if (score < 50) {
-                    statusBadge = {
-                      label: "Needs Attention",
-                      bg: "bg-rose-50 text-rose-700 border-rose-200",
-                      icon: "⚠",
-                    };
-                  } else if (score < 100) {
-                    statusBadge = {
-                      label: "On Track",
-                      bg: "bg-emerald-50 text-emerald-700 border-emerald-200",
-                      icon: "✔",
-                    };
-                  }
+                    if (score <= 50) {
+                      statusBadge = {
+                        label: "Low",
+                        bg: "bg-rose-50 text-rose-700 border-rose-200",
+                        icon: "⚠",
+                      };
+                    } else if (score < 100) {
+                      statusBadge = {
+                        label: "On Track",
+                        bg: "bg-amber-50 text-amber-700 border-amber-200",
+                        icon: "⏳",
+                      };
+                    }
 
-                  return (
-                    <tr
-                      key={t.id}
-                      className={`hover:bg-[var(--soft)] transition-colors ${isSelected ? "bg-indigo-50/50" : ""
-                        }`}
-                    >
-                      {/* Rank */}
-                      <td className="py-3 pl-1 font-bold text-[var(--muted)]">
-                        {globalRank === 0 ? "🥇" : globalRank === 1 ? "🥈" : globalRank === 2 ? "🥉" : `#${globalRank + 1}`}
-                      </td>
+                    return (
+                      <tr
+                        key={t.id}
+                        className={`hover:bg-[var(--soft)] transition-colors ${isSelected ? "bg-indigo-50/50" : ""
+                          }`}
+                      >
+                        {/* Rank */}
+                        <td className="py-3 pl-1 font-bold text-[var(--muted)]">
+                          {globalRank === 0 ? "🥇" : globalRank === 1 ? "🥈" : globalRank === 2 ? "🥉" : `#${globalRank + 1}`}
+                        </td>
 
-                      {/* Name + Code */}
-                      <td className="py-3 font-bold text-[var(--ink)]">
-                        <div className="flex items-center gap-2.5">
-                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-indigo-500 to-indigo-700 text-white font-extrabold text-[11px] shrink-0 shadow-2xs">
-                            {t.employee.firstName.charAt(0)}
-                            {t.employee.lastName.charAt(0)}
-                          </div>
-                          <div>
+                        {/* Name + Code */}
+                        <td className="py-3 font-bold text-[var(--ink)]">
+                          <div className="flex items-center gap-2.5">
+                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-indigo-500 to-indigo-700 text-white font-extrabold text-[11px] shrink-0 shadow-2xs">
+                              {t.employee.firstName.charAt(0)}
+                              {t.employee.lastName.charAt(0)}
+                            </div>
+                            <div>
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="text-xs font-bold text-[var(--ink)] truncate max-w-[150px] sm:max-w-[200px]">
                                   {t.employee.firstName} {t.employee.lastName}
@@ -1230,118 +1230,118 @@ export function EmployeeLeaderboardTable({
                               </div>
                             </div>
                           </div>
-                      </td>
+                        </td>
 
-                      {/* Employee User / Role */}
-                      <td className="py-3 text-[var(--muted)] font-medium">
-                        <span className="text-[11px] text-[var(--ink)]">
-                          {t.employee.designation?.title || "Sales Executive"}
-                        </span>
-                      </td>
+                        {/* Employee User / Role */}
+                        <td className="py-3 text-[var(--muted)] font-medium">
+                          <span className="text-[11px] text-[var(--ink)]">
+                            {t.employee.designation?.title || "Sales Executive"}
+                          </span>
+                        </td>
 
-                      {/* Company */}
-                      <td className="py-3">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70 shadow-2xs">
-                          <svg
-                            className="h-3 w-3 text-indigo-600"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                          >
-                            <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
-                            <path d="M9 22v-4h6v4" />
-                            <path d="M8 6h.01" />
-                            <path d="M16 6h.01" />
-                            <path d="M8 10h.01" />
-                            <path d="M16 10h.01" />
-                            <path d="M8 14h.01" />
-                            <path d="M16 14h.01" />
-                          </svg>
-                          {t.companyName || "Realty Smartz"}
-                        </span>
-                      </td>
-
-                      {/* Period */}
-                      <td className="py-3 text-[var(--muted)] font-medium text-xs">
-                        {periodLabel}
-                      </td>
-
-                      {/* Performance % */}
-                      <td className="py-3 text-center">
-                        <span
-                          className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black border ${score >= 100
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                            : score >= 50
-                              ? "bg-indigo-50 text-indigo-700 border-indigo-200"
-                              : "bg-rose-50 text-rose-700 border-rose-200"
-                            }`}
-                        >
-                          {score}%
-                        </span>
-                      </td>
-
-                      {/* Status */}
-                      <td className="py-3 text-center">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusBadge.bg}`}
-                        >
-                          <span>{statusBadge.icon}</span>
-                          {statusBadge.label}
-                        </span>
-                      </td>
-
-                      {/* Action: View / Edit / Delete Buttons */}
-                      <td className="py-3 pr-1 text-right">
-                        <div className="inline-flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => onSelectEmployee?.(t.employeeId)}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold transition-all shadow-2xs ${isSelected
-                              ? "bg-indigo-700 text-white shadow-indigo-500/20"
-                              : "bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-500/10 hover:scale-[1.02]"
-                              }`}
-                            title="View employee scorecard & submitted work"
-                          >
+                        {/* Company */}
+                        <td className="py-3">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70 shadow-2xs">
                             <svg
-                              className="h-3.5 w-3.5 text-white"
+                              className="h-3 w-3 text-indigo-600"
                               viewBox="0 0 24 24"
                               fill="none"
                               stroke="currentColor"
-                              strokeWidth="2.5"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
+                              strokeWidth="2"
                             >
-                              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
-                              <circle cx="12" cy="12" r="3" />
+                              <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
+                              <path d="M9 22v-4h6v4" />
+                              <path d="M8 6h.01" />
+                              <path d="M16 6h.01" />
+                              <path d="M8 10h.01" />
+                              <path d="M16 10h.01" />
+                              <path d="M8 14h.01" />
+                              <path d="M16 14h.01" />
                             </svg>
-                            View
-                          </button>
-                          {onEditTarget && (
+                            {t.companyName || "Realty Smartz"}
+                          </span>
+                        </td>
+
+                        {/* Period */}
+                        <td className="py-3 text-[var(--muted)] font-medium text-xs">
+                          {periodLabel}
+                        </td>
+
+                        {/* Performance % */}
+                        <td className="py-3 text-center">
+                          <span
+                            className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black border ${score >= 100
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : score >= 50
+                                ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                                : "bg-rose-50 text-rose-700 border-rose-200"
+                              }`}
+                          >
+                            {score}%
+                          </span>
+                        </td>
+
+                        {/* Status */}
+                        <td className="py-3 text-center">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusBadge.bg}`}
+                          >
+                            <span>{statusBadge.icon}</span>
+                            {statusBadge.label}
+                          </span>
+                        </td>
+
+                        {/* Action: View / Edit / Delete Buttons */}
+                        <td className="py-3 pr-1 text-right">
+                          <div className="inline-flex items-center justify-end gap-1.5">
                             <button
                               type="button"
-                              onClick={() => onEditTarget(t)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:bg-[var(--soft)] transition-all"
-                              title="Edit target"
+                              onClick={() => onSelectEmployee?.(t.employeeId)}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold transition-all shadow-2xs ${isSelected
+                                ? "bg-indigo-700 text-white shadow-indigo-500/20"
+                                : "bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-500/10 hover:scale-[1.02]"
+                                }`}
+                              title="View employee scorecard & submitted work"
                             >
-                              Edit
+                              <svg
+                                className="h-3.5 w-3.5 text-white"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              >
+                                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                                <circle cx="12" cy="12" r="3" />
+                              </svg>
+                              View
                             </button>
-                          )}
-                          {onDeleteTarget && (
-                            <button
-                              type="button"
-                              onClick={() => onDeleteTarget(t)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition-all"
-                              title="Delete target"
-                            >
-                              Delete
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
+                            {onEditTarget && (
+                              <button
+                                type="button"
+                                onClick={() => onEditTarget(t)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:bg-[var(--soft)] transition-all"
+                                title="Edit target"
+                              >
+                                Edit
+                              </button>
+                            )}
+                            {onDeleteTarget && (
+                              <button
+                                type="button"
+                                onClick={() => onDeleteTarget(t)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition-all"
+                                title="Delete target"
+                              >
+                                Delete
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
               }
             </tbody>
           </table>

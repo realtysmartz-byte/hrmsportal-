@@ -1869,6 +1869,270 @@ export const targetRouter = router({
       return updated;
     }),
 
+  bulkUploadSheets: performanceManageProcedure
+    .input(
+      z.object({
+        defaultYear: z.number().int().min(2020).max(2100),
+        defaultMonth: z.number().int().min(1).max(12).optional().nullable(),
+        sheets: z
+          .array(
+            z.object({
+              employeeIdentifier: z.string().trim().min(1),
+              companyName: z
+                .enum(["Realty Smartz", "Smartz Spaces", "EngageXpert", "BuySquad"])
+                .optional(),
+              title: z.string().trim().max(200).optional(),
+              periodType: z
+                .enum(["WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"])
+                .default("MONTHLY"),
+              month: z.number().int().min(1).max(12).optional().nullable(),
+              year: z.number().int().min(2020).max(2100).optional(),
+              incentiveAmount: z.number().min(0).default(0),
+              notes: z.string().trim().max(1000).optional().nullable(),
+              items: z
+                .array(
+                  z.object({
+                    title: z.string().trim().min(1).max(200),
+                    category: z.string().trim().default("SALES"),
+                    targetValue: z.number().min(0),
+                    unit: z.string().trim().default("Units"),
+                    weightPercent: z.number().min(0).max(100).optional(),
+                    notes: z.string().trim().max(500).optional().nullable(),
+                  })
+                )
+                .min(1),
+            })
+          )
+          .min(1)
+          .max(250),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const orgId = ctx.session.user.organizationId || "org_default_realty";
+      const monthNames = [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+      ];
+
+      const orgEmployees = await ctx.prisma.employee.findMany({
+        where: { organizationId: orgId },
+        select: {
+          id: true,
+          employeeCode: true,
+          email: true,
+          firstName: true,
+          lastName: true,
+          companyName: true,
+          status: true,
+        },
+      });
+
+      const byCode = new Map<string, (typeof orgEmployees)[number]>();
+      const byEmail = new Map<string, (typeof orgEmployees)[number]>();
+      const byName = new Map<string, (typeof orgEmployees)[number]>();
+      for (const e of orgEmployees) {
+        if (e.employeeCode) byCode.set(e.employeeCode.trim().toLowerCase(), e);
+        if (e.email) byEmail.set(e.email.trim().toLowerCase(), e);
+        const fullName = `${e.firstName || ""} ${e.lastName || ""}`.trim().toLowerCase();
+        if (fullName && !byName.has(fullName)) byName.set(fullName, e);
+      }
+
+      let createdCount = 0;
+      let updatedCount = 0;
+      const errors: Array<{ identifier: string; reason: string }> = [];
+
+      for (const sheet of input.sheets) {
+        const key = sheet.employeeIdentifier.trim().toLowerCase();
+        const emp = byCode.get(key) || byEmail.get(key) || byName.get(key);
+        if (!emp) {
+          errors.push({
+            identifier: sheet.employeeIdentifier,
+            reason: "Employee not found by code, email, or full name",
+          });
+          continue;
+        }
+
+        const year = sheet.year ?? input.defaultYear;
+        const periodType = sheet.periodType || "MONTHLY";
+        const month =
+          periodType === "YEARLY"
+            ? null
+            : (sheet.month ?? input.defaultMonth ?? null);
+
+        if (periodType === "MONTHLY" && !month) {
+          errors.push({
+            identifier: sheet.employeeIdentifier,
+            reason: "Month (1-12) is required for MONTHLY target sheet",
+          });
+          continue;
+        }
+
+        let startDate: Date;
+        let endDate: Date;
+        if (periodType === "YEARLY") {
+          startDate = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0));
+          endDate = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999));
+        } else if (periodType === "QUARTERLY") {
+          const qIdx = Math.floor(((month ?? 1) - 1) / 3);
+          startDate = new Date(Date.UTC(year, qIdx * 3, 1, 0, 0, 0, 0));
+          endDate = new Date(Date.UTC(year, qIdx * 3 + 3, 0, 23, 59, 59, 999));
+        } else {
+          const mNum = month ?? 1;
+          startDate = new Date(Date.UTC(year, mNum - 1, 1, 0, 0, 0, 0));
+          endDate = new Date(Date.UTC(year, mNum, 0, 23, 59, 59, 999));
+        }
+
+        const companyName = sheet.companyName || emp.companyName || "Realty Smartz";
+        if (sheet.companyName && emp.companyName !== sheet.companyName) {
+          await ctx.prisma.employee.update({
+            where: { id: emp.id },
+            data: { companyName: sheet.companyName },
+          });
+        }
+
+        const hasExplicitWeights = sheet.items.some(
+          (it) => typeof it.weightPercent === "number" && it.weightPercent > 0
+        );
+        const equalBase = Math.floor((90 / sheet.items.length) * 10) / 10;
+        const normalizedItems = sheet.items.map((it, idx) => {
+          const autoWeight =
+            idx === sheet.items.length - 1
+              ? Math.round((90 - equalBase * (sheet.items.length - 1)) * 10) / 10
+              : equalBase;
+          return {
+            title: it.title.trim(),
+            category: (it.category || "SALES").trim().toUpperCase(),
+            targetValue: Number(it.targetValue) || 0,
+            unit: (it.unit || "Units").trim(),
+            weightPercent: hasExplicitWeights
+              ? Math.min(100, Math.max(0, Number(it.weightPercent || 0)))
+              : autoWeight,
+            notes: it.notes ?? null,
+          };
+        });
+
+        let targetVisits = 0;
+        let targetBookings = 0;
+        let targetRevenue = 0;
+        for (const it of normalizedItems) {
+          const b = classifyMetricBucket(it.title, it.unit);
+          if (b === "VISIT") targetVisits += Math.round(it.targetValue);
+          else if (b === "BOOKING") targetBookings += Math.round(it.targetValue);
+          else if (b === "REVENUE" || it.unit.toUpperCase() === "INR") {
+            targetRevenue += it.targetValue;
+          }
+        }
+
+        const empFullName = `${emp.firstName} ${emp.lastName}`.trim();
+        const periodTitle =
+          month && month >= 1 && month <= 12
+            ? `${monthNames[month - 1]} ${year} Target Sheet - ${empFullName}`
+            : `${year} Target Sheet - ${empFullName}`;
+        const finalTitle = (sheet.title || periodTitle).slice(0, 200);
+
+        const existingTarget = await ctx.prisma.employeeTarget.findFirst({
+          where: {
+            organizationId: orgId,
+            employeeId: emp.id,
+            periodType,
+            year,
+            month,
+          },
+        });
+
+        let target: any;
+        let isNew = false;
+        if (existingTarget) {
+          target = await ctx.prisma.employeeTarget.update({
+            where: { id: existingTarget.id },
+            data: {
+              companyName,
+              title: finalTitle,
+              startDate,
+              endDate,
+              targetVisits,
+              targetBookings,
+              targetRevenue,
+              incentiveAmount: sheet.incentiveAmount || 0,
+              notes: sheet.notes ?? existingTarget.notes,
+              status: "IN_PROGRESS",
+              updatedAt: new Date(),
+            },
+          });
+          updatedCount++;
+        } else {
+          isNew = true;
+          target = await ctx.prisma.employeeTarget.create({
+            data: {
+              organizationId: orgId,
+              employeeId: emp.id,
+              companyName,
+              title: finalTitle,
+              periodType,
+              month,
+              year,
+              startDate,
+              endDate,
+              targetVisits,
+              targetBookings,
+              targetRevenue,
+              incentiveAmount: sheet.incentiveAmount || 0,
+              incentivePercent: 0,
+              notes: sheet.notes ?? null,
+              createdById: ctx.session.user.id,
+              status: "IN_PROGRESS",
+            },
+          });
+          createdCount++;
+        }
+
+        await replaceTargetItemsPreservingAchievements(
+          ctx.prisma,
+          target.id,
+          normalizedItems
+        );
+
+        const targetEff = resolveEffectiveTargetPeriod(target);
+        await syncTeamLeaderChainFromMember(ctx.prisma, emp.id, orgId, {
+          month: targetEff.effectiveMonth,
+          year: targetEff.effectiveYear,
+        });
+        await syncSingleLeaderTargets(ctx.prisma, emp.id, orgId, {
+          month: targetEff.effectiveMonth,
+          year: targetEff.effectiveYear,
+        });
+
+        const periodText = target.month ? `${target.month}/${target.year}` : `${target.year}`;
+        void sendEmployeePushNotification({
+          prisma: ctx.prisma,
+          employeeId: emp.id,
+          title: isNew ? "🎯 New Targets Assigned" : "🎯 Targets Updated",
+          body: `Your performance milestones for ${periodText} have been ${isNew ? "assigned" : "updated"}.`,
+          url: "/employee-portal/performance",
+          type: "target",
+        });
+      }
+
+      return {
+        success: true,
+        uploadedCount: createdCount + updatedCount,
+        createdCount,
+        updatedCount,
+        skippedCount: errors.length,
+        errors,
+      };
+    }),
+
   delete: performanceManageProcedure
     .input(z.object({ id: z.string().min(1) }))
     .mutation(async ({ ctx, input }) => {
