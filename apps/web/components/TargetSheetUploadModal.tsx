@@ -64,6 +64,7 @@ interface TargetSheetUploadModalProps {
   onClose: () => void;
   defaultYear: number;
   defaultMonth: number;
+  currentTargets?: any[];
   employees: Array<{
     id: string;
     firstName: string;
@@ -72,8 +73,153 @@ interface TargetSheetUploadModalProps {
     employeeCode?: string | null;
     companyName?: string | null;
     department?: { name?: string | null } | null;
+    designation?: { title?: string | null } | null;
   }>;
   onSuccess?: () => void;
+}
+
+export async function exportCurrentTargetsWorkbook(args: {
+  year: number;
+  month: number;
+  targets: any[];
+  employees?: Array<{
+    id: string;
+    firstName: string;
+    lastName: string;
+    employeeCode?: string | null;
+    companyName?: string | null;
+    department?: { name?: string | null } | null;
+    designation?: { title?: string | null } | null;
+  }>;
+}) {
+  const XLSX = await import("xlsx");
+  const rows: Array<Record<string, string | number>> = [];
+  const assignedEmpIds = new Set<string>();
+
+  for (const t of args.targets ?? []) {
+    if (t?.employeeId) assignedEmpIds.add(t.employeeId);
+    const empCode = t.employee?.employeeCode || "";
+    const empName = `${t.employee?.firstName || ""} ${t.employee?.lastName || ""}`.trim();
+    const company = t.companyName || t.employee?.companyName || "Realty Smartz";
+    const department = t.employee?.department?.name || "";
+    const designation = t.employee?.designation?.title || "";
+    const rowYear = typeof t.year === "number" ? t.year : args.year;
+    const rowMonth = typeof t.month === "number" ? t.month : args.month;
+    const periodType = t.periodType || "MONTHLY";
+    const incentive = Number(t.incentiveAmount || 0);
+    const items = (t.items || []) as any[];
+
+    if (items.length > 0) {
+      items.forEach((it, idx) => {
+        rows.push({
+          "Employee Code": empCode,
+          "Employee Name": empName,
+          Company: company,
+          Department: department,
+          Designation: designation,
+          Year: rowYear,
+          Month: rowMonth,
+          "Period Type": periodType,
+          "Metric / Deliverable": it.title || "",
+          Category: it.category || "SALES",
+          Unit: it.unit || "Units",
+          Target: Number(it.targetValue ?? 0),
+          Achieved: Number(it.achievedValue ?? 0),
+          "Weight %": Number(it.weightPercent ?? 0),
+          "Incentive Amount": idx === 0 ? incentive : 0,
+          Notes: it.notes || (idx === 0 ? t.notes || "" : ""),
+        });
+      });
+    } else {
+      rows.push({
+        "Employee Code": empCode,
+        "Employee Name": empName,
+        Company: company,
+        Department: department,
+        Designation: designation,
+        Year: rowYear,
+        Month: rowMonth,
+        "Period Type": periodType,
+        "Metric / Deliverable": "Booked Deal Revenue Target",
+        Category: "SALES",
+        Unit: "INR",
+        Target: Number(t.targetRevenue ?? 0),
+        Achieved: Number(t.currentRevenue ?? 0),
+        "Weight %": 90,
+        "Incentive Amount": incentive,
+        Notes: t.notes || "",
+      });
+    }
+  }
+
+  const unassignedRows: Array<Record<string, string | number>> = [];
+  for (const emp of args.employees ?? []) {
+    if (assignedEmpIds.has(emp.id)) continue;
+    const deptName = (emp.department?.name || "").toLowerCase();
+    const isHrDept = deptName.includes("hr") || deptName.includes("human");
+    unassignedRows.push({
+      "Employee Code": emp.employeeCode || "",
+      "Employee Name": `${emp.firstName || ""} ${emp.lastName || ""}`.trim(),
+      Company: emp.companyName || "Realty Smartz",
+      Department: emp.department?.name || "",
+      Designation: emp.designation?.title || "",
+      Year: args.year,
+      Month: args.month,
+      "Period Type": "MONTHLY",
+      "Metric / Deliverable": isHrDept ? "New Candidate Joinings" : "Site Visits & Client Walkthroughs",
+      Category: isHrDept ? "HR" : "SALES",
+      Unit: isHrDept ? "Hires" : "Visits",
+      Target: 0,
+      Achieved: 0,
+      "Weight %": 90,
+      "Incentive Amount": 0,
+      Notes: "",
+    });
+  }
+
+  const primaryRows =
+    rows.length > 0
+      ? rows
+      : unassignedRows.length > 0
+        ? unassignedRows
+        : [
+            {
+              Info: `No targets found for ${MONTH_NAMES[args.month - 1] || args.month} ${args.year}`,
+            },
+          ];
+
+  const colWidths = [
+    { wch: 15 },
+    { wch: 24 },
+    { wch: 16 },
+    { wch: 18 },
+    { wch: 22 },
+    { wch: 8 },
+    { wch: 8 },
+    { wch: 13 },
+    { wch: 32 },
+    { wch: 12 },
+    { wch: 12 },
+    { wch: 12 },
+    { wch: 12 },
+    { wch: 10 },
+    { wch: 16 },
+    { wch: 28 },
+  ];
+
+  const wb = XLSX.utils.book_new();
+  const wsCurrent = XLSX.utils.json_to_sheet(primaryRows);
+  wsCurrent["!cols"] = colWidths;
+  XLSX.utils.book_append_sheet(wb, wsCurrent, "Current Targets");
+
+  if (rows.length > 0 && unassignedRows.length > 0) {
+    const wsUnassigned = XLSX.utils.json_to_sheet(unassignedRows);
+    wsUnassigned["!cols"] = colWidths;
+    XLSX.utils.book_append_sheet(wb, wsUnassigned, "Unassigned Active Staff");
+  }
+
+  const monthSlug = MONTH_NAMES[args.month - 1] || String(args.month);
+  XLSX.writeFile(wb, `Current-Target-Sheet-${monthSlug}-${args.year}.xlsx`);
 }
 
 function normalizeHeader(h: unknown): string {
@@ -116,6 +262,7 @@ export function TargetSheetUploadModal({
   onClose,
   defaultYear,
   defaultMonth,
+  currentTargets = [],
   employees,
   onSuccess,
 }: TargetSheetUploadModalProps) {
@@ -187,134 +334,13 @@ export function TargetSheetUploadModal({
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
-  async function handleDownloadTemplate() {
-    const XLSX = await import("xlsx");
-    const sampleRows = [
-      {
-        "Employee Code": "RS-3118",
-        "Employee Name": "Unnati Bhatia",
-        Company: "Realty Smartz",
-        Year: uploadYear,
-        Month: uploadMonth,
-        "Period Type": "MONTHLY",
-        "Metric / Deliverable": "New Candidate Joinings",
-        Category: "HR",
-        Unit: "Hires",
-        Target: 20,
-        "Weight %": 30,
-        "Incentive Amount": 0,
-        Notes: "Monthly HR hiring target",
-      },
-      {
-        "Employee Code": "RS-3118",
-        "Employee Name": "Unnati Bhatia",
-        Company: "Realty Smartz",
-        Year: uploadYear,
-        Month: uploadMonth,
-        "Period Type": "MONTHLY",
-        "Metric / Deliverable": "Candidate Screenings & Interviews",
-        Category: "HR",
-        Unit: "Interviews",
-        Target: 160,
-        "Weight %": 30,
-        "Incentive Amount": 0,
-        Notes: "",
-      },
-      {
-        "Employee Code": "RS-3118",
-        "Employee Name": "Unnati Bhatia",
-        Company: "Realty Smartz",
-        Year: uploadYear,
-        Month: uploadMonth,
-        "Period Type": "MONTHLY",
-        "Metric / Deliverable": "College Drive",
-        Category: "HR",
-        Unit: "Drives",
-        Target: 15,
-        "Weight %": 15,
-        "Incentive Amount": 0,
-        Notes: "",
-      },
-      {
-        "Employee Code": "RS-3118",
-        "Employee Name": "Unnati Bhatia",
-        Company: "Realty Smartz",
-        Year: uploadYear,
-        Month: uploadMonth,
-        "Period Type": "MONTHLY",
-        "Metric / Deliverable": "College Joinings",
-        Category: "HR",
-        Unit: "Joinings",
-        Target: 10,
-        "Weight %": 15,
-        "Incentive Amount": 0,
-        Notes: "",
-      },
-      {
-        "Employee Code": "RS-1001",
-        "Employee Name": "Sample Sales Exec",
-        Company: "Realty Smartz",
-        Year: uploadYear,
-        Month: uploadMonth,
-        "Period Type": "MONTHLY",
-        "Metric / Deliverable": "Site Visits & Client Walkthroughs",
-        Category: "SALES",
-        Unit: "Visits",
-        Target: 20,
-        "Weight %": 30,
-        "Incentive Amount": 15000,
-        Notes: "Sales monthly deliverables",
-      },
-      {
-        "Employee Code": "RS-1001",
-        "Employee Name": "Sample Sales Exec",
-        Company: "Realty Smartz",
-        Year: uploadYear,
-        Month: uploadMonth,
-        "Period Type": "MONTHLY",
-        "Metric / Deliverable": "Closed Property Deals & Bookings",
-        Category: "SALES",
-        Unit: "Bookings",
-        Target: 3,
-        "Weight %": 30,
-        "Incentive Amount": 0,
-        Notes: "",
-      },
-      {
-        "Employee Code": "RS-1001",
-        "Employee Name": "Sample Sales Exec",
-        Company: "Realty Smartz",
-        Year: uploadYear,
-        Month: uploadMonth,
-        "Period Type": "MONTHLY",
-        "Metric / Deliverable": "Booked Deal Revenue Target",
-        Category: "SALES",
-        Unit: "INR",
-        Target: 5000000,
-        "Weight %": 30,
-        "Incentive Amount": 0,
-        Notes: "",
-      },
-    ];
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.json_to_sheet(sampleRows);
-    ws["!cols"] = [
-      { wch: 15 },
-      { wch: 22 },
-      { wch: 16 },
-      { wch: 8 },
-      { wch: 8 },
-      { wch: 13 },
-      { wch: 32 },
-      { wch: 12 },
-      { wch: 12 },
-      { wch: 12 },
-      { wch: 10 },
-      { wch: 16 },
-      { wch: 28 },
-    ];
-    XLSX.utils.book_append_sheet(wb, ws, "Target Sheet Template");
-    XLSX.writeFile(wb, `Target-Sheet-Template-${MONTH_NAMES[uploadMonth - 1]}-${uploadYear}.xlsx`);
+  async function handleDownloadCurrentSheet() {
+    await exportCurrentTargetsWorkbook({
+      year: uploadYear,
+      month: uploadMonth,
+      targets: currentTargets,
+      employees,
+    });
   }
 
   async function handleFileSelect(file: File | null) {
@@ -327,8 +353,11 @@ export function TargetSheetUploadModal({
       const XLSX = await import("xlsx");
       const wb = XLSX.read(await file.arrayBuffer(), { cellDates: true });
       const preferredSheet =
-        wb.SheetNames.find((n) => n.toLowerCase().includes("deliverable")) ||
-        wb.SheetNames[0];
+        wb.SheetNames.find(
+          (n) =>
+            n.toLowerCase().includes("current target") ||
+            n.toLowerCase().includes("deliverable")
+        ) || wb.SheetNames[0];
       if (!preferredSheet) {
         setParseError("Spreadsheet has no readable sheets.");
         return;
@@ -541,11 +570,11 @@ export function TargetSheetUploadModal({
               type="button"
               variant="outline"
               size="sm"
-              onClick={handleDownloadTemplate}
+              onClick={() => void handleDownloadCurrentSheet()}
               className="h-9 rounded-xl text-xs font-bold gap-1.5 border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50 shrink-0"
             >
               <Download className="h-3.5 w-3.5" />
-              Download Sample Template (.xlsx)
+              Download Current Target Sheet ({currentTargets.length})
             </Button>
           </div>
 

@@ -77,7 +77,10 @@ import {
 } from "@/components/PerformanceCharts";
 import { AdminSubmittedWorkLogsCard } from "@/components/AdminSubmittedWorkLogsCard";
 import { PerformanceCalendarAndRollover } from "@/components/PerformanceCalendarAndRollover";
-import { TargetSheetUploadModal } from "@/components/TargetSheetUploadModal";
+import {
+  TargetSheetUploadModal,
+  exportCurrentTargetsWorkbook,
+} from "@/components/TargetSheetUploadModal";
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -1424,6 +1427,25 @@ export default function AdminTargetsPage() {
                 {pendingCount}
               </span>
             )}
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              void exportCurrentTargetsWorkbook({
+                year: selectedYear,
+                month: selectedMonth === "ALL" ? currentMonth : parseInt(selectedMonth, 10) || currentMonth,
+                targets: filteredTargets,
+                employees: (rosterData?.activeEmployees ?? []).filter(
+                  (e: any) => !isExemptFromPerformanceTargets(e)
+                ),
+              })
+            }
+            className="rounded-xl text-xs font-semibold gap-1.5 border-emerald-200 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Download Target Sheet
           </Button>
 
           <Button
@@ -3375,7 +3397,23 @@ export default function AdminTargetsPage() {
                                 />
                               </div>
 
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    void exportCurrentTargetsWorkbook({
+                                      year: selectedYear,
+                                      month: selectedMonth === "ALL" ? currentMonth : parseInt(selectedMonth, 10) || currentMonth,
+                                      targets: filteredTargets,
+                                      employees: rosterData?.activeEmployees ?? [],
+                                    })
+                                  }
+                                  className="rounded-xl text-xs font-bold gap-1.5 border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                                >
+                                  <Download className="h-3.5 w-3.5" />
+                                  Download Target Sheet
+                                </Button>
                                 <Button
                                   size="sm"
                                   variant="outline"
@@ -5066,7 +5104,10 @@ export default function AdminTargetsPage() {
               onClose={() => setShowUploadModal(false)}
               defaultYear={selectedYear}
               defaultMonth={selectedMonth === "ALL" ? currentMonth : parseInt(selectedMonth, 10) || currentMonth}
-              employees={rosterData?.activeEmployees ?? []}
+              currentTargets={filteredTargets}
+              employees={(rosterData?.activeEmployees ?? []).filter(
+                (e: any) => !isExemptFromPerformanceTargets(e)
+              )}
               onSuccess={() => {
                 void refetchTargets();
               }}
