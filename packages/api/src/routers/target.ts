@@ -16,11 +16,20 @@ import { getHolidaysForOrg } from "./holiday";
 import { sendEmployeePushNotification } from "../lib/push-notify";
 import { sendMail, notifyTargetAssigned, notifyTargetUpdated } from "../lib/email";
 import {
+  clearTargetDeletedExclusion,
   ensureCurrentMonthRolloverIfEnabled,
   getTargetRolloverSettings,
+  markTargetDeletedForPeriod,
   rolloverMonthlyTargets,
   setTargetAutoRollover,
 } from "../lib/target-rollover";
+
+const listAdminLeaderSyncGuard = new Map<string, number>();
+function invalidateListAdminSyncCache(orgId: string) {
+  for (const key of Array.from(listAdminLeaderSyncGuard.keys())) {
+    if (key.startsWith(`${orgId}:`)) listAdminLeaderSyncGuard.delete(key);
+  }
+}
 
 /**
  * Calculates real-time 10% Discipline (Attendance & Punctuality) Score
@@ -961,19 +970,24 @@ export const targetRouter = router({
         where.companyName = input.companyName;
       }
 
-      // Keep Team Leader targets freshly synced with all subordinates (including HR teams & recently separated members)
-      const mgrRows = await ctx.prisma.employee.findMany({
-        where: { organizationId: orgId, managerId: { not: null } },
-        select: { managerId: true },
-      });
-      const uniqueMgrIds = Array.from(
-        new Set(mgrRows.map((m) => m.managerId).filter((id): id is string => Boolean(id)))
-      );
-      for (const mgrId of uniqueMgrIds) {
-        await syncSingleLeaderTargets(ctx.prisma, mgrId, orgId, {
-          year: input?.year ?? null,
-          month: input?.month ?? null,
+      // Keep Team Leader targets freshly synced with all subordinates (debounced 20s to avoid slow refetches)
+      const syncKey = `${orgId}:${input?.year ?? "ALL"}:${input?.month ?? "ALL"}`;
+      const lastSyncMs = listAdminLeaderSyncGuard.get(syncKey) ?? 0;
+      if (Date.now() - lastSyncMs > 20_000) {
+        listAdminLeaderSyncGuard.set(syncKey, Date.now());
+        const mgrRows = await ctx.prisma.employee.findMany({
+          where: { organizationId: orgId, managerId: { not: null } },
+          select: { managerId: true },
         });
+        const uniqueMgrIds = Array.from(
+          new Set(mgrRows.map((m) => m.managerId).filter((id): id is string => Boolean(id)))
+        );
+        for (const mgrId of uniqueMgrIds) {
+          await syncSingleLeaderTargets(ctx.prisma, mgrId, orgId, {
+            year: input?.year ?? null,
+            month: input?.month ?? null,
+          });
+        }
       }
 
         const targets = await ctx.prisma.employeeTarget.findMany({
@@ -1027,7 +1041,7 @@ export const targetRouter = router({
         });
 
         // Compute live scorecard metrics including Discipline 10% for each target
-        const targetsWithScorecard = await Promise.all(
+        const rawScorecards = await Promise.all(
           targets.map(async (t) => {
             const {
               effectiveMonth,
@@ -1035,6 +1049,18 @@ export const targetRouter = router({
               effectiveStartDate,
               effectiveEndDate,
             } = resolveEffectiveTargetPeriod(t);
+
+            // Strictly match resolved period so overlapping start/end boundaries never pull adjacent months twice
+            if (input?.year && effectiveYear !== input.year) {
+              return null;
+            }
+            if (
+              input?.month &&
+              effectiveMonth != null &&
+              effectiveMonth !== input.month
+            ) {
+              return null;
+            }
 
             const discipline = await calculateDisciplineScore(
               ctx.prisma,
@@ -1137,6 +1163,27 @@ export const targetRouter = router({
             };
           })
         );
+
+        // Deduplicate per (employeeId, periodType, year, month) keeping the richest/latest target sheet
+        const dedupedScorecardsMap = new Map<
+          string,
+          NonNullable<(typeof rawScorecards)[number]>
+        >();
+        for (const sc of rawScorecards) {
+          if (!sc) continue;
+          const periodKey = `${sc.employeeId}::${sc.periodType || "MONTHLY"}::${sc.year}::${sc.month ?? "ALL"}`;
+          const prev = dedupedScorecardsMap.get(periodKey);
+          if (!prev) {
+            dedupedScorecardsMap.set(periodKey, sc);
+          } else {
+            const scScore = (sc.activities?.length || 0) * 100 + (sc.items?.length || 0);
+            const prevScore = (prev.activities?.length || 0) * 100 + (prev.items?.length || 0);
+            if (scScore > prevScore) {
+              dedupedScorecardsMap.set(periodKey, sc);
+            }
+          }
+        }
+        const targetsWithScorecard = Array.from(dedupedScorecardsMap.values());
 
         // Pending verification count
         const pendingCount = await ctx.prisma.targetActivity.count({
@@ -1732,6 +1779,13 @@ export const targetRouter = router({
         }
 
         const targetEff = resolveEffectiveTargetPeriod(target);
+        await clearTargetDeletedExclusion(
+          ctx.prisma,
+          orgId,
+          empId,
+          targetEff.effectiveYear,
+          targetEff.effectiveMonth
+        );
         await syncTeamLeaderChainFromMember(ctx.prisma, empId, orgId, {
           month: targetEff.effectiveMonth,
           year: targetEff.effectiveYear,
@@ -1740,6 +1794,7 @@ export const targetRouter = router({
           month: targetEff.effectiveMonth,
           year: targetEff.effectiveYear,
         });
+        invalidateListAdminSyncCache(orgId);
 
         const periodLabel = target.month ? `${target.month}/${target.year}` : `${target.year}`;
 
@@ -2103,6 +2158,13 @@ export const targetRouter = router({
         );
 
         const targetEff = resolveEffectiveTargetPeriod(target);
+        await clearTargetDeletedExclusion(
+          ctx.prisma,
+          orgId,
+          emp.id,
+          targetEff.effectiveYear,
+          targetEff.effectiveMonth
+        );
         await syncTeamLeaderChainFromMember(ctx.prisma, emp.id, orgId, {
           month: targetEff.effectiveMonth,
           year: targetEff.effectiveYear,
@@ -2111,6 +2173,7 @@ export const targetRouter = router({
           month: targetEff.effectiveMonth,
           year: targetEff.effectiveYear,
         });
+        invalidateListAdminSyncCache(orgId);
 
         const periodText = target.month ? `${target.month}/${target.year}` : `${target.year}`;
         void sendEmployeePushNotification({
@@ -2142,12 +2205,29 @@ export const targetRouter = router({
       });
 
       if (!existing) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Target not found" });
+        return { success: true, alreadyDeleted: true, id: input.id };
       }
 
-      return ctx.prisma.employeeTarget.delete({
-        where: { id: input.id },
+      const eff = resolveEffectiveTargetPeriod(existing);
+      await markTargetDeletedForPeriod(
+        ctx.prisma,
+        orgId,
+        existing.employeeId,
+        eff.effectiveYear,
+        eff.effectiveMonth
+      );
+
+      await ctx.prisma.employeeTarget.deleteMany({
+        where: { id: input.id, organizationId: orgId },
       });
+
+      await syncTeamLeaderChainFromMember(ctx.prisma, existing.employeeId, orgId, {
+        month: eff.effectiveMonth,
+        year: eff.effectiveYear,
+      });
+      invalidateListAdminSyncCache(orgId);
+
+      return { success: true, id: input.id };
     }),
 
   // Logged-in employee's personal targets with scorecard
@@ -3130,6 +3210,10 @@ export const targetRouter = router({
         });
       }
 
+      const desiredStatus = input.action === "APPROVE" ? "APPROVED" : "REJECTED";
+      if (activity.status === desiredStatus) {
+        return { success: true, status: activity.status, activity };
+      }
       if (activity.status !== "PENDING") {
         throw new TRPCError({
           code: "BAD_REQUEST",
@@ -3258,7 +3342,7 @@ export const targetRouter = router({
       });
 
       if (!activity || activity.target.organizationId !== orgId) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Activity not found" });
+        return { success: true, alreadyDeleted: true };
       }
 
       const isOwner = activity.employeeId === ctx.session.user.id;
@@ -3293,7 +3377,7 @@ export const targetRouter = router({
         });
       }
 
-      await ctx.prisma.targetActivity.delete({
+      await ctx.prisma.targetActivity.deleteMany({
         where: { id: input.id },
       });
 
@@ -3443,7 +3527,19 @@ export const targetRouter = router({
         targetMonth: input.targetMonth,
         createdById: ctx.session.user.id,
         employeeIds: input.employeeIds,
+        respectExclusions: false,
       });
+
+      for (const empId of result.createdEmployeeIds) {
+        await clearTargetDeletedExclusion(
+          ctx.prisma,
+          orgId,
+          empId,
+          input.targetYear,
+          input.targetMonth
+        );
+      }
+      invalidateListAdminSyncCache(orgId);
 
       return {
         success: true,

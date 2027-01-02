@@ -73,6 +73,8 @@ interface AdminSubmittedWorkLogsCardProps {
   bulkPending: boolean;
   updatePending: boolean;
   deletePending: boolean;
+  processingActivityIds?: Set<string>;
+  targetLocked?: boolean;
 }
 
 export function AdminSubmittedWorkLogsCard({
@@ -95,6 +97,8 @@ export function AdminSubmittedWorkLogsCard({
   bulkPending,
   updatePending,
   deletePending,
+  processingActivityIds,
+  targetLocked = false,
 }: AdminSubmittedWorkLogsCardProps) {
   const ownActs = (activeEmployeeTarget.activities || []).map((a: any) => ({
     ...a,
@@ -409,71 +413,79 @@ export function AdminSubmittedWorkLogsCard({
                   </div>
 
                   <div className="flex items-center gap-1.5 flex-wrap shrink-0">
-                    {act.status === "PENDING" && (
-                      <>
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={verifyPending}
-                          onClick={() => onVerifyActivity(act.id, "APPROVE")}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold h-7 px-2.5 gap-1"
-                        >
-                          <Check className="h-3 w-3" />
-                          Approve
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={verifyPending}
-                          onClick={() => onVerifyActivity(act.id, "REJECT")}
-                          className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-lg text-[11px] font-bold h-7 px-2.5"
-                        >
-                          Reject
-                        </Button>
-                      </>
-                    )}
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        onSetEditingActivity(
-                          isEditingThis
-                            ? null
-                            : {
-                                id: act.id,
-                                title: act.title || linkedItem?.title || "",
-                                quantity: String(act.quantity ?? 1),
-                                revenueAmount: String(act.revenueAmount ?? 0),
-                                projectName: act.projectName || "",
-                                clientName: act.clientName || "",
-                                notes: act.notes || "",
+                    {(() => {
+                      const isRowBusy = targetLocked || Boolean(processingActivityIds?.has(act.id));
+                      return (
+                        <>
+                          {act.status === "PENDING" && (
+                            <>
+                              <Button
+                                type="button"
+                                size="sm"
+                                disabled={isRowBusy || verifyPending}
+                                onClick={() => onVerifyActivity(act.id, "APPROVE")}
+                                className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold h-7 px-2.5 gap-1 disabled:opacity-50"
+                              >
+                                <Check className="h-3 w-3" />
+                                {isRowBusy ? "..." : "Approve"}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={isRowBusy || verifyPending}
+                                onClick={() => onVerifyActivity(act.id, "REJECT")}
+                                className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-lg text-[11px] font-bold h-7 px-2.5 disabled:opacity-50"
+                              >
+                                Reject
+                              </Button>
+                            </>
+                          )}
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={isRowBusy}
+                            onClick={() =>
+                              onSetEditingActivity(
+                                isEditingThis
+                                  ? null
+                                  : {
+                                      id: act.id,
+                                      title: act.title || linkedItem?.title || "",
+                                      quantity: String(act.quantity ?? 1),
+                                      revenueAmount: String(act.revenueAmount ?? 0),
+                                      projectName: act.projectName || "",
+                                      clientName: act.clientName || "",
+                                      notes: act.notes || "",
+                                    }
+                              )
+                            }
+                            className="rounded-lg text-[11px] font-semibold h-7 px-2.5 disabled:opacity-50"
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={isRowBusy || deletePending}
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  "Delete this submission? Approved progress will update automatically."
+                                )
+                              ) {
+                                onDeleteActivity(act.id);
                               }
-                        )
-                      }
-                      className="rounded-lg text-[11px] font-semibold h-7 px-2.5"
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={deletePending}
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            "Delete this submission? Approved progress will update automatically."
-                          )
-                        ) {
-                          onDeleteActivity(act.id);
-                        }
-                      }}
-                      className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-lg text-[11px] font-semibold h-7 px-2.5"
-                    >
-                      Delete
-                    </Button>
+                            }}
+                            className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-lg text-[11px] font-semibold h-7 px-2.5 disabled:opacity-50"
+                          >
+                            {isRowBusy ? "Deleting..." : "Delete"}
+                          </Button>
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
 

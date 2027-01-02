@@ -17,7 +17,70 @@ const MONTH_NAMES = [
 ];
 
 let rolloverTablePromise: Promise<void> | null = null;
+let exclusionTablePromise: Promise<void> | null = null;
 const rolledPeriodMemoryGuard = new Map<string, number>();
+
+export async function ensureRolloverExclusionsTable(
+  prisma: PrismaClient
+): Promise<void> {
+  if (!exclusionTablePromise) {
+    exclusionTablePromise = (async () => {
+      try {
+        await prisma.$executeRawUnsafe(`
+          CREATE TABLE IF NOT EXISTS target_rollover_exclusions (
+            organization_id TEXT NOT NULL,
+            employee_id TEXT NOT NULL,
+            year INT NOT NULL,
+            month INT NOT NULL,
+            deleted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (organization_id, employee_id, year, month)
+          )
+        `);
+      } catch (err) {
+        exclusionTablePromise = null;
+        throw err;
+      }
+    })();
+  }
+  return exclusionTablePromise;
+}
+
+export async function markTargetDeletedForPeriod(
+  prisma: PrismaClient,
+  organizationId: string,
+  employeeId: string,
+  year: number,
+  month: number | null
+): Promise<void> {
+  if (!month || month < 1 || month > 12) return;
+  const orgId = organizationId || "org_default_realty";
+  await ensureRolloverExclusionsTable(prisma);
+  await prisma.$executeRaw`
+    INSERT INTO target_rollover_exclusions (organization_id, employee_id, year, month, deleted_at)
+    VALUES (${orgId}, ${employeeId}, ${year}, ${month}, NOW())
+    ON CONFLICT (organization_id, employee_id, year, month)
+    DO UPDATE SET deleted_at = NOW()
+  `;
+}
+
+export async function clearTargetDeletedExclusion(
+  prisma: PrismaClient,
+  organizationId: string,
+  employeeId: string,
+  year: number,
+  month: number | null
+): Promise<void> {
+  if (!month || month < 1 || month > 12) return;
+  const orgId = organizationId || "org_default_realty";
+  await ensureRolloverExclusionsTable(prisma);
+  await prisma.$executeRaw`
+    DELETE FROM target_rollover_exclusions
+    WHERE organization_id = ${orgId}
+      AND employee_id = ${employeeId}
+      AND year = ${year}
+      AND month = ${month}
+  `;
+}
 
 export async function ensureTargetRolloverSettingsTable(
   prisma: PrismaClient
@@ -159,6 +222,7 @@ export async function rolloverMonthlyTargets(
     targetMonth: number;
     createdById?: string | null;
     employeeIds?: string[];
+    respectExclusions?: boolean;
   }
 ): Promise<{ createdCount: number; skippedCount: number; createdEmployeeIds: string[] }> {
   const orgId = args.organizationId || "org_default_realty";
@@ -167,12 +231,16 @@ export async function rolloverMonthlyTargets(
   const tgtStart = new Date(Date.UTC(args.targetYear, args.targetMonth - 1, 1, 0, 0, 0, 0));
   const tgtEnd = new Date(Date.UTC(args.targetYear, args.targetMonth, 0, 23, 59, 59, 999));
 
+  if (args.respectExclusions !== false) {
+    await ensureRolloverExclusionsTable(prisma);
+  }
+
   const lockKey = `target_rollover:${orgId}:${args.targetYear}-${args.targetMonth}`;
 
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
 
-    const [sourceTargets, existingTargetRows, fallbackCreator] = await Promise.all([
+    const [sourceTargets, existingTargetRows, excludedRows, fallbackCreator] = await Promise.all([
       tx.employeeTarget.findMany({
         where: {
           organizationId: orgId,
@@ -211,6 +279,14 @@ export async function rolloverMonthlyTargets(
         },
         select: { employeeId: true },
       }),
+      args.respectExclusions !== false
+        ? tx.$queryRaw<Array<{ employee_id: string }>>`
+            SELECT employee_id FROM target_rollover_exclusions
+            WHERE organization_id = ${orgId}
+              AND year = ${args.targetYear}
+              AND month = ${args.targetMonth}
+          `
+        : Promise.resolve([]),
       args.createdById
         ? Promise.resolve(null)
         : tx.employee.findFirst({
@@ -220,6 +296,7 @@ export async function rolloverMonthlyTargets(
     ]);
 
     const alreadyAssignedSet = new Set(existingTargetRows.map((r) => r.employeeId));
+    const excludedEmpSet = new Set(excludedRows.map((r) => String(r.employee_id)));
 
     // Deduplicate source targets to 1 latest monthly sheet per employee
     const seenSourceEmp = new Set<string>();
@@ -229,7 +306,7 @@ export async function rolloverMonthlyTargets(
     for (const src of sourceTargets) {
       if (seenSourceEmp.has(src.employeeId)) continue;
       seenSourceEmp.add(src.employeeId);
-      if (alreadyAssignedSet.has(src.employeeId)) {
+      if (alreadyAssignedSet.has(src.employeeId) || excludedEmpSet.has(src.employeeId)) {
         skippedCount++;
         continue;
       }

@@ -193,6 +193,7 @@ export default function EmployeeTargetsPage() {
   >("ALL");
   const [teamActivitySearch, setTeamActivitySearch] = useState("");
   const [teamMemberFilter, setTeamMemberFilter] = useState("ALL");
+  const [processingActivityIds, setProcessingActivityIds] = useState<Set<string>>(() => new Set());
   const [teamMetricFilter, setTeamMetricFilter] = useState("ALL");
   const [pendingQueuePage, setPendingQueuePage] = useState(1);
   const [teamListPage, setTeamListPage] = useState(1);
@@ -438,15 +439,82 @@ export default function EmployeeTargetsPage() {
     },
   });
 
+  function applyOptimisticEmpActivityChange(
+    ids: string[],
+    mode: "DELETE" | "APPROVE" | "REJECT"
+  ) {
+    const idSet = new Set(ids);
+    const nextStatus = mode === "APPROVE" ? "APPROVED" : "REJECTED";
+    utils.target.myTargets.setData(undefined, (old: any) => {
+      if (!Array.isArray(old)) return old;
+      return old.map((t: any) => ({
+        ...t,
+        activities:
+          mode === "DELETE"
+            ? (t.activities || []).filter((a: any) => !idSet.has(a.id))
+            : (t.activities || []).map((a: any) =>
+                idSet.has(a.id) ? { ...a, status: nextStatus } : a
+              ),
+      }));
+    });
+    utils.target.myTeamPerformance.setData(teamQueryInput, (old: any) => {
+      if (!old) return old;
+      return {
+        ...old,
+        teamPendingActivities: (old.teamPendingActivities || []).filter(
+          (a: any) => !idSet.has(a.id)
+        ),
+        teamAllActivities:
+          mode === "DELETE"
+            ? (old.teamAllActivities || []).filter((a: any) => !idSet.has(a.id))
+            : (old.teamAllActivities || []).map((a: any) =>
+                idSet.has(a.id) ? { ...a, status: nextStatus } : a
+              ),
+      };
+    });
+  }
+
   const deleteActivityMutation = trpc.target.deleteActivity.useMutation({
-    onSuccess: () => {
+    onMutate: async (vars) => {
+      setProcessingActivityIds((prev) => new Set(prev).add(vars.id));
+      const prevMy = utils.target.myTargets.getData(undefined);
+      const prevTeam = utils.target.myTeamPerformance.getData(teamQueryInput);
+      applyOptimisticEmpActivityChange([vars.id], "DELETE");
+      return { prevMy, prevTeam };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prevMy) utils.target.myTargets.setData(undefined, ctx.prevMy);
+      if (ctx?.prevTeam) utils.target.myTeamPerformance.setData(teamQueryInput, ctx.prevTeam);
+    },
+    onSettled: (_data, _err, vars) => {
+      setProcessingActivityIds((prev) => {
+        const next = new Set(prev);
+        next.delete(vars.id);
+        return next;
+      });
       utils.target.myTargets.invalidate();
       utils.target.myTeamPerformance.invalidate();
     },
   });
 
   const verifyTeamActivityMutation = trpc.target.verifyActivity.useMutation({
-    onSuccess: () => {
+    onMutate: async (vars) => {
+      setProcessingActivityIds((prev) => new Set(prev).add(vars.activityId));
+      const prevMy = utils.target.myTargets.getData(undefined);
+      const prevTeam = utils.target.myTeamPerformance.getData(teamQueryInput);
+      applyOptimisticEmpActivityChange([vars.activityId], vars.action);
+      return { prevMy, prevTeam };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prevMy) utils.target.myTargets.setData(undefined, ctx.prevMy);
+      if (ctx?.prevTeam) utils.target.myTeamPerformance.setData(teamQueryInput, ctx.prevTeam);
+    },
+    onSettled: (_data, _err, vars) => {
+      setProcessingActivityIds((prev) => {
+        const next = new Set(prev);
+        next.delete(vars.activityId);
+        return next;
+      });
       utils.target.myTeamPerformance.invalidate();
       utils.target.myTargets.invalidate();
       utils.target.listAdmin.invalidate();
@@ -456,7 +524,27 @@ export default function EmployeeTargetsPage() {
   });
 
   const bulkVerifyTeamMutation = trpc.target.bulkVerifyActivities.useMutation({
-    onSuccess: () => {
+    onMutate: async (vars) => {
+      setProcessingActivityIds((prev) => {
+        const next = new Set(prev);
+        vars.activityIds.forEach((id) => next.add(id));
+        return next;
+      });
+      const prevMy = utils.target.myTargets.getData(undefined);
+      const prevTeam = utils.target.myTeamPerformance.getData(teamQueryInput);
+      applyOptimisticEmpActivityChange(vars.activityIds, vars.action);
+      return { prevMy, prevTeam };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prevMy) utils.target.myTargets.setData(undefined, ctx.prevMy);
+      if (ctx?.prevTeam) utils.target.myTeamPerformance.setData(teamQueryInput, ctx.prevTeam);
+    },
+    onSettled: (_data, _err, vars) => {
+      setProcessingActivityIds((prev) => {
+        const next = new Set(prev);
+        vars.activityIds.forEach((id) => next.delete(id));
+        return next;
+      });
       utils.target.myTeamPerformance.invalidate();
       utils.target.myTargets.invalidate();
       utils.target.listAdmin.invalidate();
@@ -733,15 +821,15 @@ export default function EmployeeTargetsPage() {
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              disabled={verifyTeamActivityMutation.isLoading}
+              disabled={processingActivityIds.has(act.id) || verifyTeamActivityMutation.isLoading}
               onClick={() => verifyTeamActivityMutation.mutate({ activityId: act.id, action: "APPROVE" })}
-              className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
+              className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold disabled:opacity-50"
             >
-              Approve
+              {processingActivityIds.has(act.id) ? "..." : "Approve"}
             </button>
             <button
               type="button"
-              disabled={verifyTeamActivityMutation.isLoading}
+              disabled={processingActivityIds.has(act.id) || verifyTeamActivityMutation.isLoading}
               onClick={() =>
                 verifyTeamActivityMutation.mutate({
                   activityId: act.id,
@@ -749,7 +837,7 @@ export default function EmployeeTargetsPage() {
                   rejectionReason: "Rejected by Team Leader",
                 })
               }
-              className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 text-[11px] font-bold"
+              className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 text-[11px] font-bold disabled:opacity-50"
             >
               Reject
             </button>
@@ -1874,17 +1962,17 @@ export default function EmployeeTargetsPage() {
                           {act.status !== "APPROVED" && (
                             <button
                               type="button"
-                              disabled={deleteActivityMutation.isLoading}
+                              disabled={processingActivityIds.has(act.id) || deleteActivityMutation.isLoading}
                               onClick={() => {
                                 if (window.confirm("Delete this submitted entry?")) {
                                   deleteActivityMutation.mutate({ id: act.id });
                                 }
                               }}
-                              className="w-full sm:w-auto justify-center self-start inline-flex items-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg text-[11px] font-bold text-rose-600 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-colors shrink-0"
+                              className="w-full sm:w-auto justify-center self-start inline-flex items-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg text-[11px] font-bold text-rose-600 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-colors shrink-0 disabled:opacity-50"
                               title="Delete entry"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
-                              Delete
+                              {processingActivityIds.has(act.id) ? "Deleting..." : "Delete"}
                             </button>
                           )}
                         </div>

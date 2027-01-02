@@ -172,6 +172,8 @@ export default function AdminTargetsPage() {
   const [showSyncModal, setShowSyncModal] = useState(false);
   const [showDisciplineDetailModal, setShowDisciplineDetailModal] = useState(false);
   const [selectedTarget, setSelectedTarget] = useState<any>(null);
+  const [deletingTargetIds, setDeletingTargetIds] = useState<Set<string>>(() => new Set());
+  const [processingActivityIds, setProcessingActivityIds] = useState<Set<string>>(() => new Set());
 
   // Form States (Create / Edit)
   const [formCompany, setFormCompany] = useState<TargetCompany>("Realty Smartz");
@@ -254,15 +256,20 @@ export default function AdminTargetsPage() {
     showSyncModal,
   ]);
 
+  const adminListInput = useMemo(
+    () => ({
+      year: selectedYear,
+      month: selectedMonth === "ALL" ? undefined : parseInt(selectedMonth, 10),
+      departmentId: selectedDept === "ALL" ? undefined : selectedDept,
+      companyName: selectedCompany === "ALL" ? undefined : selectedCompany,
+    }),
+    [selectedYear, selectedMonth, selectedDept, selectedCompany]
+  );
+
   // Queries
   const { data: targetsData, isLoading: targetsLoading, refetch: refetchTargets } =
     trpc.target.listAdmin.useQuery(
-      {
-        year: selectedYear,
-        month: selectedMonth === "ALL" ? undefined : parseInt(selectedMonth, 10),
-        departmentId: selectedDept === "ALL" ? undefined : selectedDept,
-        companyName: selectedCompany === "ALL" ? undefined : selectedCompany,
-      },
+      adminListInput,
       {
         staleTime: 5000,
         refetchOnWindowFocus: true,
@@ -352,30 +359,137 @@ export default function AdminTargetsPage() {
   });
 
   const deleteMutation = trpc.target.delete.useMutation({
-    onSuccess: () => {
-      if (selectedTarget) setSelectedTarget(null);
+    onMutate: async ({ id }) => {
+      setDeletingTargetIds((prev) => new Set(prev).add(id));
+      if (selectedTarget?.id === id) setSelectedTarget(null);
+      if (activeEmployeeTarget?.id === id) setSelectedEmployeeId("");
+      await utils.target.listAdmin.cancel(adminListInput);
+      const prevAdmin = utils.target.listAdmin.getData(adminListInput);
+      utils.target.listAdmin.setData(adminListInput, (old: any) => {
+        if (!old) return old;
+        return {
+          ...old,
+          targets: (old.targets || []).filter((t: any) => t.id !== id),
+        };
+      });
+      return { prevAdmin, id };
+    },
+    onError: (err, _vars, ctx) => {
+      if (ctx?.prevAdmin) {
+        utils.target.listAdmin.setData(adminListInput, ctx.prevAdmin);
+      }
+      setFormError(userFacingErrorMessage(err));
+    },
+    onSettled: (_data, _err, vars) => {
+      setDeletingTargetIds((prev) => {
+        const next = new Set(prev);
+        next.delete(vars.id);
+        return next;
+      });
       utils.target.listAdmin.invalidate();
       utils.target.activeTeamRoster.invalidate();
       utils.target.myTargets.invalidate();
+      utils.target.myTeamPerformance.invalidate();
       utils.employee.notifications.invalidate();
     },
   });
 
+  function applyOptimisticActivityChange(
+    ids: string[],
+    mode: "DELETE" | "APPROVE" | "REJECT"
+  ) {
+    const idSet = new Set(ids);
+    utils.target.listPendingVerifications.setData(undefined, (old: any) => {
+      if (!Array.isArray(old)) return old;
+      return old.filter((a: any) => !idSet.has(a.id));
+    });
+    utils.target.listActivitiesAdmin.setData({ status: verificationStatusTab }, (old: any) => {
+      if (!Array.isArray(old)) return old;
+      if (mode === "DELETE" || (verificationStatusTab === "PENDING" && (mode === "APPROVE" || mode === "REJECT"))) {
+        return old.filter((a: any) => !idSet.has(a.id));
+      }
+      const nextStatus = mode === "APPROVE" ? "APPROVED" : "REJECTED";
+      return old.map((a: any) => (idSet.has(a.id) ? { ...a, status: nextStatus } : a));
+    });
+    utils.target.listAdmin.setData(adminListInput, (old: any) => {
+      if (!old) return old;
+      const nextStatus = mode === "APPROVE" ? "APPROVED" : "REJECTED";
+      const patchActs = (list: any[] = []) =>
+        mode === "DELETE"
+          ? list.filter((a) => !idSet.has(a.id))
+          : list.map((a) => (idSet.has(a.id) ? { ...a, status: nextStatus } : a));
+      return {
+        ...old,
+        pendingVerificationsCount:
+          mode === "APPROVE" || mode === "REJECT"
+            ? Math.max(0, Number(old.pendingVerificationsCount || 0) - ids.length)
+            : old.pendingVerificationsCount,
+        targets: (old.targets || []).map((t: any) => ({
+          ...t,
+          activities: patchActs(t.activities),
+          teamActivities: patchActs(t.teamActivities),
+        })),
+      };
+    });
+  }
+
   const verifyActivityMutation = trpc.target.verifyActivity.useMutation({
-    onSuccess: () => {
+    onMutate: async (vars) => {
+      setProcessingActivityIds((prev) => new Set(prev).add(vars.activityId));
+      const prevPending = utils.target.listPendingVerifications.getData(undefined);
+      const prevActivities = utils.target.listActivitiesAdmin.getData({ status: verificationStatusTab });
+      const prevAdmin = utils.target.listAdmin.getData(adminListInput);
+      applyOptimisticActivityChange([vars.activityId], vars.action);
+      setRejectingActivityId(null);
+      setRejectionReasonInput("");
+      return { prevPending, prevActivities, prevAdmin };
+    },
+    onError: (err, _vars, ctx) => {
+      if (ctx?.prevPending) utils.target.listPendingVerifications.setData(undefined, ctx.prevPending);
+      if (ctx?.prevActivities) utils.target.listActivitiesAdmin.setData({ status: verificationStatusTab }, ctx.prevActivities);
+      if (ctx?.prevAdmin) utils.target.listAdmin.setData(adminListInput, ctx.prevAdmin);
+      setFormError(userFacingErrorMessage(err));
+    },
+    onSettled: (_data, _err, vars) => {
+      setProcessingActivityIds((prev) => {
+        const next = new Set(prev);
+        next.delete(vars.activityId);
+        return next;
+      });
       refetchPending();
       refetchAdminActivities();
       utils.target.listAdmin.invalidate();
       utils.target.myTargets.invalidate();
       utils.target.myTeamPerformance.invalidate();
-      setRejectingActivityId(null);
-      setRejectionReasonInput("");
     },
   });
 
   const bulkVerifyMutation = trpc.target.bulkVerifyActivities.useMutation({
-    onSuccess: () => {
+    onMutate: async (vars) => {
+      setProcessingActivityIds((prev) => {
+        const next = new Set(prev);
+        vars.activityIds.forEach((id) => next.add(id));
+        return next;
+      });
+      const prevPending = utils.target.listPendingVerifications.getData(undefined);
+      const prevActivities = utils.target.listActivitiesAdmin.getData({ status: verificationStatusTab });
+      const prevAdmin = utils.target.listAdmin.getData(adminListInput);
+      applyOptimisticActivityChange(vars.activityIds, vars.action);
       setSelectedActivityIds([]);
+      return { prevPending, prevActivities, prevAdmin };
+    },
+    onError: (err, _vars, ctx) => {
+      if (ctx?.prevPending) utils.target.listPendingVerifications.setData(undefined, ctx.prevPending);
+      if (ctx?.prevActivities) utils.target.listActivitiesAdmin.setData({ status: verificationStatusTab }, ctx.prevActivities);
+      if (ctx?.prevAdmin) utils.target.listAdmin.setData(adminListInput, ctx.prevAdmin);
+      setFormError(userFacingErrorMessage(err));
+    },
+    onSettled: (_data, _err, vars) => {
+      setProcessingActivityIds((prev) => {
+        const next = new Set(prev);
+        vars.activityIds.forEach((id) => next.delete(id));
+        return next;
+      });
       refetchPending();
       refetchAdminActivities();
       utils.target.listAdmin.invalidate();
@@ -396,7 +510,26 @@ export default function AdminTargetsPage() {
   });
 
   const deleteActivityMutation = trpc.target.deleteActivity.useMutation({
-    onSuccess: () => {
+    onMutate: async (vars) => {
+      setProcessingActivityIds((prev) => new Set(prev).add(vars.id));
+      const prevPending = utils.target.listPendingVerifications.getData(undefined);
+      const prevActivities = utils.target.listActivitiesAdmin.getData({ status: verificationStatusTab });
+      const prevAdmin = utils.target.listAdmin.getData(adminListInput);
+      applyOptimisticActivityChange([vars.id], "DELETE");
+      return { prevPending, prevActivities, prevAdmin };
+    },
+    onError: (err, _vars, ctx) => {
+      if (ctx?.prevPending) utils.target.listPendingVerifications.setData(undefined, ctx.prevPending);
+      if (ctx?.prevActivities) utils.target.listActivitiesAdmin.setData({ status: verificationStatusTab }, ctx.prevActivities);
+      if (ctx?.prevAdmin) utils.target.listAdmin.setData(adminListInput, ctx.prevAdmin);
+      setFormError(userFacingErrorMessage(err));
+    },
+    onSettled: (_data, _err, vars) => {
+      setProcessingActivityIds((prev) => {
+        const next = new Set(prev);
+        next.delete(vars.id);
+        return next;
+      });
       refetchPending();
       refetchAdminActivities();
       utils.target.listAdmin.invalidate();
@@ -922,7 +1055,9 @@ export default function AdminTargetsPage() {
 
   // Filtered Targets list
   const filteredTargets = useMemo(() => {
-    let list = (targetsData?.targets ?? []).filter((t: any) => !isExemptFromPerformanceTargets(t.employee));
+    let list = (targetsData?.targets ?? []).filter(
+      (t: any) => !isExemptFromPerformanceTargets(t.employee) && !deletingTargetIds.has(t.id)
+    );
     if (selectedCompany !== "ALL") {
       list = list.filter((t) => t.companyName === selectedCompany);
     }
@@ -951,7 +1086,7 @@ export default function AdminTargetsPage() {
       });
     }
     return list;
-  }, [targetsData?.targets, selectedCompany, selectedPeriodType, selectedFilterEmployeeId, selectedStatusFilter, searchQuery]);
+  }, [targetsData?.targets, deletingTargetIds, selectedCompany, selectedPeriodType, selectedFilterEmployeeId, selectedStatusFilter, searchQuery]);
 
   // Active target for the currently selected employee
   const activeEmployeeTarget = useMemo(() => {
@@ -2320,8 +2455,9 @@ export default function AdminTargetsPage() {
                                         <Button
                                           size="sm"
                                           variant="outline"
+                                          disabled={deletingTargetIds.has(activeEmployeeTarget.id)}
                                           onClick={() => openEditModal(activeEmployeeTarget)}
-                                          className="text-xs rounded-xl h-8 px-3 text-neutral-700 hover:border-indigo-300 hover:bg-indigo-50/50"
+                                          className="text-xs rounded-xl h-8 px-3 text-neutral-700 hover:border-indigo-300 hover:bg-indigo-50/50 disabled:opacity-50"
                                         >
                                           <Edit2 className="h-3 w-3 mr-1" />
                                           Edit
@@ -2329,12 +2465,13 @@ export default function AdminTargetsPage() {
                                         <Button
                                           size="sm"
                                           variant="outline"
+                                          disabled={deletingTargetIds.has(activeEmployeeTarget.id)}
                                           onClick={() => {
                                             if (confirm("Delete this target sheet completely?")) {
                                               deleteMutation.mutate({ id: activeEmployeeTarget.id });
                                             }
                                           }}
-                                          className="text-xs rounded-xl h-8 px-2.5 text-rose-600 hover:bg-rose-50 border-rose-200"
+                                          className="text-xs rounded-xl h-8 px-2.5 text-rose-600 hover:bg-rose-50 border-rose-200 disabled:opacity-50"
                                         >
                                           <Trash2 className="h-3.5 w-3.5" />
                                         </Button>
@@ -2699,6 +2836,8 @@ export default function AdminTargetsPage() {
                                 bulkPending={bulkVerifyMutation.isPending}
                                 updatePending={updateActivityMutation.isPending}
                                 deletePending={deleteActivityMutation.isPending}
+                                processingActivityIds={processingActivityIds}
+                                targetLocked={deletingTargetIds.has(activeEmployeeTarget.id)}
                               />
                             </div>
                           </div>
@@ -3583,12 +3722,13 @@ export default function AdminTargetsPage() {
                                 <Button
                                   size="sm"
                                   variant="ghost"
+                                  disabled={deletingTargetIds.has(t.id)}
                                   onClick={() => {
                                     if (confirm("Delete target sheet completely?")) {
                                       deleteMutation.mutate({ id: t.id });
                                     }
                                   }}
-                                  className="h-7 px-2 text-[11px] text-rose-600 hover:bg-rose-50"
+                                  className="h-7 px-2 text-[11px] text-rose-600 hover:bg-rose-50 disabled:opacity-40"
                                   title="Delete Target Sheet"
                                 >
                                   <Trash2 className="h-3 w-3" />
@@ -4773,69 +4913,77 @@ export default function AdminTargetsPage() {
                                     </div>
 
                                     <div className="flex items-center gap-1.5 flex-wrap shrink-0">
-                                      {act.status === "PENDING" && (
-                                        <>
-                                          <Button
-                                            size="sm"
-                                            disabled={verifyActivityMutation.isPending}
-                                            onClick={() =>
-                                              verifyActivityMutation.mutate({
-                                                activityId: act.id,
-                                                action: "APPROVE",
-                                              })
-                                            }
-                                            className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold h-8 px-3 gap-1"
-                                          >
-                                            <Check className="h-3.5 w-3.5" />
-                                            Approve
-                                          </Button>
-                                          <Button
-                                            size="sm"
-                                            variant="outline"
-                                            disabled={verifyActivityMutation.isPending}
-                                            onClick={() => setRejectingActivityId(act.id)}
-                                            className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-xl text-xs font-bold h-8 px-3 gap-1"
-                                          >
-                                            <X className="h-3.5 w-3.5" />
-                                            Reject
-                                          </Button>
-                                        </>
-                                      )}
-                                      <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() =>
-                                          setEditingActivity(
-                                            isEditingThis
-                                              ? null
-                                              : {
-                                                id: act.id,
-                                                title: act.title || "",
-                                                quantity: String(act.quantity ?? 1),
-                                                revenueAmount: String(act.revenueAmount ?? 0),
-                                                projectName: act.projectName || "",
-                                                clientName: act.clientName || "",
-                                                notes: act.notes || "",
+                                      {(() => {
+                                        const isActBusy = processingActivityIds.has(act.id);
+                                        return (
+                                          <>
+                                            {act.status === "PENDING" && (
+                                              <>
+                                                <Button
+                                                  size="sm"
+                                                  disabled={isActBusy || verifyActivityMutation.isPending}
+                                                  onClick={() =>
+                                                    verifyActivityMutation.mutate({
+                                                      activityId: act.id,
+                                                      action: "APPROVE",
+                                                    })
+                                                  }
+                                                  className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold h-8 px-3 gap-1 disabled:opacity-50"
+                                                >
+                                                  <Check className="h-3.5 w-3.5" />
+                                                  {isActBusy ? "..." : "Approve"}
+                                                </Button>
+                                                <Button
+                                                  size="sm"
+                                                  variant="outline"
+                                                  disabled={isActBusy || verifyActivityMutation.isPending}
+                                                  onClick={() => setRejectingActivityId(act.id)}
+                                                  className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-xl text-xs font-bold h-8 px-3 gap-1 disabled:opacity-50"
+                                                >
+                                                  <X className="h-3.5 w-3.5" />
+                                                  Reject
+                                                </Button>
+                                              </>
+                                            )}
+                                            <Button
+                                              size="sm"
+                                              variant="outline"
+                                              disabled={isActBusy}
+                                              onClick={() =>
+                                                setEditingActivity(
+                                                  isEditingThis
+                                                    ? null
+                                                    : {
+                                                      id: act.id,
+                                                      title: act.title || "",
+                                                      quantity: String(act.quantity ?? 1),
+                                                      revenueAmount: String(act.revenueAmount ?? 0),
+                                                      projectName: act.projectName || "",
+                                                      clientName: act.clientName || "",
+                                                      notes: act.notes || "",
+                                                    }
+                                                )
                                               }
-                                          )
-                                        }
-                                        className="rounded-xl text-xs font-semibold h-8 px-2.5"
-                                      >
-                                        Edit
-                                      </Button>
-                                      <Button
-                                        size="sm"
-                                        variant="outline"
-                                        disabled={deleteActivityMutation.isPending}
-                                        onClick={() => {
-                                          if (window.confirm("Delete this submission? Approved progress will be adjusted automatically.")) {
-                                            deleteActivityMutation.mutate({ id: act.id });
-                                          }
-                                        }}
-                                        className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-xl text-xs font-semibold h-8 px-2.5"
-                                      >
-                                        Delete
-                                      </Button>
+                                              className="rounded-xl text-xs font-semibold h-8 px-2.5 disabled:opacity-50"
+                                            >
+                                              Edit
+                                            </Button>
+                                            <Button
+                                              size="sm"
+                                              variant="outline"
+                                              disabled={isActBusy || deleteActivityMutation.isPending}
+                                              onClick={() => {
+                                                if (window.confirm("Delete this submission? Approved progress will be adjusted automatically.")) {
+                                                  deleteActivityMutation.mutate({ id: act.id });
+                                                }
+                                              }}
+                                              className="text-rose-600 hover:bg-rose-50 border-rose-200 rounded-xl text-xs font-semibold h-8 px-2.5 disabled:opacity-50"
+                                            >
+                                              {isActBusy ? "Deleting..." : "Delete"}
+                                            </Button>
+                                          </>
+                                        );
+                                      })()}
                                     </div>
                                   </div>
 

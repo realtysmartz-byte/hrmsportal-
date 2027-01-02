@@ -95,9 +95,9 @@ export async function exportCurrentTargetsWorkbook(args: {
   const XLSX = await import("xlsx");
   const rows: Array<Record<string, string | number>> = [];
   const assignedEmpIds = new Set<string>();
+  const seenSheetKeys = new Set<string>();
 
   for (const t of args.targets ?? []) {
-    if (t?.employeeId) assignedEmpIds.add(t.employeeId);
     const empCode = t.employee?.employeeCode || "";
     const empName = `${t.employee?.firstName || ""} ${t.employee?.lastName || ""}`.trim();
     const company = t.companyName || t.employee?.companyName || "Realty Smartz";
@@ -106,8 +106,21 @@ export async function exportCurrentTargetsWorkbook(args: {
     const rowYear = typeof t.year === "number" ? t.year : args.year;
     const rowMonth = typeof t.month === "number" ? t.month : args.month;
     const periodType = t.periodType || "MONTHLY";
+
+    const sheetKey = `${t?.employeeId || empCode || empName}::${periodType}::${rowYear}::${rowMonth}`;
+    if (seenSheetKeys.has(sheetKey)) continue;
+    seenSheetKeys.add(sheetKey);
+
+    if (t?.employeeId) assignedEmpIds.add(t.employeeId);
     const incentive = Number(t.incentiveAmount || 0);
-    const items = (t.items || []) as any[];
+    const rawItems = (t.items || []) as any[];
+    const seenItemKeys = new Set<string>();
+    const items = rawItems.filter((it) => {
+      const k = `${String(it?.title || "").trim().toLowerCase()}::${String(it?.unit || "Units").trim().toLowerCase()}`;
+      if (!it?.title || seenItemKeys.has(k)) return false;
+      seenItemKeys.add(k);
+      return true;
+    });
 
     if (items.length > 0) {
       items.forEach((it, idx) => {
